@@ -1,0 +1,16 @@
+{
+  "EVIDENCE_WRITE_FAILED": "EVIDENCE_WRITE_FAILED",
+  "TRUNCATION": {
+    "summaryLen": 500,
+    "filesLen": 50,
+    "truncated": false
+  },
+  "GATE_RUNNER_MISSING": {
+    "ok": true,
+    "warnings": [
+      "GATE_RUNNER_MISSING"
+    ]
+  },
+  "AUTO_DISCOVERY": "p001-demo",
+  "TRAVERSAL": "BATCH_NOT_FOUND"
+}

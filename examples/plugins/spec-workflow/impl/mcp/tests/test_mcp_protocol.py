@@ -1,0 +1,56 @@
+from __future__ import annotations
+
+import asyncio
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from mcp import Client
+from mcp.client.stdio import StdioServerParameters, stdio_client
+from mcp.shared.exceptions import MCPError
+
+from support import make_root
+
+PACKAGE_ROOT = Path(__file__).resolve().parents[1]
+
+
+class McpProtocolTest(unittest.TestCase):
+    def test_initialize_list_and_call(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_root(tmp)
+            env = {
+                **os.environ,
+                "PYTHONPATH": str(PACKAGE_ROOT),
+                "SPEC_ROOT": str(root),
+                "SPEC_BATCHES_DIR": str(root / "spec"),
+                "SPEC_ACTIVE_BATCH": "p001-demo",
+            }
+            params = StdioServerParameters(
+                command=sys.executable,
+                args=["-m", "spec_workflow_mcp", "serve"],
+                env=env,
+                cwd=str(PACKAGE_ROOT)
+            )
+            names, result, extra_error = asyncio.run(self._run(params))
+        self.assertEqual(names, ["spec_status", "spec_step", "spec_gate", "spec_evidence", "spec_audit"])
+        self.assertFalse(result.is_error)
+        self.assertIn("P-001", result.content[0].text)
+        self.assertTrue(extra_error)
+
+    async def _run(self, params: StdioServerParameters):
+        async with Client(stdio_client(params)) as client:
+            listed = await client.list_tools()
+            names = [tool.name for tool in listed.tools]
+            result = await client.call_tool("spec_status", {})
+            try:
+                await client.call_tool("spec_status", {"extra": 1})
+                extra_error = False
+            except MCPError as exc:
+                extra_error = exc.code == -32602
+            return names, result, extra_error
+
+
+if __name__ == "__main__":
+    unittest.main()

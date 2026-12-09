@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "spec-status.schema.json",
+  "title": "SpecStatus",
+  "type": "object",
+  "required": ["schemaVersion", "root", "batchesDir", "batch", "batchDir", "step", "stepName", "gate", "evidenceCount", "warnings", "updatedAt"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "root": { "type": "string" },
+    "batchesDir": { "type": "string" },
+    "batch": { "type": "string" },
+    "batchDir": { "type": "string" },
+    "step": { "type": "integer", "minimum": 0, "maximum": 10 },
+    "stepName": { "type": "string" },
+    "gate": {
+      "type": "object",
+      "required": ["name", "status", "at"],
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "status": { "enum": ["pending", "passed", "failed"] },
+        "at": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "strict": { "type": "boolean" },
+    "evidenceCount": { "type": "integer", "minimum": 0 },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "updatedAt": { "type": "string" }
+  },
+  "additionalProperties": false
+}

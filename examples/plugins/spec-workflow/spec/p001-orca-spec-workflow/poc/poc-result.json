@@ -1,0 +1,189 @@
+{
+  "ok": true,
+  "scope": "partial PoC: host Node fork + Python + MCP stdio; not an Orca app load",
+  "results": [
+    {
+      "name": "manifest.parse",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "manifest.version2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "manifest.execution",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "manifest.engines.orca >= 1.4.276",
+      "ok": true,
+      "detail": ">=1.4.276"
+    },
+    {
+      "name": "manifest.main.exists",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "manifest.panel.entry.exists",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "commands.unique",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "statusBar.command.exists",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "hooks.allowed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mcpServers.shape",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "skills.reserved",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "worker.exit.allow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "worker.python",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "worker.commands",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "worker.hooks",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "worker.allow.notDenied",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "worker.exit.deny",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "worker.deny.reason",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mcp.initialize",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mcp.env",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mcp.tools",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "worker": {
+    "allow": {
+      "commands": [
+        "spec.status"
+      ],
+      "hooks": [
+        "agent.prompt.before",
+        "agent.tool.after"
+      ],
+      "denied": null,
+      "logs": [
+        "poc.python {\"status\":0,\"stdout\":\"poc-python-ok\",\"stderr\":\"\",\"error\":null}"
+      ]
+    },
+    "deny": {
+      "commands": [
+        "spec.status"
+      ],
+      "hooks": [
+        "agent.prompt.before",
+        "agent.tool.after"
+      ],
+      "denied": {
+        "deny": "Spec gate failed (P-001 PoC)"
+      },
+      "logs": [
+        "poc.python {\"status\":0,\"stdout\":\"poc-python-ok\",\"stderr\":\"\",\"error\":null}"
+      ]
+    }
+  },
+  "mcp": [
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "protocolVersion": "2025-06-18",
+        "capabilities": {
+          "tools": {}
+        },
+        "serverInfo": {
+          "name": "spec-workflow-poc",
+          "version": "0.1.0",
+          "env": "ok"
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "tools": [
+          {
+            "name": "spec_status",
+            "description": "Return the current spec step and gate state.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            }
+          },
+          {
+            "name": "spec_gate",
+            "description": "Run a named spec gate.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "gate": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "gate"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

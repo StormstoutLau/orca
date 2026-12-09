@@ -1,0 +1,46 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "spec-workflow-poc",
+  "name": "Spec Workflow PoC",
+  "version": "0.1.0",
+  "description": "P-001 PoC: spec status command, prompt gate, tool evidence hook, and a stdio MCP server.",
+  "engines": { "orca": ">=1.4.276" },
+  "pluginApi": 1,
+  "main": "worker/main.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "console",
+        "title": "Spec Console",
+        "icon": "blocks",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "commands": [{ "id": "spec.status", "title": "Spec: Show status" }],
+    "statusBarItems": [
+      { "id": "spec-step", "text": "Spec: PoC", "command": "spec.status" }
+    ],
+    "hooks": [
+      { "event": "agent.prompt.before", "onError": "deny" },
+      { "event": "agent.tool.after" }
+    ],
+    "mcpServers": [
+      {
+        "name": "spec-runner",
+        "command": "python",
+        "args": [
+          "D:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\worker\\mcp_server.py"
+        ],
+        "env": { "SPEC_POC_ENV": "ok" }
+      }
+    ]
+  },
+  "capabilities": [
+    { "kind": "agent:read" },
+    { "kind": "agent:launch" },
+    { "kind": "workspace:read" },
+    { "kind": "storage:own" }
+  ]
+}

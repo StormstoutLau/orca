@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gate-result.schema.json",
+  "title": "GateResult",
+  "type": "object",
+  "required": ["schemaVersion", "batch", "gate", "ok", "exitCode", "findings", "durationMs"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "batch": { "type": "string" },
+    "gate": { "type": "string" },
+    "ok": { "type": "boolean" },
+    "exitCode": { "type": "integer" },
+    "findings": { "type": "array", "items": { "type": "string" } },
+    "evidenceRefs": { "type": "array", "items": { "type": "string" } },
+    "durationMs": { "type": "integer", "minimum": 0 },
+    "stdoutTail": { "type": "string" },
+    "stderrTail": { "type": "string" },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  },
+  "additionalProperties": true
+}

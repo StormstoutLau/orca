@@ -1,0 +1,2 @@
+[console_scripts]
+spec-workflow-mcp = spec_workflow_mcp.mcp_server:main

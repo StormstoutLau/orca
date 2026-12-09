@@ -1,21 +1,26 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { fork, spawn } from 'node:child_process'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import readline from 'node:readline'
 
-const here = dirname(fileURLToPath(import.meta.url))
+const here = import.meta.dirname
 const results = []
 const check = (name, ok, detail = '') => results.push({ name, ok: Boolean(ok), detail })
 
 function versionAtLeast(range, floor) {
   const match = /^>=\s*(\d+)\.(\d+)\.(\d+)$/.exec(String(range))
-  if (!match) return false
+  if (!match) {
+    return false
+  }
   const have = match.slice(1).map(Number)
   const want = floor.split('.').map(Number)
   for (let i = 0; i < 3; i += 1) {
-    if (have[i] > want[i]) return true
-    if (have[i] < want[i]) return false
+    if (have[i] > want[i]) {
+      return true
+    }
+    if (have[i] < want[i]) {
+      return false
+    }
   }
   return true
 }
@@ -31,7 +36,9 @@ function loadManifest() {
 
 function validateManifest(manifest) {
   check('manifest.parse', Boolean(manifest))
-  if (!manifest) return
+  if (!manifest) {
+    return
+  }
   const contributes = manifest.contributes ?? {}
   check('manifest.version2', manifest.manifestVersion === 2)
   check('manifest.execution', manifest.execution === 'trusted-worker')
@@ -132,7 +139,7 @@ async function runMcp() {
         // ignore non-JSON
       }
     })
-    const send = (message) => child.stdin.write(JSON.stringify(message) + '\n')
+    const send = (message) => child.stdin.write(`${JSON.stringify(message)}\n`)
     send({
       jsonrpc: '2.0',
       id: 1,

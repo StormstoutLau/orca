@@ -7,7 +7,7 @@ const hooks = []
 const orca = {
   log: (message) => {
     logs.push(String(message))
-    console.log('[worker] ' + String(message))
+    console.log(`[worker] ${String(message)}`)
   },
   commands: {
     register: (id, handler) => {

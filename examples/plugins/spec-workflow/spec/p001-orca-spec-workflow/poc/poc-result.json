@@ -110,26 +110,16 @@
   ],
   "worker": {
     "allow": {
-      "commands": [
-        "spec.status"
-      ],
-      "hooks": [
-        "agent.prompt.before",
-        "agent.tool.after"
-      ],
+      "commands": ["spec.status"],
+      "hooks": ["agent.prompt.before", "agent.tool.after"],
       "denied": null,
       "logs": [
         "poc.python {\"status\":0,\"stdout\":\"poc-python-ok\",\"stderr\":\"\",\"error\":null}"
       ]
     },
     "deny": {
-      "commands": [
-        "spec.status"
-      ],
-      "hooks": [
-        "agent.prompt.before",
-        "agent.tool.after"
-      ],
+      "commands": ["spec.status"],
+      "hooks": ["agent.prompt.before", "agent.tool.after"],
       "denied": {
         "deny": "Spec gate failed (P-001 PoC)"
       },
@@ -177,9 +167,7 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "gate"
-              ]
+              "required": ["gate"]
             }
           }
         ]

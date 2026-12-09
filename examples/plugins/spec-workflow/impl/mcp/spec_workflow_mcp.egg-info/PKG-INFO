@@ -1,7 +1,0 @@
-Metadata-Version: 2.4
-Name: spec-workflow-mcp
-Version: 0.1.0
-Summary: Spec Workflow MCP server for Orca
-Requires-Python: >=3.10
-Requires-Dist: mcp==2.3.0
-Requires-Dist: filelock==3.24.3

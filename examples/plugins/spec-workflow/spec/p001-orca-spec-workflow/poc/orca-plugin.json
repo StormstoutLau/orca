@@ -19,9 +19,7 @@
       }
     ],
     "commands": [{ "id": "spec.status", "title": "Spec: Show status" }],
-    "statusBarItems": [
-      { "id": "spec-step", "text": "Spec: PoC", "command": "spec.status" }
-    ],
+    "statusBarItems": [{ "id": "spec-step", "text": "Spec: PoC", "command": "spec.status" }],
     "hooks": [
       { "event": "agent.prompt.before", "onError": "deny" },
       { "event": "agent.tool.after" }
@@ -30,9 +28,7 @@
       {
         "name": "spec-runner",
         "command": "python",
-        "args": [
-          "D:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\worker\\mcp_server.py"
-        ],
+        "args": ["D:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\worker\\mcp_server.py"],
         "env": { "SPEC_POC_ENV": "ok" }
       }
     ]

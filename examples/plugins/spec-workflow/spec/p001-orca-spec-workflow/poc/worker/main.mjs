@@ -8,13 +8,12 @@ import { spawnSync } from 'node:child_process'
 export default async function activate(orca) {
   const py = spawnSync('python', ['-c', 'print("poc-python-ok")'], { encoding: 'utf8' })
   orca.log(
-    'poc.python ' +
-      JSON.stringify({
-        status: py.status,
-        stdout: (py.stdout ?? '').trim(),
-        stderr: (py.stderr ?? '').trim(),
-        error: py.error ? String(py.error.message ?? py.error) : null
-      })
+    `poc.python ${JSON.stringify({
+      status: py.status,
+      stdout: (py.stdout ?? '').trim(),
+      stderr: (py.stderr ?? '').trim(),
+      error: py.error ? String(py.error.message ?? py.error) : null
+    })}`
   )
 
   orca.commands.register('spec.status', async () =>
@@ -29,6 +28,6 @@ export default async function activate(orca) {
   })
 
   orca.hooks.on('agent.tool.after', async (event) => {
-    orca.log('poc.tool.after ' + JSON.stringify(event))
+    orca.log(`poc.tool.after ${JSON.stringify(event)}`)
   })
 }

@@ -2,11 +2,17 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 if str(PLUGIN_ROOT) not in sys.path:
     sys.path.insert(0, str(PLUGIN_ROOT))
+
+# Tests must not read the developer's real portable config (%APPDATA%/XDG).
+os.environ["SPEC_WORKFLOW_CONFIG"] = str(
+    Path(tempfile.gettempdir()) / f"spec-workflow-tests-{os.getpid()}.json"
+)
 
 
 def make_root(tmp: str | Path, *, step: str = "3-4") -> Path:

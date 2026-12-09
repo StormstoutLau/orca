@@ -104,6 +104,7 @@ class PathsTest(unittest.TestCase):
                 encoding="utf-8",
             )
             saved = {key: os.environ.pop(key, None) for key in ("SPEC_ROOT", "SPEC_BATCHES_DIR", "SPEC_ACTIVE_BATCH")}
+            saved_config = os.environ.get("SPEC_WORKFLOW_CONFIG")
             os.environ["SPEC_WORKFLOW_CONFIG"] = str(config)
             try:
                 self.assertEqual(resolve_root(), root.resolve())
@@ -111,7 +112,10 @@ class PathsTest(unittest.TestCase):
                 self.assertEqual(batches, (root / "spec").resolve())
                 self.assertEqual(resolve_batch(root, batches).name, "p001-demo")
             finally:
-                os.environ.pop("SPEC_WORKFLOW_CONFIG", None)
+                if saved_config is None:
+                    os.environ.pop("SPEC_WORKFLOW_CONFIG", None)
+                else:
+                    os.environ["SPEC_WORKFLOW_CONFIG"] = saved_config
                 for key, value in saved.items():
                     if value is not None:
                         os.environ[key] = value

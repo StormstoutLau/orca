@@ -6,21 +6,42 @@
 
 ## 时间线
 
-| 日期 | 步骤 | 事件与读数 |
-|---|---|---|
-| 12-08 | Step 1-2 | RESEARCH v0.1~v0.6；PoC 离线 21/21；R1（Nemotron）/R2（Qwen4-Max）复审；F-R2-1 回写关闭 H-6 |
-| 12-08 | H-1/H-2 | 源码构建 CLI/orcad；`plugin validate/check` 通过；orcad 无 PluginService |
-| 12-09 | H-1/H-2 | 安装版 v1.4.299（SHA256+Authenticode 校验）真机确认：worker `spawnSync('python')`、MCP 注入 `env=ok`；H-1/H-2 关闭 |
-| 12-09 | Step 3-4 | DESIGN v1.0→v1.3；REVIEW-D1（GLM 异构）PASS-WITH-FIXES：P1=0/P2=5/P3=5，全部回写 |
-| 12-09 | Step 5 | 外部复用取证（mcp 2.3.0 MCPServer、filelock 3.24.3、E2 冒烟）；IMPLEMENTATION v1.0 + §11 五节；DC6/链接 0 违规；实施偏差 DEV-1~5 回写 DESIGN v1.4 |
-| 12-09 | Step 6 | REVIEW-I1（GLM 异构）PASS-WITH-FIXES：P1=0/P2=2/P3=9；双根模型 batchesDir、session 命名 sid 回写；IMPLEMENTATION v1.1 + DESIGN v1.5 |
-| 12-09 | Step 7 | CHECKLIST v1.0：95 项（DoR/DoD），DC `--check-all` 0 违规 |
-| 12-09 | Step 8 | 机械校验修复 RESEARCH DC2 type；三对一致性对读 17/18 通过；统计 95=17+0+78 |
-| 12-09 | Step 9 | TDD 红 6 errors → 绿 Python 25/25 + Node 4/4；oxlint 0/0；真机 validate/check/dev load running/MCP initialize/面板截图/hooks continue |
-| 12-09 | Step 10 | E2 边界取证、卸载演练（I-10）、ADD 四阶段、取证矩阵；ACCEPTANCE.md；统计 95=80+0+15；有条件通过 |
-| 12-09 | RULE-5 | Qwen4-Max 异构复审 **BLOCK**：P1=INV-12 发现链未实现；P2×5（F-A1 误判/坏行报数/统计漂移/证据工件/弱断言）；P3×2。修复：`resolvePython` 链、64KB 对抗单测、坏行 warnings、工件归档、limit 夹紧与穿越向量；重评 4.4/B；Python 30/30 + Node 6/6 |
-| 12-09 | 真机补验 | 官方 `settings.set`（`spec.configure`）配置 root；strict fresh-fail → deny、fresh-pass → continue；`plugin shot --act` 刷新 ok；三命令经共享实现验证；evidence 主路径新增行；status p95 1.4ms；Python 30/30 + Node 10/10；统计 95=91+0+4 |
-| 12-09 | 面板修复 | UI 报 `spec_workflow_mcp is not installed for this Python`：GUI PATH 把 `python` 解析到 Python 3.12（无包）。修复：`resolvePython` 增加 import 探针；清单默认 `pythonPath` 写绝对 Anaconda 路径；修正 Orca 持久化 settings 与 MCP command（已备份）。复验面板 `P-001/Step 7/gate passed/evidence 1` |
+| 日期  | 步骤       | 事件与读数                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 12-08 | Step 1-2   | RESEARCH v0.1~v0.6；PoC 离线 21/21；R1（Nemotron）/R2（Qwen4-Max）复审；F-R2-1 回写关闭 H-6                                                                                                                                                                                                                                                                                                                                               |
+| 12-08 | H-1/H-2    | 源码构建 CLI/orcad；`plugin validate/check` 通过；orcad 无 PluginService                                                                                                                                                                                                                                                                                                                                                                  |
+| 12-09 | H-1/H-2    | 安装版 v1.4.299（SHA256+Authenticode 校验）真机确认：worker `spawnSync('python')`、MCP 注入 `env=ok`；H-1/H-2 关闭                                                                                                                                                                                                                                                                                                                        |
+| 12-09 | Step 3-4   | DESIGN v1.0→v1.3；REVIEW-D1（GLM 异构）PASS-WITH-FIXES：P1=0/P2=5/P3=5，全部回写                                                                                                                                                                                                                                                                                                                                                          |
+| 12-09 | Step 5     | 外部复用取证（mcp 2.3.0 MCPServer、filelock 3.24.3、E2 冒烟）；IMPLEMENTATION v1.0 + §11 五节；DC6/链接 0 违规；实施偏差 DEV-1~5 回写 DESIGN v1.4                                                                                                                                                                                                                                                                                         |
+| 12-09 | Step 6     | REVIEW-I1（GLM 异构）PASS-WITH-FIXES：P1=0/P2=2/P3=9；双根模型 batchesDir、session 命名 sid 回写；IMPLEMENTATION v1.1 + DESIGN v1.5                                                                                                                                                                                                                                                                                                       |
+| 12-09 | Step 7     | CHECKLIST v1.0：95 项（DoR/DoD），DC `--check-all` 0 违规                                                                                                                                                                                                                                                                                                                                                                                 |
+| 12-09 | Step 8     | 机械校验修复 RESEARCH DC2 type；三对一致性对读 17/18 通过；统计 95=17+0+78                                                                                                                                                                                                                                                                                                                                                                |
+| 12-09 | Step 9     | TDD 红 6 errors → 绿 Python 25/25 + Node 4/4；oxlint 0/0；真机 validate/check/dev load running/MCP initialize/面板截图/hooks continue                                                                                                                                                                                                                                                                                                     |
+| 12-09 | Step 10    | E2 边界取证、卸载演练（I-10）、ADD 四阶段、取证矩阵；ACCEPTANCE.md；统计 95=80+0+15；有条件通过                                                                                                                                                                                                                                                                                                                                           |
+| 12-09 | RULE-5     | Qwen4-Max 异构复审 **BLOCK**：P1=INV-12 发现链未实现；P2×5（F-A1 误判/坏行报数/统计漂移/证据工件/弱断言）；P3×2。修复：`resolvePython` 链、64KB 对抗单测、坏行 warnings、工件归档、limit 夹紧与穿越向量；重评 4.4/B；Python 30/30 + Node 6/6                                                                                                                                                                                              |
+| 12-09 | 真机补验   | 官方 `settings.set`（`spec.configure`）配置 root；strict fresh-fail → deny、fresh-pass → continue；`plugin shot --act` 刷新 ok；三命令经共享实现验证；evidence 主路径新增行；status p95 1.4ms；Python 30/30 + Node 10/10；统计 95=91+0+4                                                                                                                                                                                                  |
+| 12-09 | 面板修复   | UI 报 `spec_workflow_mcp is not installed for this Python`：GUI PATH 把 `python` 解析到 Python 3.12（无包）。修复：`resolvePython` 增加 import 探针；清单默认 `pythonPath` 写绝对 Anaconda 路径；修正 Orca 持久化 settings 与 MCP command（已备份）。复验面板 `P-001/Step 7/gate passed/evidence 1`                                                                                                                                       |
+| 12-09 | P0 收口    | 可移植清单（`python -m spec_workflow_mcp`、无绝对 env、无 publisher）+ 配置传播（worker 写 `%APPDATA%\orca-spec-workflow\config.json`，MCP 读取，`SPEC_WORKFLOW_CONFIG` 可覆盖）+ `resolvePython` import 探针；install 脚本、MIT LICENSE/README、pyproject 元数据；CI matrix（ubuntu/macos/windows × Py3.10/3.13）。本地 Python 31/31、Node 11/11、`plugin validate` valid=true                                                           |
+| 12-09 | 仓库迁移   | Orca 根目录守卫拒绝新增顶层 `impl`/`spec` → 迁移到 `examples/plugins/spec-workflow/{impl,spec}`，同步 manifest repository 与 CI paths；oxfmt/oxlint 修正；移除误提交的 `.orca` 类型与 egg-info。PR #1 合并（b4c8964），修复提交 f1dff88                                                                                                                                                                                                   |
+| 12-09 | Git 恢复   | `github.com` 的 HTTPS git 通道被重置 → 改用 `ssh.github.com:443`；`main` 以 `--depth=1 --filter=blob:none` 部分克隆接入并跟踪 `origin/main`；repo-local `core.autocrlf=false`、`gc.auto=0`（避免 CRLF 误报与 auto-gc 卡顿）                                                                                                                                                                                                               |
+| 12-09 | CI 读数    | `spec-workflow-plugin` matrix：ubuntu 3.10/3.13、windows 3.10/3.13 通过；macOS 两作业排队 25 分钟后被 GitHub 取消（runner 不可用，非测试失败）；main push lint 与 blocking guards 通过                                                                                                                                                                                                                                                    |
+| 12-09 | 设置修复   | 批次路径迁移后同步：插件设置 `batchesDir`、全局 `devPluginPaths`（payload+sha256+revision）、bot-tools MCP 参数/env、便携 config。重启 Orca：因清单变更需重新审批（ap1-d3a9c4ed…，权限不变）；editable 包仍指旧路径 → 新路径重装；`spec.status` 返回 `P-001 / Step 7 / gate passed / evidence 1`，面板截图无错误                                                                                                                          |
+| 12-09 | 开发版启动 | `pnpm dev` 连续失败：先报 Electron dist 缺失、GitHub 下载超时；恢复后仍报 `[profile-state]`。最小 Electron 探针定位：`ELECTRON_FORCE_IS_PACKAGED=true` 使 `app.isPackaged=true`，worker 被解析到 `resources/app.asar/out/main/...` 后退出。修复：缓存恢复 Electron 45.6.1 + `path.txt`、持久化 `ELECTRON_CACHE`/`ELECTRON_MIRROR`、移除强打包变量。dev 实例 ready，插件 running，`spec.status` = P-001/Step 7/gate passed，面板截图无错误 |
+| 12-09 | 开发版闪退 | dev 运行中 Rolldown 多线程 `oxc_allocator out of memory`，Electron 以 `-1073740791`（`0xC0000409` fail-fast）退出。Windows Event 2004：node.exe 9.44GB + Trae CN 约 6GB，提交内存不足。判定为构建 OOM（非插件问题）；清理残留实例。缓解参数 `ORCA_DEV_BUNDLED=0`、单实例、限制并发/内存；尚未复跑验证                                                                                                                                     |
+
+## 决策依据（12-09 P0 收口与开发版排障）
+
+1. **仓库位置**：Orca CI 根目录守卫拒绝新增顶层条目 → 采用 `examples/plugins/spec-workflow/`，保持 `impl/`、`spec/` 内部相对结构不变，避免改动文档内相对引用。
+2. **提交通道**：`github.com` HTTPS git 持续 `Connection was reset`，且仓库约 4.3 GB → 用 GitHub Git Data API 生成 commit（等价 push）；本地恢复改用 `ssh.github.com:443` + `--depth=1 --filter=blob:none` 部分克隆。
+3. **本地仓库修复**：`core.autocrlf=false` 消除「字节相同却报 modified」的 CRLF 假阳性；`gc.auto=0` 规避 partial clone 下 auto-gc 卡顿。
+4. **设置迁移**：批次目录移动后同步四处——插件 `plugins-data/settings.json`、全局 `devPluginPaths`（含 sha256/revision）、`bot-tools` MCP env/args、`%APPDATA%\orca-spec-workflow\config.json`；前两者分别按 PluginKvStore 与 profile-state 文档格式写入并校验哈希。
+5. **macOS 判定**：两个 macOS job 排队 25 分钟后被取消且无步骤日志 → 判定为 runner 不可用而非测试失败，保留待办，不以「跳过」记通过。
+6. **插件授权**：清单变更导致 fingerprint 变化 → 按同权限重新授权并记录指纹；不对 PoC 插件做未经请求的卸载。
+7. **Electron 恢复**：本机缓存已有官方 `electron-v45.6.1-win32-x64.zip`，GitHub 不可达 → 离线解压到 `node_modules/electron/dist` 并补 `path.txt`，避免 151MB 重下载；同时持久化 `ELECTRON_CACHE` 与 npmmirror。
+8. **启动失败定位**：`profile-state` 通用文案掩盖了真实 `MODULE_NOT_FOUND` → 临时打印原始错误 + 最小 Electron 探针（直接 spawn built worker）分层定位；真实 DB 初始化返回 `ok:true, revision:0`，排除 DB/worker 本身。
+9. **不改核心代码**：根因是环境变量触发 Electron `isPackaged` 误判（Windows 实现为 exe 名 ≠ `electron.exe`，`ELECTRON_FORCE_IS_PACKAGED` 则直接短路为 true）→ 清环境变量即可，不 patch Orca 源码。
+10. **闪退判定**：Windows Event 2004 直接点名 node.exe 占用 9.44GB、提交内存不足，Rolldown 报 `oxc_allocator out of memory` → 判为构建 OOM，而非插件/业务逻辑故障。
+11. **缓解优先环境侧**：单实例 + `ORCA_DEV_BUNDLED=0` + 限制并发/关闭大内存应用；不改源码，避免把环境内存问题误修成代码问题。
 
 ## 关键命令与读数
 
@@ -37,6 +58,27 @@ orca mcp connect <id> --agent claude --outside-workspace  # initialize → serve
 python -m spec_workflow_mcp status --root F:\Spec_Workflow --batches-dir D:\orca-main\spec --batch P-001 --json
                        # P-001 / Step 7 / CHECKLIST
 python C:\...\p001_step10_evidence.py  # 已归档：evidence/p001_step10_evidence.py（E2 边界取证）
+git -C d:\orca-main fetch --depth=1 --filter=blob:none origin main  # ssh.github.com:443 部分克隆
+python -m unittest discover -s examples/plugins/spec-workflow/impl/mcp/tests -v  # 31/31 OK
+node --test examples/plugins/spec-workflow/impl/plugin/test/worker.test.mjs      # 11/11 pass
+python -m pip install -e examples/plugins/spec-workflow/impl/mcp                 # editable 重装
+orca plugin dev request local.spec-workflow spec.status --json  # P-001 / Step 7 / CHECKLIST
+orca plugin shot local.spec-workflow --panel console --out .build/p001-verify-final.png
+# 开发版排障与验证
+electron.exe <probe-app> D:\orca-main\out\main\profile-state-writer-worker-entry.js  # 最小探针
+[IO.Compression.ZipFile]::ExtractToDirectory($zip, 'node_modules\electron\dist')     # 缓存恢复
+Set-Content node_modules\electron\path.txt 'electron.exe' -NoNewline
+setx ELECTRON_MIRROR https://npmmirror.com/mirrors/electron/
+setx ELECTRON_CACHE %LOCALAPPDATA%\electron\Cache
+Remove-Item Env:ELECTRON_FORCE_IS_PACKAGED -ErrorAction SilentlyContinue
+corepack pnpm dev
+D:\orca-main\out\bin\orca-dev.cmd status
+D:\orca-main\out\bin\orca-dev.cmd plugin dev request local.spec-workflow spec.status --json
+D:\orca-main\out\bin\orca-dev.cmd plugin shot local.spec-workflow --panel console --out .build/p001-dev-final.png
+# 闪退取证与缓解
+Get-WinEvent -FilterHashtable @{LogName='System'; Id=2004; StartTime=(Get-Date).AddHours(-3)}  # 虚拟内存不足
+Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 15 Id,ProcessName,WorkingSet64
+$env:ORCA_DEV_BUNDLED='0'; $env:NODE_OPTIONS='--max-old-space-size=4096'; corepack pnpm dev
 ```
 
 ## 教训与发现
@@ -49,10 +91,23 @@ python C:\...\p001_step10_evidence.py  # 已归档：evidence/p001_step10_eviden
 6. **取证方法**：PowerShell 字符串 hash 对照有编码假阳性；文件级 mtime 对照更可靠。
 7. **自评必须对抗复核**：F-A1「64KB 分支不可达」被异构复审的对抗重跑证伪——边界结论要用超阈值场景验证，不能只用「通常情况」推理。
 8. **不变式逐条 grep 实现**：INV-12 发现链只写了设计没写代码，自评却标通过；P0 不变式验收前必须对实现做存在性检索。
+9. **根目录守卫**：Orca CI 拒绝新增顶层目录；插件与批次应放在既有目录（本批用 `examples/plugins/spec-workflow/`）。
+10. **CRLF 假阳性**：证据 JSON 由 PowerShell 写为 CRLF，`core.autocrlf=true` 会把字节相同的文件误报 modified；本仓设 `core.autocrlf=false`。
+11. **editable 安装绑定路径**：移动 `impl/mcp` 后 `spec_workflow_mcp` 导入失败；搬移后必须在新路径重装 editable 包。
+12. **面板 atoms 缓存**：包修复前挂载的面板会保留旧错误；验证需干净重启出新实例，仅刷新不足。
+13. **Electron 安装缓存**：`install-electron-package-binary.mjs` 仅在设置 `ELECTRON_CACHE` 时复用持久缓存，否则 `force:true` 下载；本机必须同时配置镜像。
+14. **强打包环境变量**：`ELECTRON_FORCE_IS_PACKAGED=1` 会让 dev 的 `app.isPackaged=true`，Orca 因而把 worker 指进 `app.asar`；dev 启动前必须清除。
+15. **通用错误文案不可用于定位**：`profile-state` 的 UI 文案吞掉了 writer 退出的 `MODULE_NOT_FOUND`；分层探针（最小 app → worker → 真实 DB）比反复重启更快。
+16. **Windows OOM 取证**：Event 2004 会列出占用虚拟内存最高的进程；Rolldown/Oxc 的 `memory allocation of 128 bytes failed` 是进程级分配失败，先查系统提交内存而不是代码。
+17. **多实例叠加**：后台保留的 dev 实例与手动启动的实例会同时构建；dev 日志 skills 扫描从 `roots=24/skills=0` 变为 `roots=58/skills=412` 可作为多实例线索，启动前必须确认无残留 electron/Vite。
+18. **退出码语义**：`-1073740791` = `0xC0000409`（fail-fast/abort），常为 Rust panic 或分配失败后的强制终止，不等同于普通 JS 异常。
 
-## 遗留（见 CHECKLIST §10.2 / ACCEPTANCE §5）
+## 遗留（更新于 12-09 晚）
 
-- 平台实测：Linux / macOS / Python 3.10
-- 真机 UI：PANEL-2、CMD-1/2/3、HOOK-1（strict deny）、PERF-1/2/5
-- 真机主路径：配置 `specRoot` 后复验 evidence 主路径（F-A5）与 ERR-2/4/8/13
-- RULE-5 异构复审（ADD 自评待复核）
+- 平台实测：macOS 待补（GitHub hosted runner 被取消）；Linux/Windows 与 Python 3.10 已由 CI matrix 证明
+- PERF-5 纯净首屏
+- 本地仓库仍有 10 个 P-001 之外的既有核心文件差异（7 M / 3 D），未提交
+- PoC 插件已卸载，MCP `spec-runner` 已由 Orca 自动清理；源码保留作取证
+- dev profile `%APPDATA%\orca-dev` 已授权并配置插件；验证后 dev 实例已停止，诊断探针与 Electron 40 已清理
+- 已持久化 `ELECTRON_MIRROR` / `ELECTRON_CACHE`；`ELECTRON_FORCE_IS_PACKAGED` 仅当前执行环境存在，启动前移除
+- 开发版闪退已定位为构建 OOM；尚未用 `ORCA_DEV_BUNDLED=0` + 单实例复跑验证；当前无 dev 实例运行

@@ -1,0 +1,71 @@
+{
+  "note": "non-git workspace: E3 anchors bound by file sha256+mtime instead of commit hash",
+  "files": [
+    {
+      "path": "C:\\Users\\Peng\\AppData\\Roaming\\Python\\Python313\\site-packages\\mcp\\server\\mcpserver\\server.py",
+      "sha256": "fa61ae394dc4809c683f2878c3fc172da43c1387a3408835f89137ea34d57d4d",
+      "mtime": "2026-11-12T10:10:17.406794+00:00",
+      "bytes": 60088
+    },
+    {
+      "path": "C:\\Users\\Peng\\AppData\\Roaming\\Python\\Python313\\site-packages\\mcp\\server\\mcpserver\\exceptions.py",
+      "sha256": "14564c0dedfe79dbbe1a5b74dfdc736533ded962a2c7e6c50471706abd860b1d",
+      "mtime": "2026-11-12T10:10:17.401693+00:00",
+      "bytes": 3435
+    },
+    {
+      "path": "C:\\Users\\Peng\\AppData\\Roaming\\Python\\Python313\\site-packages\\mcp\\server\\stdio.py",
+      "sha256": "2a3e73aee57056a05def81cbad210458437de97b4da0c9993325b19636bca9ec",
+      "mtime": "2026-11-12T10:10:17.319952+00:00",
+      "bytes": 8137
+    },
+    {
+      "path": "C:\\Users\\Peng\\AppData\\Roaming\\Python\\Python313\\site-packages\\mcp\\server\\context.py",
+      "sha256": "796c7c8b479e77877ba906f51dd07ccb6e3157a5809789238fb5fc7fdbfedace",
+      "mtime": "2026-11-12T10:10:17.312073+00:00",
+      "bytes": 8546
+    },
+    {
+      "path": "C:\\Users\\Peng\\AppData\\Roaming\\Python\\Python313\\site-packages\\filelock\\_windows.py",
+      "sha256": "f821012057c53f099f49299399b6c6ce0511df41348c169c056f63e3f111d183",
+      "mtime": "2026-02-25T18:28:44.439072+00:00",
+      "bytes": 3508
+    },
+    {
+      "path": "C:\\Users\\Peng\\AppData\\Roaming\\Python\\Python313\\site-packages\\filelock\\_unix.py",
+      "sha256": "0cbd2693d380136d7063eba1742949d9ecc15057e2faf36ccdd0490b0eec96a1",
+      "mtime": "2026-02-25T18:28:44.439072+00:00",
+      "bytes": 4233
+    },
+    {
+      "path": "F:\\Spec_Workflow\\tools\\spec_runner\\spec_runner.py",
+      "sha256": "9713904fe7bae7e084af7c93eb2a6805fbeedfb799b376c6dc0febfacac621c1",
+      "mtime": "2026-12-06T12:04:52.639628+00:00",
+      "bytes": 95702
+    },
+    {
+      "path": "F:\\Spec_Workflow\\scripts\\dc_validator.py",
+      "sha256": "71e3b8a29bcc85c3bfead1a7f9328e13f5774f1e957dcfb63dd2c5236d2a92e6",
+      "mtime": "2026-12-08T04:05:59.230694+00:00",
+      "bytes": 62022
+    },
+    {
+      "path": "d:\\orca-main\\docs\\reference\\plugin-host-api.md",
+      "sha256": "351de331404646dba93267f489b625e85b54278830e50dba5dadde7595b6e95d",
+      "mtime": "2026-12-07T13:06:14+00:00",
+      "bytes": 38519
+    },
+    {
+      "path": "d:\\orca-main\\docs\\reference\\plugin-manifest.md",
+      "sha256": "bc90acc4e028c592e192a85df85f7d9c2e19415093b7d13c434afc61867ec12b",
+      "mtime": "2026-12-07T13:06:14+00:00",
+      "bytes": 33987
+    },
+    {
+      "path": "d:\\orca-main\\src\\main\\plugins\\contributions\\plugin-mcp-server-sync.ts",
+      "sha256": "db169b574ef85899356e06ebae0a5388b76e9bc085c031a326d7d2ddca9acf7f",
+      "mtime": "2026-12-07T13:06:14+00:00",
+      "bytes": 4849
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+# Spec Workflow（Orca 插件）使用说明
+
+## 安装
+
+```bash
+python -m pip install -e d:\orca-main\impl\mcp
+node d:\orca-main\impl\scripts\prepare-manifest.mjs --python python \
+  --spec-root F:\Spec_Workflow --batches-dir D:\orca-main\spec
+orca plugin dev load d:\orca-main\impl\plugin
+```
+
+`--spec-root` 指向含 `SPEC_PROCESS.md`、`scripts/`、`tools/spec_runner/` 的框架仓；`--batches-dir` 指向批次目录（默认 `<spec-root>/spec`）。
+
+## 配置
+
+在 Settings → Plugins → Spec Workflow：
+
+| 键 | 说明 |
+| --- | --- |
+| `specRoot` | 工具根；MCP server 也通过清单 `env.SPEC_ROOT` 读取 |
+| `batchesDir` | 批次根；空 = `<specRoot>/spec` |
+| `pythonPath` | 安装 `spec_workflow_mcp` 的解释器 |
+| `activeBatch` | 批次目录名或 `P-001`；空 = 最新批次 |
+| `strictGate` | 为 true 时，新鲜且失败的 gate 读数会拒绝 Agent prompt |
+| `gateTimeoutMs` | 门禁超时，默认 120000 |
+
+无 UI 时可用面板请求写入设置（真机验收同路径）：
+
+```bash
+orca plugin dev request local.spec-workflow spec.configure \
+  --data '{"specRoot":"F:\\Spec_Workflow","batchesDir":"D:\\orca-main\\spec","activeBatch":"P-001","strictGate":true}'
+```
+
+## 命令与工具
+
+- 命令：`Spec: Refresh` / `Spec: Run Gate` / `Spec: Show Status`
+- 面板：Spec Console（只读）
+- MCP 工具：`spec_status` / `spec_step` / `spec_gate` / `spec_evidence` / `spec_audit`
+
+## 排障
+
+| 现象 | 处理 |
+| --- | --- |
+| `spec_workflow_mcp is not installed for <python>` | GUI 的 PATH 可能把 `python` 解析到未安装包的解释器；把 `pythonPath` 设为含包的**绝对路径**（如 `C:\ProgramData\Anaconda3\python.exe`），再刷新 |
+| `SPEC_ROOT is not configured` | 设置 `specRoot`，或用 `prepare-manifest --spec-root` 重建清单 |
+| `spec_workflow_mcp is not installed` | 用 `pythonPath` 对应解释器执行 `pip install -e impl/mcp` |
+| `GATE_RUNNER_MISSING` | `specRoot/tools/spec_runner/spec_runner.py` 不存在 |
+| 门禁超时 | 调大 `gateTimeoutMs`，或检查门禁脚本 |
+
+## 卸载
+
+1. `orca plugin dev unload d:\orca-main\impl\plugin`（或卸载安装版）
+2. `python -m pip uninstall spec-workflow-mcp`
+3. Spec root 与批次文档不受影响。

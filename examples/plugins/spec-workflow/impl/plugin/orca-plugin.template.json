@@ -1,0 +1,99 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "spec-workflow",
+  "name": "Spec Workflow",
+  "version": "0.1.0",
+  "description": "Spec-driven workflow status, gates, evidence and audit for the active batch.",
+  "license": "MIT",
+  "repository": "https://github.com/StormstoutLau/orca/tree/main/examples/plugins/spec-workflow/impl/plugin",
+  "engines": { "orca": ">=1.4.276" },
+  "pluginApi": 1,
+  "main": "worker/main.mjs",
+  "capabilities": [
+    { "kind": "settings:own" },
+    { "kind": "storage:own" }
+  ],
+  "contributes": {
+    "panels": [
+      {
+        "id": "console",
+        "title": "Spec Console",
+        "icon": "gauge",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "commands": [
+      { "id": "spec.refresh", "title": "Spec: Refresh" },
+      { "id": "spec.runGate", "title": "Spec: Run Gate" },
+      { "id": "spec.showStatus", "title": "Spec: Show Status" }
+    ],
+    "statusBarItems": [
+      {
+        "id": "spec-step",
+        "text": "Spec: —",
+        "icon": "gauge",
+        "tone": "neutral",
+        "tooltip": "Spec Workflow status",
+        "command": "spec.showStatus"
+      }
+    ],
+    "hooks": [
+      { "event": "agent.prompt.before", "onError": "pass" },
+      { "event": "agent.tool.after" }
+    ],
+    "settings": [
+      {
+        "key": "specRoot",
+        "title": "Spec root",
+        "description": "Directory containing SPEC_PROCESS.md, scripts/ and tools/spec_runner/.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "batchesDir",
+        "title": "Batches dir",
+        "description": "Batch root; empty = <specRoot>/spec.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "pythonPath",
+        "title": "Python",
+        "description": "Interpreter that has spec_workflow_mcp installed.",
+        "type": "string",
+        "default": "python"
+      },
+      {
+        "key": "activeBatch",
+        "title": "Active batch",
+        "description": "Batch directory or P-001; empty = newest batch.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "strictGate",
+        "title": "Strict gate",
+        "description": "Deny agent prompts when a fresh gate reading failed.",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "gateTimeoutMs",
+        "title": "Gate timeout (ms)",
+        "type": "integer",
+        "default": 120000,
+        "minimum": 5000,
+        "maximum": 600000
+      }
+    ],
+    "mcpServers": [
+      {
+        "name": "spec-runner",
+        "command": "__PYTHON__",
+        "args": ["-m", "spec_workflow_mcp"]
+      }
+    ]
+  }
+}

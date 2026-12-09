@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spec-workflow-mcp"
+version = "0.1.0"
+description = "Spec Workflow MCP server for Orca"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+  "mcp==2.3.0",
+  "filelock==3.24.3"
+]
+
+[project.urls]
+Repository = "https://github.com/StormstoutLau/orca/tree/main/examples/plugins/spec-workflow/impl/mcp"
+
+[project.scripts]
+spec-workflow-mcp = "spec_workflow_mcp.mcp_server:main"
+
+[tool.setuptools]
+packages = ["spec_workflow_mcp"]

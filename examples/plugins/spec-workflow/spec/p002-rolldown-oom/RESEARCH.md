@@ -138,6 +138,8 @@ pnpm install --offline
 
 > 12-28 实际结果：上游 `v1.4.324` 已把 Vite 升到 `8.4.4`（rolldown `1.5.1`），但 `electron-vite@6.0.0` 仍带 `1.2.16`，双版本未去重；`pnpm.overrides` 去重方案仍未执行。
 
+> 12-28 晚更新：去重已执行（见 §7.2）。pnpm 12 不再读取 `package.json` 的 `pnpm` 字段，override 写在 `pnpm-workspace.yaml` 的 `overrides` 下。
+
 ## 7. 复跑与验证记录
 
 缓解组合（已执行，12-09）：
@@ -210,9 +212,44 @@ NODE_OPTIONS=--max-old-space-size=4096
 
 结论：对齐 `v1.4.324` 后，Vite 侧 Rolldown 从 `1.3.4` 升到 `1.5.1`（含 #11655 空闲回收），10 分钟复跑无 OOM；但 `electron-vite` 仍带 `1.2.16`，双运行时未消除，`pnpm.overrides` 去重仍是下一步。
 
+### 7.2 rolldown 去重复跑（12-28 晚）
+
+改动：
+
+| 文件                  | 变更                                                                                                           |
+| --------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `pnpm-workspace.yaml` | `overrides` 新增 `rolldown: 1.5.1`（pnpm 12 不再读取 `package.json` 的 `pnpm` 字段，写入该字段会被忽略并告警） |
+| `pnpm-lock.yaml`      | 移除 `rolldown@1.2.16` 与 `@rolldown/binding-win32-x64-msvc@1.2.16` 等条目（-179 行）                          |
+
+安装与解析：
+
+| 项                 | 结果                                                                                                                  |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| 安装               | `pnpm install --no-frozen-lockfile`（npmmirror 临时 registry），1m38s；随后 `--frozen-lockfile` 通过                  |
+| electron-vite 解析 | `rolldown@1.5.1`（`.pnpm/rolldown@1.5.1`）                                                                            |
+| vite 解析          | `rolldown@1.5.1`（同一路径）                                                                                          |
+| lockfile           | 仅 `rolldown@1.5.1` 与 `@rolldown/binding-win32-x64-msvc@1.5.1`                                                       |
+| 残留清理           | 手动删除 `.pnpm/rolldown@1.2.16`、`.pnpm/@rolldown+binding-win32-x64-msvc@1.2.16`、`.pnpm/@oxc-project+types@0.156.0` |
+
+复跑读数（同口径：`ORCA_BACKGROUND_LAUNCH=1`、`ORCA_DEV_BUNDLED=0`、`NODE_OPTIONS=--max-old-space-size=4096`、单实例）：
+
+| 指标                      | 去重前（§7.1）                      | 去重后（§7.2）                      |
+| ------------------------- | ----------------------------------- | ----------------------------------- |
+| 运行时长                  | 10.6 分钟                           | 10.4 分钟                           |
+| node（electron-vite dev） | ~842MB                              | ~850MB                              |
+| Electron 主进程           | ~448MB                              | ~390MB                              |
+| Electron renderer         | ~564MB                              | ~519MB                              |
+| Electron 合计             | ~1.4GB                              | ~1.3GB                              |
+| OOM / panic               | 未复现                              | 未复现                              |
+| 插件                      | running                             | running                             |
+| `spec.status`             | P-001/Step 7/gate passed/evidence 1 | P-001/Step 7/gate passed/evidence 1 |
+| 实例状态                  | 已停止                              | 已停止，残留进程 0                  |
+
+结论：去重后 dev 进程只加载一份 Rolldown native binding，Electron 侧内存约降 100MB，10 分钟复跑无 OOM；node 侧峰值基本持平（~850MB）。
+
 ## 8. 建议下一步
 
-1. **优先**：加 `pnpm.overrides` 对齐 `rolldown`（当前 Vite 侧 `1.5.1`，electron-vite 侧 `1.2.16`），离线安装后按第 7 节口径复跑；对比 node/Electron 峰值与 Windows 提交内存。
+1. **已完成**：`pnpm-workspace.yaml` 的 `overrides` 对齐 `rolldown: 1.5.1`，去重后按第 7 节口径复跑通过（§7.2）。
 2. **验证**：`pnpm check:changed`；确认插件、面板、`spec.status` 无回归。
 3. **可选**：复跑时对比 `MIMALLOC_PURGE_DELAY=0` 保留/移除的 CPU 与重建耗时；如有回退再调 `ROLLDOWN_MEMORY_RECLAIM_DELAY`。
 4. **上游**：若升级后仍能稳定复现 panic，按 Rolldown 模板提交最小复现与 debuginfo binding。
@@ -229,4 +266,5 @@ NODE_OPTIONS=--max-old-space-size=4096
 | 构建线程上限           | `config/scripts/tool-invocation/rolldown-thread-limit.mjs`                                                 |
 | Runtime RPC / API 路径 | `../p001-orca-spec-workflow/DEVLOG.md`「Orca API 路径与主窗口对话链路」节                                  |
 | 对齐 v1.4.324 同步产物 | `.build/gh-sync-plan.ps1`、`.build/gh-sync-result.json`、`.build/pnpm-install.log`、`.build/dev-4-run.log` |
+| 去重复跑产物           | `.build/pnpm-install-override.log`、`.build/dev-5-override.log`                                            |
 | 旧快照残留备份         | `.build/stale-core-revert-20261228.diff`、`.build/pre-sync-status-20261228.txt`                            |

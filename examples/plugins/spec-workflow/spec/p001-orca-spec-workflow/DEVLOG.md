@@ -31,6 +31,7 @@
 | 12-09 | 缓解复跑   | `ORCA_DEV_BUNDLED=0` + `NODE_OPTIONS=--max-old-space-size=4096` + 单实例，直接执行三段 dev 脚本（绕过 pnpm 每次 install）。运行约 10 分钟无 OOM：node 峰值约 0.83GB、Electron 约 0.43GB；插件 running，`spec.status` = P-001/Step 7/gate passed。`graphState` 仍 unavailable，`plugin shot` 超时（隐藏窗口 + 非打包渲染器），RPC 验证通过；实例已停止                                                                                     |
 | 12-28 | 对齐上游   | 上游最新正式版 `v1.4.324`（12-27）；fork 基线 `6b1314b8`（12-07）落后 11,229 commits / 28 个 release。方案 A：备份并 restore 10 个旧快照残留 → 提交文档 `9e8ec79` → GitHub API 以 `v1.4.324` tree 为 base 重放 75 个新增文件 → fork main `d180f392`；备份 tag `backup/pre-v1.4.324`；相对上游仅 75 files +7,556 insertions                                                                                                                |
 | 12-28 | 升级验证   | `pnpm install --frozen-lockfile`（npmmirror 临时 registry）：Electron 45.6.1→45.8.2、Vite 8.4.1→8.4.4、rolldown 新增 1.5.1（electron-vite 仍 1.2.16）。Python 31/31、Node 11/11；后台 dev 运行 10.6 分钟无 OOM：node ~842MB、Electron 合计 ~1.4GB；插件 running，`spec.status` = P-001/Step 7/gate passed/evidence 1；实例已停止                                                                                                          |
+| 12-28 | 去重复跑   | `pnpm-workspace.yaml` `overrides` 加 `rolldown: 1.5.1`（pnpm 12 不读 `package.json` 的 `pnpm` 字段）；lockfile 移除 1.2.16 条目；electron-vite 与 vite 均解析到 `rolldown@1.5.1`。复跑 10.4 分钟无 OOM：node ~850MB、Electron 合计 ~1.3GB（主进程 ~390MB、renderer ~519MB）；插件 running，`spec.status` = P-001/Step 7/gate passed/evidence 1；实例已停止                                                                                |
 
 ## 决策依据（12-09 P0 收口与开发版排障）
 
@@ -101,6 +102,11 @@ Remove-Item Env:ELECTRON_FORCE_IS_PACKAGED; $env:ORCA_BACKGROUND_LAUNCH='1'; $en
 node config/scripts/development/launch/run-electron-vite-dev.mjs
 D:\orca-main\out\bin\orca-dev.cmd plugin list
 D:\orca-main\out\bin\orca-dev.cmd plugin dev request local.spec-workflow spec.status --json
+# rolldown 去重（12-28 晚）
+# pnpm-workspace.yaml overrides: rolldown: 1.5.1
+$env:npm_config_registry='https://registry.npmmirror.com'; corepack pnpm install --no-frozen-lockfile
+corepack pnpm install --frozen-lockfile
+node -e "for (const m of ['electron-vite','vite']) console.log(m, require(require.resolve('rolldown/package.json',{paths:[require('path').dirname(require.resolve(m+'/package.json'))]})).version)"
 ```
 
 ## 教训与发现
@@ -128,6 +134,7 @@ D:\orca-main\out\bin\orca-dev.cmd plugin dev request local.spec-workflow spec.st
 21. **上游同步走 API**：网络约 60–100KB/s，直接 fetch 11,000+ 提交会在 ~50MB 断开；用 GitHub API 以目标 tag 的 tree 为 `base_tree` 重放新增文件，再 `PATCH main`，本地浅取后补齐 blob。
 22. **旧快照残留**：工作区 10 个核心文件差异时间戳早于基线提交，内容恰好撤销上游修复（#59493 等）；同步前必须确认并 restore，否则会把旧版回归带进新基线。
 23. **进程环境变量**：`ELECTRON_FORCE_IS_PACKAGED=true` 可能只存在于当前 Shell 进程（用户/系统环境为空）；dev 启动前在进程内清除，否则误入 `app.asar` 并误用 `Roaming\orca` 配置。
+24. **pnpm 12 配置位置**：`package.json` 的 `pnpm` 字段不再被读取（`pnpm.overrides` 被忽略并告警）；override 必须写在 `pnpm-workspace.yaml` 的 `overrides` 下。
 
 ## 遗留（更新于 12-09 晚）
 
@@ -140,6 +147,7 @@ D:\orca-main\out\bin\orca-dev.cmd plugin dev request local.spec-workflow spec.st
 - 开发版闪退已定位为构建 OOM；`ORCA_DEV_BUNDLED=0` + 4GB 堆 + 单实例/三段脚本复跑通过（约 10 分钟无 OOM），但隐藏窗口下 UI graph 未就绪；当前无 dev 实例运行
 - 社区根治线索（12-09 检索）：Rolldown 自 1.3.4（2026-11-26，#11655）起空闲 500ms 自动归还内存，`ROLLDOWN_MEMORY_RECLAIM_DELAY` 可调/`off` 关闭，Windows 默认 `PAGE_COMMIT_ON_DEMAND=1` 降提交内存；本仓 vite 8.4.1 → rolldown 1.3.4（含），electron-vite 6.0.0 → rolldown 1.2.16（不含）。两者在同一 dev 进程各加载一份 native binding（22.1MB / 23.2MB）。`oxc_allocator out of memory` 属 Rolldown panic（#11185 因缺复现关闭），无上游补丁，只能升级 + 降并发/内存压力（完整排查与 1.3.4 影响分析见 `../p002-rolldown-oom/RESEARCH.md`）
 - 12-28 对齐 `v1.4.324` 后：Vite 侧 rolldown 1.3.4 → 1.5.1（含 #11655），electron-vite 仍 1.2.16，双运行时未去重；`pnpm.overrides` 去重仍待执行；10.6 分钟复跑无 OOM（详见 `../p002-rolldown-oom/RESEARCH.md` §7.1）
+- 12-28 晚去重完成：`pnpm-workspace.yaml` `overrides` 对齐 `rolldown: 1.5.1`，electron-vite 与 vite 共用一份 binding；10.4 分钟复跑无 OOM，Electron 合计 ~1.3GB（详见 `../p002-rolldown-oom/RESEARCH.md` §7.2）
 
 ## Orca API 路径与主窗口对话链路（12-10 分析）
 

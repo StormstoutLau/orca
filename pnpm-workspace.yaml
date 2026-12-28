@@ -103,6 +103,8 @@ packageExtensions:
         optional: true
 
 overrides:
+  # electron-vite@6.0.0 pins rolldown ~1.2.10 while vite@8.4.4 uses 1.5.1; one rolldown keeps a single native binding in the dev process.
+  rolldown: 1.5.1
   # 1.43 replaced native mouse selection and 1.44-1.45 still fix regressions from it; drop once that settles.
   prosemirror-view: 1.42.9
   dompurify@<3.5.1: 3.5.1

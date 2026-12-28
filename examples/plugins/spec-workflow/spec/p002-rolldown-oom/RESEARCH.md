@@ -1,9 +1,9 @@
 ---
 id: p002-rolldown-oom-RESEARCH
 type: research
-version: 1.0
+version: 1.1
 status: active
-date: 2026-12-10
+date: 2026-12-28
 depends: [p001-orca-spec-workflow-DEVLOG]
 upstream: null
 ---
@@ -12,7 +12,7 @@ upstream: null
 
 > **Spec 步骤**: Step 1-2
 > 批次：`p002-rolldown-oom`（诊断轻批，T3 口径）
-> 时间：2026-12-09 ~ 2026-12-10
+> 时间：2026-12-09 ~ 2026-12-28
 > 裁剪说明：纯排查/分析，零运行时与接口变更；四件套合并为本文件，后续若实施升级再补 DESIGN/CHECKLIST。
 
 ## 0. 结论摘要
@@ -25,16 +25,20 @@ upstream: null
 
 ## 1. 现象与时间线
 
-| 时间  | 事件             | 读数 / 证据                                                                                                       |
-| ----- | ---------------- | ----------------------------------------------------------------------------------------------------------------- |
-| 12-09 | dev 启动阶段闪退 | Rolldown 报 `oxc_allocator out of memory`；Electron 退出码 `-1073740791`（`0xC0000409`，fail-fast/abort）         |
-| 12-09 | 系统提交内存取证 | Windows Event ID 2004 列出占用最高进程：`node.exe (35212) 9.44GB`、Trae CN 约 6GB；判定为提交内存不足             |
-| 12-09 | 缓解参数复跑     | `ORCA_DEV_BUNDLED=0` + `NODE_OPTIONS=--max-old-space-size=4096` + 单实例，直接执行三段 dev 脚本；约 10 分钟无 OOM |
-| 12-09 | 功能验证         | 插件 running；`spec.status` = `P-001 / Step 7 / gate passed / evidence 1`；RPC 验证通过                           |
-| 12-09 | 复跑遗留         | `graphState` 仍 `unavailable`；`plugin shot` 超时（隐藏窗口 + 非打包渲染器）                                      |
-| 12-09 | 社区检索         | 定位 Rolldown #11655 / 1.3.4、#11185 panic、rolldown-vite #577、#9330                                             |
-| 12-10 | 1.3.4 影响分析   | 确认本仓双版本共存与两份 native binding；形成升级/去重方案                                                        |
-| 12-10 | 立项归档         | 本文件建立，汇总全部排查与分析记录                                                                                |
+| 时间  | 事件             | 读数 / 证据                                                                                                                                                         |
+| ----- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 12-09 | dev 启动阶段闪退 | Rolldown 报 `oxc_allocator out of memory`；Electron 退出码 `-1073740791`（`0xC0000409`，fail-fast/abort）                                                           |
+| 12-09 | 系统提交内存取证 | Windows Event ID 2004 列出占用最高进程：`node.exe (35212) 9.44GB`、Trae CN 约 6GB；判定为提交内存不足                                                               |
+| 12-09 | 缓解参数复跑     | `ORCA_DEV_BUNDLED=0` + `NODE_OPTIONS=--max-old-space-size=4096` + 单实例，直接执行三段 dev 脚本；约 10 分钟无 OOM                                                   |
+| 12-09 | 功能验证         | 插件 running；`spec.status` = `P-001 / Step 7 / gate passed / evidence 1`；RPC 验证通过                                                                             |
+| 12-09 | 复跑遗留         | `graphState` 仍 `unavailable`；`plugin shot` 超时（隐藏窗口 + 非打包渲染器）                                                                                        |
+| 12-09 | 社区检索         | 定位 Rolldown #11655 / 1.3.4、#11185 panic、rolldown-vite #577、#9330                                                                                               |
+| 12-10 | 1.3.4 影响分析   | 确认本仓双版本共存与两份 native binding；形成升级/去重方案                                                                                                          |
+| 12-10 | 立项归档         | 本文件建立，汇总全部排查与分析记录                                                                                                                                  |
+| 12-28 | 上游版本评估     | 上游最新正式版 `v1.4.324`（12-27）；fork 基线 `6b1314b8`（12-07）落后 11,229 commits / 28 个 release；上游 lockfile 仍双 rolldown（1.2.16 + 1.5.1）                 |
+| 12-28 | 对齐 v1.4.324    | 方案 A：备份并 restore 10 个旧快照残留 → 提交文档 → GitHub API 以 `v1.4.324` tree 为 base 重放 75 个新增文件 → fork main `d180f392`；备份 tag `backup/pre-v1.4.324` |
+| 12-28 | 依赖升级         | `pnpm install --frozen-lockfile`（npmmirror 临时 registry）：Electron 45.6.1→45.8.2、Vite 8.4.1→8.4.4、rolldown 新增 1.5.1（electron-vite 仍 1.2.16）               |
+| 12-28 | 升级后验证       | Python 31/31、Node 11/11；后台 dev 运行 10.6 分钟无 OOM：node ~842MB、Electron 合计 ~1.4GB；插件 running，`spec.status` = P-001/Step 7/gate passed/evidence 1       |
 
 ## 2. 环境与版本事实（12-10 复核）
 
@@ -120,7 +124,7 @@ upstream: null
 | 验证要求  | 必须实跑 dev（≥10 分钟）+ 构建 + `pnpm check:changed`；观察插件面板与 `spec.status`                                       |
 | 残余风险  | 若闪退实际来自 Vite 的 `1.3.4` 链路，升级只降低基线内存；系统提交内存压力仍是触发条件                                     |
 
-落地方案（**尚未执行**）：
+落地方案（12-28 已随上游 `v1.4.324` 对齐执行，见第 7 节）：
 
 ```jsonc
 // package.json
@@ -131,6 +135,8 @@ upstream: null
 pnpm install --offline
 # 用缓解参数复跑，观察 node/Electron 工作集与提交内存
 ```
+
+> 12-28 实际结果：上游 `v1.4.324` 已把 Vite 升到 `8.4.4`（rolldown `1.5.1`），但 `electron-vite@6.0.0` 仍带 `1.2.16`，双版本未去重；`pnpm.overrides` 去重方案仍未执行。
 
 ## 7. 复跑与验证记录
 
@@ -158,13 +164,55 @@ NODE_OPTIONS=--max-old-space-size=4096
 
 未完成验证：
 
-- 升级 `1.3.4` 后的同口径复跑与读数对比
+- `pnpm.overrides` 去重 `rolldown` 后的同口径复跑与读数对比
 - `graphState unavailable` 与 `plugin shot` 超时的根因
 - 闪退时的完整 Rolldown worker 堆栈（用于判断触发链路）
 
+### 7.1 对齐上游 `v1.4.324` 后的复跑（12-28）
+
+同步方式（方案 A）：
+
+| 步骤         | 结果                                                                                                                          |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| 旧快照残留   | 10 个核心文件（7 M / 3 D）为 12-07 旧快照，备份到 `.build/stale-core-revert-20261228.diff` 后 `git restore`                   |
+| 文档提交     | `9e8ec79 docs(spec-workflow): archive P-002 rolldown OOM analysis and API path notes`                                         |
+| 备份         | tag `backup/pre-v1.4.324` → `9e8ec79`（已推送 fork）                                                                          |
+| 上游基线     | `v1.4.324` → `d785a30f`（2026-12-27）；fork 新增 tag `v1.4.324`                                                               |
+| 重放         | GitHub API：以 `v1.4.324` tree 为 `base_tree`，引用 73 个插件 blob + 上传 2 个文档 blob → tree `816bf1bf` → commit `d180f392` |
+| fork main    | `PATCH` 到 `d180f392`；本地浅取并补齐 34,413 个 blob，关闭 sparse-checkout；`main == origin/main`                             |
+| 相对上游差异 | 75 files, +7,556 insertions（仅新增，无修改/删除）                                                                            |
+
+依赖升级（`pnpm install --frozen-lockfile`，2m47s；npmjs 直连超时，临时使用 `registry.npmmirror.com`，未持久化）：
+
+| 依赖          | 对齐前         | 对齐后                     |
+| ------------- | -------------- | -------------------------- |
+| Electron      | 45.6.1         | 45.8.2                     |
+| Vite          | 8.4.1          | 8.4.4                      |
+| Rolldown      | 1.2.16 + 1.3.4 | 1.2.16 + 1.5.1（仍双版本） |
+| electron-vite | 6.0.0          | 6.0.0                      |
+
+验证读数：
+
+| 指标                      | 结果                                                                                                            |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Python 测试               | 31/31 OK                                                                                                        |
+| Node worker 测试          | 11/11 pass                                                                                                      |
+| dev 启动                  | `ORCA_BACKGROUND_LAUNCH=1` 隐藏窗口，`ORCA_DEV_BUNDLED=0`，`NODE_OPTIONS=--max-old-space-size=4096`             |
+| 运行时长                  | 10.6 分钟                                                                                                       |
+| node（electron-vite dev） | 稳定 ~842MB                                                                                                     |
+| Electron 进程合计         | ~1.4GB（主进程 ~448MB、renderer ~564MB、其余 ~424MB）                                                           |
+| OOM / panic               | 未复现                                                                                                          |
+| 插件                      | `local.spec-workflow 0.1.0 running trusted-worker, dev`                                                         |
+| `spec.status`             | `ok: true`，`P-001 / Step 7 (CHECKLIST) / gate passed / evidenceCount 1`（仅“gate reading older than 24h”提示） |
+| 实例状态                  | 已停止，残留进程 0；`%APPDATA%\orca-dev` 保留；误建的 `%APPDATA%\orca` 已清理                                   |
+
+排障插曲：首次启动失败是当前 Shell 进程环境仍带 `ELECTRON_FORCE_IS_PACKAGED=true`（用户/系统环境变量为空），导致 Electron 走入 `app.asar` 路径并误用 `Roaming\orca` 配置；清除该进程变量后重启正常。
+
+结论：对齐 `v1.4.324` 后，Vite 侧 Rolldown 从 `1.3.4` 升到 `1.5.1`（含 #11655 空闲回收），10 分钟复跑无 OOM；但 `electron-vite` 仍带 `1.2.16`，双运行时未消除，`pnpm.overrides` 去重仍是下一步。
+
 ## 8. 建议下一步
 
-1. **优先**：加 `pnpm.overrides` 对齐 `rolldown@1.3.4`，离线安装后按第 7 节口径复跑；对比 node/Electron 峰值与 Windows 提交内存。
+1. **优先**：加 `pnpm.overrides` 对齐 `rolldown`（当前 Vite 侧 `1.5.1`，electron-vite 侧 `1.2.16`），离线安装后按第 7 节口径复跑；对比 node/Electron 峰值与 Windows 提交内存。
 2. **验证**：`pnpm check:changed`；确认插件、面板、`spec.status` 无回归。
 3. **可选**：复跑时对比 `MIMALLOC_PURGE_DELAY=0` 保留/移除的 CPU 与重建耗时；如有回退再调 `ROLLDOWN_MEMORY_RECLAIM_DELAY`。
 4. **上游**：若升级后仍能稳定复现 panic，按 Rolldown 模板提交最小复现与 debuginfo binding。
@@ -172,11 +220,13 @@ NODE_OPTIONS=--max-old-space-size=4096
 
 ## 9. 证据索引
 
-| 证据                   | 位置                                                                      |
-| ---------------------- | ------------------------------------------------------------------------- |
-| dev 运行面板截图       | `.build/p001-verify-dev-2218.png`                                         |
-| 安装版面板截图         | `.build/p001-verify-final.png`                                            |
-| p001 时间线与缓解记录  | `../p001-orca-spec-workflow/DEVLOG.md`                                    |
-| dev 启动环境封装       | `config/scripts/development/launch/dev-rolldown-runtime-env.mjs`          |
-| 构建线程上限           | `config/scripts/tool-invocation/rolldown-thread-limit.mjs`                |
-| Runtime RPC / API 路径 | `../p001-orca-spec-workflow/DEVLOG.md`「Orca API 路径与主窗口对话链路」节 |
+| 证据                   | 位置                                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| dev 运行面板截图       | `.build/p001-verify-dev-2218.png`                                                                          |
+| 安装版面板截图         | `.build/p001-verify-final.png`                                                                             |
+| p001 时间线与缓解记录  | `../p001-orca-spec-workflow/DEVLOG.md`                                                                     |
+| dev 启动环境封装       | `config/scripts/development/launch/dev-rolldown-runtime-env.mjs`                                           |
+| 构建线程上限           | `config/scripts/tool-invocation/rolldown-thread-limit.mjs`                                                 |
+| Runtime RPC / API 路径 | `../p001-orca-spec-workflow/DEVLOG.md`「Orca API 路径与主窗口对话链路」节                                  |
+| 对齐 v1.4.324 同步产物 | `.build/gh-sync-plan.ps1`、`.build/gh-sync-result.json`、`.build/pnpm-install.log`、`.build/dev-4-run.log` |
+| 旧快照残留备份         | `.build/stale-core-revert-20261228.diff`、`.build/pre-sync-status-20261228.txt`                            |

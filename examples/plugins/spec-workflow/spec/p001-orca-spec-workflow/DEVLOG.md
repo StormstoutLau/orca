@@ -1,7 +1,7 @@
 # P-001 开发日志（DEVLOG）
 
 > 批次：`p001-orca-spec-workflow`（Orca × Spec Workflow 适配层）
-> 时间跨度：2026-12-08 ~ 2026-12-09
+> 时间跨度：2026-12-08 ~ 2026-12-28
 > 会话基座：调研/设计/实施主体 = DeepSeek-V4.1-Flash；Step 4/6 独立复审与 Step 10 自评 = GLM-5.3-Flash（RULE-5 异构）
 
 ## 时间线
@@ -29,6 +29,8 @@
 | 12-09 | 开发版启动 | `pnpm dev` 连续失败：先报 Electron dist 缺失、GitHub 下载超时；恢复后仍报 `[profile-state]`。最小 Electron 探针定位：`ELECTRON_FORCE_IS_PACKAGED=true` 使 `app.isPackaged=true`，worker 被解析到 `resources/app.asar/out/main/...` 后退出。修复：缓存恢复 Electron 45.6.1 + `path.txt`、持久化 `ELECTRON_CACHE`/`ELECTRON_MIRROR`、移除强打包变量。dev 实例 ready，插件 running，`spec.status` = P-001/Step 7/gate passed，面板截图无错误 |
 | 12-09 | 开发版闪退 | dev 运行中 Rolldown 多线程 `oxc_allocator out of memory`，Electron 以 `-1073740791`（`0xC0000409` fail-fast）退出。Windows Event 2004：node.exe 9.44GB + Trae CN 约 6GB，提交内存不足。判定为构建 OOM（非插件问题）；清理残留实例。缓解参数 `ORCA_DEV_BUNDLED=0`、单实例、限制并发/内存；尚未复跑验证                                                                                                                                     |
 | 12-09 | 缓解复跑   | `ORCA_DEV_BUNDLED=0` + `NODE_OPTIONS=--max-old-space-size=4096` + 单实例，直接执行三段 dev 脚本（绕过 pnpm 每次 install）。运行约 10 分钟无 OOM：node 峰值约 0.83GB、Electron 约 0.43GB；插件 running，`spec.status` = P-001/Step 7/gate passed。`graphState` 仍 unavailable，`plugin shot` 超时（隐藏窗口 + 非打包渲染器），RPC 验证通过；实例已停止                                                                                     |
+| 12-28 | 对齐上游   | 上游最新正式版 `v1.4.324`（12-27）；fork 基线 `6b1314b8`（12-07）落后 11,229 commits / 28 个 release。方案 A：备份并 restore 10 个旧快照残留 → 提交文档 `9e8ec79` → GitHub API 以 `v1.4.324` tree 为 base 重放 75 个新增文件 → fork main `d180f392`；备份 tag `backup/pre-v1.4.324`；相对上游仅 75 files +7,556 insertions                                                                                                                |
+| 12-28 | 升级验证   | `pnpm install --frozen-lockfile`（npmmirror 临时 registry）：Electron 45.6.1→45.8.2、Vite 8.4.1→8.4.4、rolldown 新增 1.5.1（electron-vite 仍 1.2.16）。Python 31/31、Node 11/11；后台 dev 运行 10.6 分钟无 OOM：node ~842MB、Electron 合计 ~1.4GB；插件 running，`spec.status` = P-001/Step 7/gate passed/evidence 1；实例已停止                                                                                                          |
 
 ## 决策依据（12-09 P0 收口与开发版排障）
 
@@ -86,6 +88,19 @@ $env:ORCA_DEV_BUNDLED='0'; $env:NODE_OPTIONS='--max-old-space-size=4096'; corepa
 node config/scripts/workspace-package-build/build-workspace-packages.mjs
 node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
 node config/scripts/development/launch/run-electron-vite-dev.mjs
+# 对齐 v1.4.324（12-28）
+git restore -- src                                   # 清除 10 个旧快照残留（先备份 diff）
+git tag backup/pre-v1.4.324 9e8ec79                  # 备份旧 fork main
+git fetch --depth=1 --filter=blob:none upstream refs/tags/v1.4.324
+powershell -File .build/gh-sync-plan.ps1             # GitHub API 生成 tree/commit（base=v1.4.324）
+gh api -X PATCH repos/StormstoutLau/orca/git/refs/heads/main -f sha=d180f392 -F force=true
+git fetch --depth=1 --filter=blob:none origin main   # 本地浅取新 main
+git sparse-checkout disable                          # 补齐 34,413 个 blob 并物化工作区
+$env:npm_config_registry='https://registry.npmmirror.com'; corepack pnpm install --frozen-lockfile
+Remove-Item Env:ELECTRON_FORCE_IS_PACKAGED; $env:ORCA_BACKGROUND_LAUNCH='1'; $env:ORCA_DEV_BUNDLED='0'; $env:NODE_OPTIONS='--max-old-space-size=4096'
+node config/scripts/development/launch/run-electron-vite-dev.mjs
+D:\orca-main\out\bin\orca-dev.cmd plugin list
+D:\orca-main\out\bin\orca-dev.cmd plugin dev request local.spec-workflow spec.status --json
 ```
 
 ## 教训与发现
@@ -110,17 +125,21 @@ node config/scripts/development/launch/run-electron-vite-dev.mjs
 18. **退出码语义**：`-1073740791` = `0xC0000409`（fail-fast/abort），常为 Rust panic 或分配失败后的强制终止，不等同于普通 JS 异常。
 19. **`pnpm dev` 的隐式重装**：依赖校验会每次执行 install/postinstall，重置 Electron dist；内存排障时应固定运行环境，避免把重装开销误判为应用内存增长。
 20. **隐藏窗口 UI 限制**：`ORCA_DEV_BUNDLED=0` 下隐藏窗口的 UI graph 可能长期未就绪；用 RPC/`spec.status` 验证功能，UI 截图需可见窗口或默认 bundled 模式。
+21. **上游同步走 API**：网络约 60–100KB/s，直接 fetch 11,000+ 提交会在 ~50MB 断开；用 GitHub API 以目标 tag 的 tree 为 `base_tree` 重放新增文件，再 `PATCH main`，本地浅取后补齐 blob。
+22. **旧快照残留**：工作区 10 个核心文件差异时间戳早于基线提交，内容恰好撤销上游修复（#59493 等）；同步前必须确认并 restore，否则会把旧版回归带进新基线。
+23. **进程环境变量**：`ELECTRON_FORCE_IS_PACKAGED=true` 可能只存在于当前 Shell 进程（用户/系统环境为空）；dev 启动前在进程内清除，否则误入 `app.asar` 并误用 `Roaming\orca` 配置。
 
 ## 遗留（更新于 12-09 晚）
 
 - 平台实测：macOS 待补（GitHub hosted runner 被取消）；Linux/Windows 与 Python 3.10 已由 CI matrix 证明
 - PERF-5 纯净首屏
-- 本地仓库仍有 10 个 P-001 之外的既有核心文件差异（7 M / 3 D），未提交
+- 本地仓库仍有 10 个 P-001 之外的既有核心文件差异（7 M / 3 D），未提交 → 12-28 已确认是 12-07 旧快照残留，备份后 `git restore` 清除
 - PoC 插件已卸载，MCP `spec-runner` 已由 Orca 自动清理；源码保留作取证
 - dev profile `%APPDATA%\orca-dev` 已授权并配置插件；验证后 dev 实例已停止，诊断探针与 Electron 40 已清理
 - 已持久化 `ELECTRON_MIRROR` / `ELECTRON_CACHE`；`ELECTRON_FORCE_IS_PACKAGED` 仅当前执行环境存在，启动前移除
 - 开发版闪退已定位为构建 OOM；`ORCA_DEV_BUNDLED=0` + 4GB 堆 + 单实例/三段脚本复跑通过（约 10 分钟无 OOM），但隐藏窗口下 UI graph 未就绪；当前无 dev 实例运行
 - 社区根治线索（12-09 检索）：Rolldown 自 1.3.4（2026-11-26，#11655）起空闲 500ms 自动归还内存，`ROLLDOWN_MEMORY_RECLAIM_DELAY` 可调/`off` 关闭，Windows 默认 `PAGE_COMMIT_ON_DEMAND=1` 降提交内存；本仓 vite 8.4.1 → rolldown 1.3.4（含），electron-vite 6.0.0 → rolldown 1.2.16（不含）。两者在同一 dev 进程各加载一份 native binding（22.1MB / 23.2MB）。`oxc_allocator out of memory` 属 Rolldown panic（#11185 因缺复现关闭），无上游补丁，只能升级 + 降并发/内存压力（完整排查与 1.3.4 影响分析见 `../p002-rolldown-oom/RESEARCH.md`）
+- 12-28 对齐 `v1.4.324` 后：Vite 侧 rolldown 1.3.4 → 1.5.1（含 #11655），electron-vite 仍 1.2.16，双运行时未去重；`pnpm.overrides` 去重仍待执行；10.6 分钟复跑无 OOM（详见 `../p002-rolldown-oom/RESEARCH.md` §7.1）
 
 ## Orca API 路径与主窗口对话链路（12-10 分析）
 

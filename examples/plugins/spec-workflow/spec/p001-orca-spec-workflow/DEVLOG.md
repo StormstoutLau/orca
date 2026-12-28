@@ -28,6 +28,7 @@
 | 12-09 | 设置修复   | 批次路径迁移后同步：插件设置 `batchesDir`、全局 `devPluginPaths`（payload+sha256+revision）、bot-tools MCP 参数/env、便携 config。重启 Orca：因清单变更需重新审批（ap1-d3a9c4ed…，权限不变）；editable 包仍指旧路径 → 新路径重装；`spec.status` 返回 `P-001 / Step 7 / gate passed / evidence 1`，面板截图无错误                                                                                                                          |
 | 12-09 | 开发版启动 | `pnpm dev` 连续失败：先报 Electron dist 缺失、GitHub 下载超时；恢复后仍报 `[profile-state]`。最小 Electron 探针定位：`ELECTRON_FORCE_IS_PACKAGED=true` 使 `app.isPackaged=true`，worker 被解析到 `resources/app.asar/out/main/...` 后退出。修复：缓存恢复 Electron 45.6.1 + `path.txt`、持久化 `ELECTRON_CACHE`/`ELECTRON_MIRROR`、移除强打包变量。dev 实例 ready，插件 running，`spec.status` = P-001/Step 7/gate passed，面板截图无错误 |
 | 12-09 | 开发版闪退 | dev 运行中 Rolldown 多线程 `oxc_allocator out of memory`，Electron 以 `-1073740791`（`0xC0000409` fail-fast）退出。Windows Event 2004：node.exe 9.44GB + Trae CN 约 6GB，提交内存不足。判定为构建 OOM（非插件问题）；清理残留实例。缓解参数 `ORCA_DEV_BUNDLED=0`、单实例、限制并发/内存；尚未复跑验证                                                                                                                                     |
+| 12-09 | 缓解复跑   | `ORCA_DEV_BUNDLED=0` + `NODE_OPTIONS=--max-old-space-size=4096` + 单实例，直接执行三段 dev 脚本（绕过 pnpm 每次 install）。运行约 10 分钟无 OOM：node 峰值约 0.83GB、Electron 约 0.43GB；插件 running，`spec.status` = P-001/Step 7/gate passed。`graphState` 仍 unavailable，`plugin shot` 超时（隐藏窗口 + 非打包渲染器），RPC 验证通过；实例已停止                                                                                     |
 
 ## 决策依据（12-09 P0 收口与开发版排障）
 
@@ -42,6 +43,8 @@
 9. **不改核心代码**：根因是环境变量触发 Electron `isPackaged` 误判（Windows 实现为 exe 名 ≠ `electron.exe`，`ELECTRON_FORCE_IS_PACKAGED` 则直接短路为 true）→ 清环境变量即可，不 patch Orca 源码。
 10. **闪退判定**：Windows Event 2004 直接点名 node.exe 占用 9.44GB、提交内存不足，Rolldown 报 `oxc_allocator out of memory` → 判为构建 OOM，而非插件/业务逻辑故障。
 11. **缓解优先环境侧**：单实例 + `ORCA_DEV_BUNDLED=0` + 限制并发/关闭大内存应用；不改源码，避免把环境内存问题误修成代码问题。
+12. **绕过重复安装**：`pnpm dev` 的依赖校验每次重跑 install/postinstall，会清空 `node_modules/electron/dist` 并重新下载；复跑改为直接执行 `build-workspace-packages → ensure-native-runtime → run-electron-vite-dev` 三段脚本，保留已恢复的 Electron 与稳定内存。
+13. **RPC 可作无 UI 验证**：隐藏窗口下 `ORCA_DEV_BUNDLED=0` 的 UI graph 未就绪（`plugin shot` 超时），但 `plugin dev request spec.status` 正常，功能验证不依赖截图。
 
 ## 关键命令与读数
 
@@ -79,6 +82,10 @@ D:\orca-main\out\bin\orca-dev.cmd plugin shot local.spec-workflow --panel consol
 Get-WinEvent -FilterHashtable @{LogName='System'; Id=2004; StartTime=(Get-Date).AddHours(-3)}  # 虚拟内存不足
 Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 15 Id,ProcessName,WorkingSet64
 $env:ORCA_DEV_BUNDLED='0'; $env:NODE_OPTIONS='--max-old-space-size=4096'; corepack pnpm dev
+# 缓解复跑（绕过 pnpm install）
+node config/scripts/workspace-package-build/build-workspace-packages.mjs
+node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
+node config/scripts/development/launch/run-electron-vite-dev.mjs
 ```
 
 ## 教训与发现
@@ -101,6 +108,8 @@ $env:ORCA_DEV_BUNDLED='0'; $env:NODE_OPTIONS='--max-old-space-size=4096'; corepa
 16. **Windows OOM 取证**：Event 2004 会列出占用虚拟内存最高的进程；Rolldown/Oxc 的 `memory allocation of 128 bytes failed` 是进程级分配失败，先查系统提交内存而不是代码。
 17. **多实例叠加**：后台保留的 dev 实例与手动启动的实例会同时构建；dev 日志 skills 扫描从 `roots=24/skills=0` 变为 `roots=58/skills=412` 可作为多实例线索，启动前必须确认无残留 electron/Vite。
 18. **退出码语义**：`-1073740791` = `0xC0000409`（fail-fast/abort），常为 Rust panic 或分配失败后的强制终止，不等同于普通 JS 异常。
+19. **`pnpm dev` 的隐式重装**：依赖校验会每次执行 install/postinstall，重置 Electron dist；内存排障时应固定运行环境，避免把重装开销误判为应用内存增长。
+20. **隐藏窗口 UI 限制**：`ORCA_DEV_BUNDLED=0` 下隐藏窗口的 UI graph 可能长期未就绪；用 RPC/`spec.status` 验证功能，UI 截图需可见窗口或默认 bundled 模式。
 
 ## 遗留（更新于 12-09 晚）
 
@@ -110,4 +119,41 @@ $env:ORCA_DEV_BUNDLED='0'; $env:NODE_OPTIONS='--max-old-space-size=4096'; corepa
 - PoC 插件已卸载，MCP `spec-runner` 已由 Orca 自动清理；源码保留作取证
 - dev profile `%APPDATA%\orca-dev` 已授权并配置插件；验证后 dev 实例已停止，诊断探针与 Electron 40 已清理
 - 已持久化 `ELECTRON_MIRROR` / `ELECTRON_CACHE`；`ELECTRON_FORCE_IS_PACKAGED` 仅当前执行环境存在，启动前移除
-- 开发版闪退已定位为构建 OOM；尚未用 `ORCA_DEV_BUNDLED=0` + 单实例复跑验证；当前无 dev 实例运行
+- 开发版闪退已定位为构建 OOM；`ORCA_DEV_BUNDLED=0` + 4GB 堆 + 单实例/三段脚本复跑通过（约 10 分钟无 OOM），但隐藏窗口下 UI graph 未就绪；当前无 dev 实例运行
+- 社区根治线索（12-09 检索）：Rolldown 自 1.3.4（2026-11-26，#11655）起空闲 500ms 自动归还内存，`ROLLDOWN_MEMORY_RECLAIM_DELAY` 可调/`off` 关闭，Windows 默认 `PAGE_COMMIT_ON_DEMAND=1` 降提交内存；本仓 vite 8.4.1 → rolldown 1.3.4（含），electron-vite 6.0.0 → rolldown 1.2.16（不含）。两者在同一 dev 进程各加载一份 native binding（22.1MB / 23.2MB）。`oxc_allocator out of memory` 属 Rolldown panic（#11185 因缺复现关闭），无上游补丁，只能升级 + 降并发/内存压力（完整排查与 1.3.4 影响分析见 `../p002-rolldown-oom/RESEARCH.md`）
+
+## Orca API 路径与主窗口对话链路（12-10 分析）
+
+### 自有 API 配置
+
+| 用途            | 默认地址                       | 覆盖变量                                     | 定义                                                             |
+| --------------- | ------------------------------ | -------------------------------------------- | ---------------------------------------------------------------- |
+| Cloud 登录/会话 | `https://login.onorca.dev`     | `ORCA_CLOUD_API_URL` 及同文件 `ORCA_CLOUD_*` | `src/main/orca-profiles/cloud-auth/profile-cloud-auth-config.ts` |
+| Relay 调度      | `https://relay.onorca.dev`     | `ORCA_RELAY_URL`                             | 同上                                                             |
+| 手机推送        | `https://push.onorca.dev`      | `ORCA_PUSH_GATEWAY_URL`                      | `src/main/runtime/push/push-gateway-origin.ts`                   |
+| Artifacts 分享  | `https://share.onorca.dev`     | `ORCA_ARTIFACTS_API_URL`                     | `src/main/artifacts/artifact-cloud-config.ts`                    |
+| 反馈            | `https://orca.dev/v1/feedback` | 无                                           | `src/main/ipc/feedback/feedback-request.ts`                      |
+
+### 本地 Runtime RPC
+
+- 元数据：`<userData>/orca-runtime.json`；dev 为 `%APPDATA%\orca-dev\orca-runtime.json`
+- Windows：`\\.\pipe\orca-<pid>-<runtimeId 前4位>`；macOS/Linux：`<userData>/o-<pid>-<4>.sock`（长路径迁至 `/tmp/.orca-daemon-<uid>/<hash12>/`）
+- 协议：NDJSON、1MB 帧、authToken；CLI 侧见 `src/cli/runtime/connection/transport.ts`
+
+### 主窗口对话链路
+
+```text
+Composer
+ → sendStructuredAgentSessionMessage
+ → callStructuredAgentSession('agentSession.send')
+ → callRuntimeRpc → window.api.runtime.call (本地) / 环境 WebSocket (远程)
+ → main ipcMain 'runtime:call' → RpcDispatcher
+ → sendStructuredAgentSessionForClient → StructuredAgentSessionHost.send
+ → provider adapter → 本机 agent CLI（Claude: stream-json；ACP: Gemini/Cursor 等）
+ → CLI 自行调用模型 API
+```
+
+- 远程/配对目标：renderer → Runtime WebSocket / Cloud Relay → 对端 Orca 执行同样的 Host 逻辑。
+- Orca 不代理模型请求、不保存模型 API base；只拉起本机 CLI（Claude 经 `@anthropic-ai/claude-agent-sdk`）。
+- 本机实测（12-10）：`claude.ps1` 已安装；`~/.claude/settings.json` 设 `ANTHROPIC_BASE_URL=http://127.0.0.1:15721`；该端口由 `cc-switch.exe`（PID 33728）监听 → Claude 对话实际走向 CC Switch 本地路由再到上游。
+- 结论：API 路径与 Rolldown OOM 无因果关系；OOM 属构建期内存问题。

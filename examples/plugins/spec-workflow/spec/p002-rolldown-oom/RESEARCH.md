@@ -1,0 +1,182 @@
+---
+id: p002-rolldown-oom-RESEARCH
+type: research
+version: 1.0
+status: active
+date: 2026-12-10
+depends: [p001-orca-spec-workflow-DEVLOG]
+upstream: null
+---
+
+# P-002 Rolldown OOM 排查与 1.3.4 影响分析
+
+> **Spec 步骤**: Step 1-2
+> 批次：`p002-rolldown-oom`（诊断轻批，T3 口径）
+> 时间：2026-12-09 ~ 2026-12-10
+> 裁剪说明：纯排查/分析，零运行时与接口变更；四件套合并为本文件，后续若实施升级再补 DESIGN/CHECKLIST。
+
+## 0. 结论摘要
+
+1. 闪退是**构建期原生内存分配失败**（Rust panic → fail-fast），不是插件或业务代码异常。
+2. 本仓 dev 进程同时加载两份 Rolldown native binding：`electron-vite@6.0.0` 的 `1.2.16` 与 `vite@8.4.1` 的 `1.3.4`。
+3. `1.3.4` 之前的 Rolldown 不会在空闲时把内存还给 OS；`1.3.4`（#11655）修复了这一点，并在 Windows 默认开启 mimalloc 的 `PAGE_COMMIT_ON_DEMAND`。
+4. 升级/去重是当前最接近根治的动作；但 `oxc_allocator out of memory` 本身无上游补丁，系统提交内存压力仍是触发条件。
+5. 已复跑验证的缓解组合（不升级）可稳定运行约 10 分钟：node 峰值约 0.83GB、Electron 约 0.43GB。
+
+## 1. 现象与时间线
+
+| 时间  | 事件             | 读数 / 证据                                                                                                       |
+| ----- | ---------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 12-09 | dev 启动阶段闪退 | Rolldown 报 `oxc_allocator out of memory`；Electron 退出码 `-1073740791`（`0xC0000409`，fail-fast/abort）         |
+| 12-09 | 系统提交内存取证 | Windows Event ID 2004 列出占用最高进程：`node.exe (35212) 9.44GB`、Trae CN 约 6GB；判定为提交内存不足             |
+| 12-09 | 缓解参数复跑     | `ORCA_DEV_BUNDLED=0` + `NODE_OPTIONS=--max-old-space-size=4096` + 单实例，直接执行三段 dev 脚本；约 10 分钟无 OOM |
+| 12-09 | 功能验证         | 插件 running；`spec.status` = `P-001 / Step 7 / gate passed / evidence 1`；RPC 验证通过                           |
+| 12-09 | 复跑遗留         | `graphState` 仍 `unavailable`；`plugin shot` 超时（隐藏窗口 + 非打包渲染器）                                      |
+| 12-09 | 社区检索         | 定位 Rolldown #11655 / 1.3.4、#11185 panic、rolldown-vite #577、#9330                                             |
+| 12-10 | 1.3.4 影响分析   | 确认本仓双版本共存与两份 native binding；形成升级/去重方案                                                        |
+| 12-10 | 立项归档         | 本文件建立，汇总全部排查与分析记录                                                                                |
+
+## 2. 环境与版本事实（12-10 复核）
+
+| 项                         | 值                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| OS                         | Windows 10 `10.0.19045.6456`                                                    |
+| 内存                       | 31.8GB（排查时可用约 13.7GB）                                                   |
+| Orca                       | `1.4.214`                                                                       |
+| Electron                   | `45.6.1`                                                                        |
+| Node                       | `v24.14.1`                                                                      |
+| pnpm                       | `12.18.0`                                                                       |
+| Vite                       | `8.4.1` → `rolldown ~1.3.4`                                                     |
+| electron-vite              | `6.0.0` → `rolldown ~1.2.10`（实装 `1.2.16`）                                   |
+| 根 `node_modules/rolldown` | 符号链接到 `.pnpm/rolldown@1.2.16`                                              |
+| Vite 实际解析              | `.pnpm/rolldown@1.3.4`                                                          |
+| native binding             | `1.2.16`: 22.1MB；`1.3.4`: 23.2MB（`.pnpm/@rolldown+binding-win32-x64-msvc@*`） |
+
+双版本加载证据：
+
+- `node_modules/electron-vite/dist/index.js:16` 为裸 `import 'rolldown'`，加载其依赖 `1.2.16`。
+- `vite@8.4.1` 的依赖声明为 `rolldown ~1.3.4`，从自身 `.pnpm` 链路解析到 `1.3.4`。
+- 一个 dev Node 进程内因此存在两套 Rolldown Rust 运行时与两套静态 mimalloc 堆。
+
+## 3. 已排除项（不是 OOM 根因）
+
+| 项                                  | 现象                                                              | 结论                                                   |
+| ----------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------ |
+| `ELECTRON_FORCE_IS_PACKAGED=true`   | `profile-state` worker 报 `MODULE_NOT_FOUND`，路径指向 `app.asar` | dev 启动前必须清除；与 OOM 无因果关系                  |
+| Electron dist 缺失 / 下载超时       | 启动报 Electron 二进制缺失                                        | 环境问题；用本地缓存解压 + `path.txt` 修复             |
+| `pnpm dev` 每次 install/postinstall | Electron dist 被重置                                              | `verifyDepsBeforeRun` 行为；排障期改为直接执行三段脚本 |
+| 多实例叠加                          | skills 扫描从 `roots=24/skills=0` 变为 `roots=58/skills=412`      | 旧 dev 实例残留；启动前确认无残留 electron/Vite        |
+| 插件与 MCP                          | 复跑期 `spec.status`、RPC 正常                                    | 插件不是内存异常来源                                   |
+
+## 4. 根因分析
+
+### 4.1 直接原因
+
+- 报错为 `oxc_allocator out of memory`，属于 Rust 侧分配失败后的 panic；Electron 以 `0xC0000409` fail-fast 退出。
+- 同批教训还记录到 `memory allocation of 128 bytes failed`：进程级分配失败，而非 JS 堆溢出。
+- `NODE_OPTIONS=--max-old-space-size=4096` 只约束 V8 老生代；对 Rust/native 内存无效，故不能单独解决。
+
+### 4.2 放大因素
+
+1. **双 Rolldown 运行时**：`1.2.16` + `1.3.4` 同时驻留，基线原生内存与提交内存翻倍。
+2. **旧版不归还内存**：`1.2.16` 无空闲回收；构建结束后 arena 长期保留。
+3. **系统提交内存紧张**：Event 2004 显示 node 9.44GB + Trae 约 6GB，接近提交上限。
+4. **高并发构建**：Rolldown 多线程各自持有 arena；线程越多，峰值越高。
+5. **多实例/重复安装**：额外 Node 与 Electron 进程进一步挤压可用内存。
+
+### 4.3 结论
+
+`oxc_allocator out of memory` 是 Rolldown 的 panic（上游 #11185 同款，因缺最小复现已关闭）。不存在“修一行代码”的根治补丁；可行的根治方向是**消除双运行时 + 使用带内存回收的新版本 + 控制并发与系统压力**。
+
+## 5. 上游社区方案
+
+| 方案                                            | 版本/时间                    | 作用                                                       | 对本仓可用性                                      |
+| ----------------------------------------------- | ---------------------------- | ---------------------------------------------------------- | ------------------------------------------------- |
+| #11655 空闲归还内存                             | Rolldown `1.3.4`，2026-11-26 | 空闲 500ms 后把原生内存归还 OS；release notes 称峰值也更低 | Vite 侧已生效；electron-vite 侧需升级             |
+| `ROLLDOWN_MEMORY_RECLAIM_DELAY`                 | `1.3.4+`                     | 毫秒值，默认 500；`off` 关闭                               | 升级后可用；构建变慢时再关                        |
+| Windows `PAGE_COMMIT_ON_DEMAND=1`               | `1.3.4` 默认                 | 降低 Windows 提交内存占用                                  | 升级 `1.3.4` 即默认生效                           |
+| mimalloc `3.6.1 → 3.7.0`                        | `1.3.4`                      | 新分配器行为与回收配合                                     | 随升级生效                                        |
+| `ROLLDOWN_WORKER_THREADS` / `RAYON_NUM_THREADS` | 既有                         | 降并发、降峰值                                             | Orca 已内建：dev 限 4，构建限 8                   |
+| `MIMALLOC_PURGE_DELAY=0`                        | 既有缓解                     | 让 mimalloc 更积极 purge                                   | Orca dev 已设置；升级后与新回收器可能重复，需实测 |
+| panic 报告                                      | #11185（已关闭）             | 上游要求最小复现 + debuginfo                               | 若可复现再提交；无现成补丁                        |
+
+参考：
+
+- Rolldown v1.3.4 release notes（#11655、mimalloc 3.7.0）
+- Rolldown `crates/rolldown_binding/src/memory_reclaim.rs`（`CHECKED_MIMALLOC=30700`、`PAGE_COMMIT_ON_DEMAND` 默认）
+- rolldown-vite #577（Vite 8 dev 内存约为 Vite 5 的 4 倍）
+- Rolldown #9330（dev 内存约 7 倍）、#11143（mimalloc 未归还）——由 #11655 关闭
+- Rolldown #11185（`oxc_allocator out of memory` panic）
+
+## 6. Rolldown 1.3.4 对本仓的影响
+
+| 维度      | 影响                                                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 去重      | 若把 electron-vite 的 `1.2.16` 对齐到 `1.3.4`，dev 进程只剩一份 Rolldown/native binding，少一套 Rust 运行时与 mimalloc 堆 |
+| 内存      | 空闲 500ms 自动归还；峰值下降；Windows 提交内存默认下降                                                                   |
+| 磁盘/安装 | 少一份 binding（约 22MB）与一个 rolldown 副本；`1.3.4` 已在 pnpm store，可离线安装                                        |
+| 构建行为  | 空闲后首次重建需重新取回内存，可能略慢；可用 `ROLLDOWN_MEMORY_RECLAIM_DELAY=off` 回退                                     |
+| 兼容风险  | electron-vite 声明 `~1.2.10`，强制 `1.3.4` 超出范围；但其仅裸 import，未调用具体 API，风险主要在行为面                    |
+| 验证要求  | 必须实跑 dev（≥10 分钟）+ 构建 + `pnpm check:changed`；观察插件面板与 `spec.status`                                       |
+| 残余风险  | 若闪退实际来自 Vite 的 `1.3.4` 链路，升级只降低基线内存；系统提交内存压力仍是触发条件                                     |
+
+落地方案（**尚未执行**）：
+
+```jsonc
+// package.json
+"pnpm": { "overrides": { "rolldown": "1.3.4" } }
+```
+
+```powershell
+pnpm install --offline
+# 用缓解参数复跑，观察 node/Electron 工作集与提交内存
+```
+
+## 7. 复跑与验证记录
+
+缓解组合（已执行，12-09）：
+
+```text
+ORCA_DEV_BUNDLED=0
+NODE_OPTIONS=--max-old-space-size=4096
+单实例
+直接执行三段 dev 脚本（绕过 pnpm dev 的隐式 install）
+```
+
+读数：
+
+| 指标          | 结果                                        |
+| ------------- | ------------------------------------------- |
+| 运行时长      | 约 10 分钟                                  |
+| node 峰值     | 约 0.83GB                                   |
+| Electron 峰值 | 约 0.43GB                                   |
+| OOM           | 未复现                                      |
+| 插件          | running                                     |
+| `spec.status` | `P-001 / Step 7 / gate passed / evidence 1` |
+| UI graph      | `unavailable`（隐藏窗口）                   |
+| 插件截图      | 超时（隐藏窗口 + 非打包渲染器）             |
+
+未完成验证：
+
+- 升级 `1.3.4` 后的同口径复跑与读数对比
+- `graphState unavailable` 与 `plugin shot` 超时的根因
+- 闪退时的完整 Rolldown worker 堆栈（用于判断触发链路）
+
+## 8. 建议下一步
+
+1. **优先**：加 `pnpm.overrides` 对齐 `rolldown@1.3.4`，离线安装后按第 7 节口径复跑；对比 node/Electron 峰值与 Windows 提交内存。
+2. **验证**：`pnpm check:changed`；确认插件、面板、`spec.status` 无回归。
+3. **可选**：复跑时对比 `MIMALLOC_PURGE_DELAY=0` 保留/移除的 CPU 与重建耗时；如有回退再调 `ROLLDOWN_MEMORY_RECLAIM_DELAY`。
+4. **上游**：若升级后仍能稳定复现 panic，按 Rolldown 模板提交最小复现与 debuginfo binding。
+5. **环境**：保持单实例；OOM 复现时先看 Event 2004 与系统提交内存，再怀疑代码。
+
+## 9. 证据索引
+
+| 证据                   | 位置                                                                      |
+| ---------------------- | ------------------------------------------------------------------------- |
+| dev 运行面板截图       | `.build/p001-verify-dev-2218.png`                                         |
+| 安装版面板截图         | `.build/p001-verify-final.png`                                            |
+| p001 时间线与缓解记录  | `../p001-orca-spec-workflow/DEVLOG.md`                                    |
+| dev 启动环境封装       | `config/scripts/development/launch/dev-rolldown-runtime-env.mjs`          |
+| 构建线程上限           | `config/scripts/tool-invocation/rolldown-thread-limit.mjs`                |
+| Runtime RPC / API 路径 | `../p001-orca-spec-workflow/DEVLOG.md`「Orca API 路径与主窗口对话链路」节 |

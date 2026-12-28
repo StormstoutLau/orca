@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "evidence-record.schema.json",
+  "title": "EvidenceRecord",
+  "type": "object",
+  "required": ["schemaVersion", "id", "ts", "batch", "step", "kind", "tool", "status", "summary"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^ev-[0-9a-f]{12}$" },
+    "ts": { "type": "string" },
+    "batch": { "type": "string" },
+    "step": { "type": "integer", "minimum": 0 },
+    "kind": { "type": "string" },
+    "tool": { "type": "string" },
+    "status": { "type": "string" },
+    "summary": { "type": "string", "maxLength": 500 },
+    "files": { "type": "array", "items": { "type": "string" }, "maxItems": 50 },
+    "redactions": { "type": "array", "items": { "type": "string" } },
+    "truncated": { "type": "boolean" }
+  },
+  "additionalProperties": false
+}

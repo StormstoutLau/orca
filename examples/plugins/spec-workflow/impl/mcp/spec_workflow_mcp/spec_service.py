@@ -1,0 +1,257 @@
+from __future__ import annotations
+
+import json
+import os
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from . import evidence as evidence_store
+from . import runner
+from .errors import SpecError
+from .paths import (
+    DOC_NAMES,
+    batch_display,
+    batch_docs,
+    resolve_batch,
+    resolve_batches_dir,
+    resolve_root,
+)
+
+STEP_RE = re.compile(r"Spec\s*步骤\**\s*[:：]\s*Step\s*(\d+)(?:\s*-\s*(\d+))?", re.IGNORECASE)
+STEP_NAMES = {
+    1: "RESEARCH",
+    2: "RESEARCH",
+    3: "DESIGN",
+    4: "DESIGN",
+    5: "IMPLEMENTATION",
+    6: "IMPLEMENTATION",
+    7: "CHECKLIST",
+    8: "CHECKLIST",
+    9: "EXECUTION",
+    10: "FINALIZE",
+}
+REQUIRED_BY_STEP = {
+    1: ["RESEARCH.md"],
+    2: ["RESEARCH.md"],
+    3: ["DESIGN.md"],
+    4: ["DESIGN.md"],
+    5: ["IMPLEMENTATION.md"],
+    6: ["IMPLEMENTATION.md"],
+    7: ["CHECKLIST.md"],
+    8: ["CHECKLIST.md"],
+    9: [],
+    10: [],
+}
+HEAD_BYTES = 4096
+MAX_EVIDENCE_LINES = 100_000
+
+
+def _head(path: Path) -> str:
+    with open(path, "r", encoding="utf-8", errors="replace") as handle:
+        return handle.read(HEAD_BYTES)
+
+
+def parse_step(batch_dir: Path) -> tuple[int, str]:
+    for name in ("CHECKLIST.md", "IMPLEMENTATION.md", "DESIGN.md", "RESEARCH.md"):
+        path = batch_dir / name
+        if not path.is_file():
+            continue
+        match = STEP_RE.search(_head(path))
+        if match:
+            step = int(match.group(1))
+            return step, STEP_NAMES.get(step, "UNKNOWN")
+    if (batch_dir / "CHECKLIST.md").is_file():
+        return 7, STEP_NAMES[7]
+    if (batch_dir / "IMPLEMENTATION.md").is_file():
+        return 5, STEP_NAMES[5]
+    if (batch_dir / "DESIGN.md").is_file():
+        return 3, STEP_NAMES[3]
+    if (batch_dir / "RESEARCH.md").is_file():
+        return 1, STEP_NAMES[1]
+    return 0, "UNKNOWN"
+
+
+def _sessions_dir(root: Path) -> Path:
+    raw = os.environ.get("SR_SESSIONS_DIR")
+    return Path(raw).expanduser().resolve() if raw else root / "tools" / "spec_runner" / "sessions"
+
+
+def _read_gate(root: Path, batch_dir: Path) -> dict[str, Any]:
+    sessions = _sessions_dir(root)
+    if not sessions.is_dir():
+        return {"name": None, "status": "pending", "at": None}
+    files = [path for path in sessions.glob(f"{batch_dir.name}-*.jsonl") if path.is_file()]
+    if not files:
+        return {"name": None, "status": "pending", "at": None}
+    latest = max(files, key=lambda path: path.stat().st_mtime)
+    with open(latest, "rb") as handle:
+        handle.seek(0, os.SEEK_END)
+        size = handle.tell()
+        handle.seek(max(0, size - 65536))
+        text = handle.read().decode("utf-8", errors="replace")
+    for line in reversed(text.splitlines()):
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict) or event.get("event") != "gate":
+            continue
+        gate = event.get("gate") or {}
+        verdict = str(gate.get("verdict", "")).lower()
+        return {
+            "name": gate.get("name"),
+            "status": "passed" if verdict == "pass" else "failed",
+            "at": event.get("ts"),
+        }
+    return {"name": None, "status": "pending", "at": None}
+
+
+def _age_hours(value: str | None) -> float | None:
+    if not value:
+        return None
+    try:
+        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        return (datetime.now(timezone.utc) - stamp).total_seconds() / 3600
+    except ValueError:
+        return None
+
+
+def _count_evidence(batch_dir: Path) -> tuple[int, bool, int]:
+    target = batch_dir / "evidence" / "agent-tool.jsonl"
+    if not target.is_file():
+        return 0, False, 0
+    count = 0
+    bad = 0
+    truncated = False
+    with open(target, "r", encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            count += 1
+            try:
+                json.loads(line)
+            except json.JSONDecodeError:
+                bad += 1
+            if count >= MAX_EVIDENCE_LINES:
+                truncated = True
+                break
+    return count, truncated, bad
+
+
+def _resolve(root_arg: str | None, batches_dir: str | None, batch: str | None, active: str | None):
+    root = resolve_root(root_arg)
+    batches = resolve_batches_dir(root, batches_dir)
+    batch_dir = resolve_batch(root, batches, batch, active)
+    return root, batches, batch_dir
+
+
+def step(
+    root_arg: str | None = None,
+    batch: str | None = None,
+    active: str | None = None,
+    batches_dir: str | None = None,
+) -> dict[str, Any]:
+    _, batches, batch_dir = _resolve(root_arg, batches_dir, batch, active)
+    current, name = parse_step(batch_dir)
+    return {
+        "schemaVersion": 1,
+        "batch": batch_display(batch_dir.name),
+        "batchDir": batch_dir.name,
+        "batchesDir": str(batches),
+        "step": current,
+        "stepName": name,
+        "requiredDocs": REQUIRED_BY_STEP.get(current, []),
+    }
+
+
+def status(
+    root_arg: str | None = None,
+    batch: str | None = None,
+    active: str | None = None,
+    batches_dir: str | None = None,
+) -> dict[str, Any]:
+    root, batches, batch_dir = _resolve(root_arg, batches_dir, batch, active)
+    current, name = parse_step(batch_dir)
+    gate = _read_gate(root, batch_dir)
+    evidence_count, truncated, bad_lines = _count_evidence(batch_dir)
+    warnings: list[str] = []
+    for doc in REQUIRED_BY_STEP.get(current, []):
+        if not (batch_dir / doc).is_file():
+            warnings.append(f"missing {doc} for step {current}")
+    if evidence_count == 0:
+        warnings.append("no evidence recorded")
+    if bad_lines:
+        warnings.append(f"evidence_bad_lines={bad_lines}")
+    if truncated:
+        warnings.append("evidence_count_truncated")
+    age = _age_hours(gate.get("at"))
+    if age is not None and age > 24:
+        warnings.append("gate reading older than 24h")
+    return {
+        "schemaVersion": 1,
+        "root": str(root),
+        "batchesDir": str(batches),
+        "batch": batch_display(batch_dir.name),
+        "batchDir": batch_dir.name,
+        "step": current,
+        "stepName": name,
+        "gate": gate,
+        "strict": False,
+        "evidenceCount": evidence_count,
+        "warnings": warnings,
+        "updatedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+    }
+
+
+def gate(
+    root_arg: str | None = None,
+    batch: str | None = None,
+    active: str | None = None,
+    name: str = "dc-validator",
+    timeout_ms: int = 120_000,
+    batches_dir: str | None = None,
+) -> dict[str, Any]:
+    root, _, batch_dir = _resolve(root_arg, batches_dir, batch, active)
+    return runner.run_gate(root, batch_dir, name, timeout_ms)
+
+
+def evidence(
+    root_arg: str | None = None,
+    batch: str | None = None,
+    active: str | None = None,
+    limit: int = 20,
+    batches_dir: str | None = None,
+) -> list[dict[str, Any]]:
+    _, _, batch_dir = _resolve(root_arg, batches_dir, batch, active)
+    return evidence_store.read(batch_dir, limit)
+
+
+def audit(
+    root_arg: str | None = None,
+    batch: str | None = None,
+    active: str | None = None,
+    phase: str = "all",
+    timeout_ms: int = 120_000,
+    batches_dir: str | None = None,
+) -> dict[str, Any]:
+    root, _, batch_dir = _resolve(root_arg, batches_dir, batch, active)
+    return runner.run_audit(root, batch_dir, phase, timeout_ms)
+
+
+def append_evidence(
+    root_arg: str | None = None,
+    batch: str | None = None,
+    active: str | None = None,
+    record: dict[str, Any] | None = None,
+    batches_dir: str | None = None,
+) -> dict[str, Any]:
+    _, _, batch_dir = _resolve(root_arg, batches_dir, batch, active)
+    if not isinstance(record, dict):
+        raise SpecError("EVIDENCE_WRITE_FAILED", "record must be a JSON object")
+    return evidence_store.append(batch_dir, record)

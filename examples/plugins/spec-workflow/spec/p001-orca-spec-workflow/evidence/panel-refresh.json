@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "result": {
+    "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\evidence\\panel-refresh.png",
+    "pluginKey": "local.spec-workflow",
+    "panelId": "console",
+    "width": 420,
+    "height": 1299,
+    "theme": "light",
+    "themeApplied": true,
+    "settled": true,
+    "errors": [],
+    "pendingRequests": 0,
+    "actions": [
+      {
+        "ok": true
+      }
+    ],
+    "restored": true
+  }
+}

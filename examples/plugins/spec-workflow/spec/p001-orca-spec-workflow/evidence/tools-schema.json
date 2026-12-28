@@ -1,0 +1,242 @@
+{
+  "spec_status": {
+    "description": "Current batch, step, gate reading, evidence count and warnings.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "batch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Batch"
+        },
+        "root": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Root"
+        },
+        "batches_dir": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Batches Dir"
+        }
+      },
+      "title": "spec_statusArguments"
+    }
+  },
+  "spec_step": {
+    "description": "Current step, its name, and the documents it requires.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "batch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Batch"
+        },
+        "root": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Root"
+        },
+        "batches_dir": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Batches Dir"
+        }
+      },
+      "title": "spec_stepArguments"
+    }
+  },
+  "spec_gate": {
+    "description": "Run a whitelisted gate for the batch and return its result.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "batch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Batch"
+        },
+        "gate": {
+          "default": "dc-validator",
+          "title": "Gate",
+          "type": "string"
+        },
+        "root": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Root"
+        },
+        "batches_dir": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Batches Dir"
+        }
+      },
+      "title": "spec_gateArguments"
+    }
+  },
+  "spec_evidence": {
+    "description": "Read the newest evidence records for the batch.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "batch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Batch"
+        },
+        "limit": {
+          "default": 20,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "root": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Root"
+        },
+        "batches_dir": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Batches Dir"
+        }
+      },
+      "title": "spec_evidenceArguments"
+    }
+  },
+  "spec_audit": {
+    "description": "Run a whitelisted audit phase for the batch.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "batch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Batch"
+        },
+        "phase": {
+          "default": "all",
+          "title": "Phase",
+          "type": "string"
+        },
+        "root": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Root"
+        },
+        "batches_dir": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Batches Dir"
+        }
+      },
+      "title": "spec_auditArguments"
+    }
+  }
+}

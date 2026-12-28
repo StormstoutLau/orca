@@ -1,0 +1,222 @@
+{
+  "note": "post-unload snapshot of batch dir; dev unload succeeded before this snapshot; max pre-unload mtime 2026-12-09T14:06:58 local < unload time; PowerShell string-hash compare gave a false positive (encoding), mtime compare is authoritative",
+  "capturedAt": "2026-12-09T08:53:25.407191+00:00",
+  "files": [
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\ACCEPTANCE.md",
+      "sha256": "420ed5f48dddfef0a663b52725ec77d1228e881d0992b042c1de6dd7772c1e5d",
+      "mtime": "2026-12-09T06:13:55.247050+00:00",
+      "bytes": 6119
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\CHECKLIST.md",
+      "sha256": "0ddbbfef0a4c78c5cff08f96ec9942307eed328938256e0ab4073b13431ba6d0",
+      "mtime": "2026-12-09T06:13:48.950118+00:00",
+      "bytes": 24408
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\DESIGN.md",
+      "sha256": "9858c69c359c274d8ca870367d1d494fa61025cee1225d2a17416091282f8fcf",
+      "mtime": "2026-12-09T05:06:30.576833+00:00",
+      "bytes": 29767
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\DEVLOG.md",
+      "sha256": "602e946405b2a2777c8345364a2766119e0b127b71fa126896283446f01f8db8",
+      "mtime": "2026-12-09T06:13:02.987945+00:00",
+      "bytes": 3960
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\evidence\\e3-anchors.json",
+      "sha256": "8c625e9c884e7823509857c69dce7c98d1f1cf25b6689c99d4eff4167d31dcc9",
+      "mtime": "2026-12-09T08:53:25.406741+00:00",
+      "bytes": 3050
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\evidence\\p001_step10_evidence.py",
+      "sha256": "56a18273718f612baf325635ea9720a4621e68bd15ab0bcacc893c416658481f",
+      "mtime": "2026-12-09T08:53:25.402745+00:00",
+      "bytes": 3407
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\evidence\\p001_tools_schema.py",
+      "sha256": "20e1f719a209e0e46d1af4c32fcdb9ae0df5afda965aba32a65f17d66822fa1f",
+      "mtime": "2026-12-09T08:53:25.402745+00:00",
+      "bytes": 1333
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\evidence\\panel-light.png",
+      "sha256": "facaa1b489397a2b30ffa4e98e12d05457cc58ffe1fad4544c75107a73995ed4",
+      "mtime": "2026-12-09T06:00:23.878405+00:00",
+      "bytes": 15635
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\evidence\\plugin-check.json",
+      "sha256": "e54f012f4e0f0c5ffff043c2622e2aefbe8211fd4558c73cafd696498648e036",
+      "mtime": "2026-12-09T06:02:19.956412+00:00",
+      "bytes": 3513
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\evidence\\plugin-validate.json",
+      "sha256": "c386daf9adba2c3236e0dec359694107010eec3db7252cc4897f75c6ec77ddd1",
+      "mtime": "2026-12-09T06:00:50.491797+00:00",
+      "bytes": 1777
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\evidence\\step10-boundary.json",
+      "sha256": "4098125dcbbe77ba85db06b75ceb901ac1595ce921b1671cb86d30f643e3abec",
+      "mtime": "2026-12-09T06:06:43.666619+00:00",
+      "bytes": 325
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\evidence\\tools-schema.json",
+      "sha256": "1ade81e1ef8709ec3f3481fcf61b34599bce8a8f96c57f3a3e068aa9c1cb6fa1",
+      "mtime": "2026-12-09T06:06:58.884801+00:00",
+      "bytes": 5253
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\H1-H2-REAL.md",
+      "sha256": "6928b69bbc21f3fdedad1479a1c4f27a23cbec65e9a6298777b737130bb63d30",
+      "mtime": "2026-12-09T04:02:07.097276+00:00",
+      "bytes": 7295
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\IMPLEMENTATION.md",
+      "sha256": "beef0fa209c5626400070f6ebc1fe6bb582e72094b04244fdd24bebf5c4adfa5",
+      "mtime": "2026-12-09T05:43:35.936676+00:00",
+      "bytes": 39762
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\.orca\\.gitignore",
+      "sha256": "cdbcae15105d6b781e620813c79c7e868740d4e9cc53ce6f5fcbbc12387adf4b",
+      "mtime": "2026-12-09T03:21:54.908417+00:00",
+      "bytes": 2
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\.orca\\types\\orca\\index.d.ts",
+      "sha256": "36625da28bccdbfc885caf055f6ada6c0904ba5f93c4d79cf24e757e0d99f38c",
+      "mtime": "2026-12-09T03:21:54.908417+00:00",
+      "bytes": 29204
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\.orca\\types\\orca-frame\\index.d.ts",
+      "sha256": "49dbaab60abe5d891eb7e68caca42442d63a7e2f4788132a3a690abfd6aaa638",
+      "mtime": "2026-12-09T03:21:54.909416+00:00",
+      "bytes": 5589
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\.orca\\types\\orca-host\\index.d.ts",
+      "sha256": "56f3fb95b802ab395391fdf799927ad148e4cbc7e75205cac1beb126427fe1f7",
+      "mtime": "2026-12-09T03:21:54.909416+00:00",
+      "bytes": 27246
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\.orca\\types\\orca-services\\index.d.ts",
+      "sha256": "ecc7bcd1acf5a9b776dfc0b2c0e675a9c6822f1134126f29e45827acf64b8f06",
+      "mtime": "2026-12-09T03:21:54.910417+00:00",
+      "bytes": 5500
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\.orca\\types\\orca-testing\\index.d.ts",
+      "sha256": "e639b078d917a6503ab6122233c6d6e8e9fc2069a62f459a0390a965b022466d",
+      "mtime": "2026-12-09T03:21:54.911420+00:00",
+      "bytes": 16095
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\.orca\\types\\orca-worker\\index.d.ts",
+      "sha256": "99145f8369c89256810c8ae51649b7409b0b68178e776d7040ad0c82c6c227a9",
+      "mtime": "2026-12-09T03:21:54.909416+00:00",
+      "bytes": 4983
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\.orca\\types\\tsconfig.json",
+      "sha256": "1ee04f3e103a75eea0b13e071bd774bfa06f5ae238617d9e6c556179b7206498",
+      "mtime": "2026-12-09T03:21:54.911420+00:00",
+      "bytes": 531
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\orca-plugin.json",
+      "sha256": "dc887f55a0b979f9825e3e4d30fa2fe4f7ac5534e9aa2f55e3f65f1cf9a945a2",
+      "mtime": "2026-12-08T11:38:09.007241+00:00",
+      "bytes": 1251
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\poc-result.json",
+      "sha256": "c80045dd8e370a5d5c15548217f3132ba6567d7a3fb318539b3bd9a56cc4ee44",
+      "mtime": "2026-12-08T11:38:21.044502+00:00",
+      "bytes": 3812
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\README.md",
+      "sha256": "c0d1681510c5745c798579850169469ac4aea56707b3173c50a544eb22649416",
+      "mtime": "2026-12-09T03:25:50.049431+00:00",
+      "bytes": 4197
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\run-poc.mjs",
+      "sha256": "bb1b43b31f24d7e069337065c79c20f2ed274f13418159b9bf38d501e48e5b60",
+      "mtime": "2026-12-08T11:38:11.698049+00:00",
+      "bytes": 6189
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\src\\panel.tsx",
+      "sha256": "49e5ecfe011299317e114f87d79f0010dfa2f311e96b58cbe42730d3f403d7a8",
+      "mtime": "2026-12-08T11:04:36.648080+00:00",
+      "bytes": 291
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\worker\\main.mjs",
+      "sha256": "3d5eb9ab7b0ce5137a73246958a5643e042e209925ce22a2a0d46e0adc95af0e",
+      "mtime": "2026-12-08T11:04:34.644812+00:00",
+      "bytes": 1043
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\worker\\mcp_server.py",
+      "sha256": "ff89ab3763f7157900f6aa7c096f54ef7d8075438f4bc8ff22867424d9b0369d",
+      "mtime": "2026-12-08T11:38:10.741170+00:00",
+      "bytes": 2695
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\poc\\worker\\run-with-mock.mjs",
+      "sha256": "3a1ef2ef56c425be3af3b0250017aa9bdd4e66328f8048f809fc3d263397c868",
+      "mtime": "2026-12-08T11:04:36.283078+00:00",
+      "bytes": 836
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\PROGRESS.md",
+      "sha256": "ccf7ba0daa199b5ba2c979d8c887112681f6fb139252f6aa66a48d9982f4d701",
+      "mtime": "2026-12-09T06:13:15.971413+00:00",
+      "bytes": 2256
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\RESEARCH.md",
+      "sha256": "cb1d5128ea3358fb8c3616de1721e6991d70c63ae6670759dc78eaa6ca442578",
+      "mtime": "2026-12-09T05:43:29.696215+00:00",
+      "bytes": 21226
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\REVIEW-D1.md",
+      "sha256": "95e5fac8f5a1933f04b1a67acc11493cda9e9db13562f62a4a6849f8753ee213",
+      "mtime": "2026-12-09T05:07:25.167432+00:00",
+      "bytes": 7669
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\REVIEW-I1.md",
+      "sha256": "66faa7b72908ad8dda2cea9f5259ae30d585a9b226af1aa209c21a10a40fab6b",
+      "mtime": "2026-12-09T05:07:25.135906+00:00",
+      "bytes": 9042
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\REVIEW-R1.md",
+      "sha256": "0989794a57e66fe1fed6573bc23d368bcc4e2be03b199b06bad4e417b396e51e",
+      "mtime": "2026-12-09T05:07:35.712333+00:00",
+      "bytes": 4875
+    },
+    {
+      "path": "d:\\orca-main\\spec\\p001-orca-spec-workflow\\REVIEW-R2.md",
+      "sha256": "de13f7c468da413a0d761b8d260bc4f4edc53be7296163dbf9731498cc023d34",
+      "mtime": "2026-12-09T05:07:25.950158+00:00",
+      "bytes": 10776
+    }
+  ]
+}

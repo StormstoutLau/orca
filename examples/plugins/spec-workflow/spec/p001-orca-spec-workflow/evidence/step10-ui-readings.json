@@ -1,0 +1,28 @@
+{
+  "note": "P-001 2026-12-09 real-machine readings (Orca v1.4.299, installed at D:\\orca-poc\\app). Transcribed from CLI outputs; commands are replayable.",
+  "environment": {
+    "appVersion": "1.4.299",
+    "approvalFingerprint": "ap1-adc21b57b1409f287e20fddbd864859b",
+    "pluginKey": "local.spec-workflow",
+    "configuredVia": "orca plugin dev request local.spec-workflow spec.configure --data {...}",
+    "specRoot": "F:\\Spec_Workflow",
+    "batchesDir": "D:\\orca-main\\spec",
+    "activeBatch": "p001-orca-spec-workflow",
+    "strictGate": true
+  },
+  "readings": {
+    "PLUG-3": {"command": "orca plugin dev reload d:\\orca-main\\impl\\plugin --json", "result": "status=running"},
+    "W-2/PANEL-1": {"command": "orca plugin dev request local.spec-workflow spec.status --json", "result": {"batch": "P-001", "step": 7, "stepName": "CHECKLIST", "gate": {"name": "dc-validator", "status": "failed"}}},
+    "HOOK-1": {"command": "gate-record exit=1 (fresh) then orca plugin dev hook ... agent.prompt.before", "result": {"decision": {"kind": "deny", "reason": "Spec gate failed: dc-validator"}}},
+    "HOOK-2": {"command": "spec.runGate (exit 0) then orca plugin dev hook ... agent.prompt.before", "result": {"decision": {"kind": "continue"}}},
+    "CMD-1": {"command": "orca plugin dev request local.spec-workflow spec.refresh --json", "result": "Spec: P-001 / Step 7 / gate failed"},
+    "CMD-2": {"command": "orca plugin dev request local.spec-workflow spec.runGate --json", "result": "Gate dc-validator: pass (exit 0)"},
+    "CMD-3": {"command": "orca plugin dev request local.spec-workflow spec.showStatus --json", "result": "Spec: P-001 / Step 7 / gate failed"},
+    "HOOK-3": {"command": "orca plugin dev hook ... agent.tool.after --data {...read_file...}", "result": {"decision": {"kind": "continue"}, "evidenceFile": "evidence/agent-tool.jsonl", "recordId": "ev-a45988958a2a", "evidenceCount": 1}},
+    "PANEL-2": {"command": "orca plugin shot local.spec-workflow --panel console --theme light --act '[{\"press\":{\"text\":\"Refresh\"}}]' --json", "result": {"actions": [{"ok": true}], "settled": true, "errors": [], "pendingRequests": 0}, "artifact": "evidence/panel-refresh.json"},
+    "PERF-2": {"command": "python p001_perf_status.py (20 runs)", "result": {"p95Ms": 1.4, "maxMs": 5.8}, "artifact": "evidence/perf-status.json"},
+    "PERF-5": {"command": "orca plugin shot ... --act ... (end-to-end wall clock)", "result": {"elapsedMs": 4640.6, "verdict": "not a first-screen metric; still pending"}}
+  },
+  "nodeTests": {"command": "node --test impl/plugin/test/worker.test.mjs", "result": "10/10 pass"},
+  "pythonTests": {"command": "python -m unittest discover -s tests", "result": "30/30 OK"}
+}

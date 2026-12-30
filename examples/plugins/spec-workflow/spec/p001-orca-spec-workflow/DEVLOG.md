@@ -1,7 +1,7 @@
 # P-001 开发日志（DEVLOG）
 
 > 批次：`p001-orca-spec-workflow`（Orca × Spec Workflow 适配层）
-> 时间跨度：2026-12-08 ~ 2026-12-28
+> 时间跨度：2026-12-08 ~ 2026-12-30
 > 会话基座：调研/设计/实施主体 = DeepSeek-V4.1-Flash；Step 4/6 独立复审与 Step 10 自评 = GLM-5.3-Flash（RULE-5 异构）
 
 ## 时间线
@@ -32,6 +32,7 @@
 | 12-28 | 对齐上游   | 上游最新正式版 `v1.4.324`（12-27）；fork 基线 `6b1314b8`（12-07）落后 11,229 commits / 28 个 release。方案 A：备份并 restore 10 个旧快照残留 → 提交文档 `9e8ec79` → GitHub API 以 `v1.4.324` tree 为 base 重放 75 个新增文件 → fork main `d180f392`；备份 tag `backup/pre-v1.4.324`；相对上游仅 75 files +7,556 insertions                                                                                                                |
 | 12-28 | 升级验证   | `pnpm install --frozen-lockfile`（npmmirror 临时 registry）：Electron 45.6.1→45.8.2、Vite 8.4.1→8.4.4、rolldown 新增 1.5.1（electron-vite 仍 1.2.16）。Python 31/31、Node 11/11；后台 dev 运行 10.6 分钟无 OOM：node ~842MB、Electron 合计 ~1.4GB；插件 running，`spec.status` = P-001/Step 7/gate passed/evidence 1；实例已停止                                                                                                          |
 | 12-28 | 去重复跑   | `pnpm-workspace.yaml` `overrides` 加 `rolldown: 1.5.1`（pnpm 12 不读 `package.json` 的 `pnpm` 字段）；lockfile 移除 1.2.16 条目；electron-vite 与 vite 均解析到 `rolldown@1.5.1`。复跑 10.4 分钟无 OOM：node ~850MB、Electron 合计 ~1.3GB（主进程 ~390MB、renderer ~519MB）；插件 running，`spec.status` = P-001/Step 7/gate passed/evidence 1；实例已停止                                                                                |
+| 12-30 | 回归验证   | `corepack pnpm check:changed --base=2aeb16b2` 触发 63 项：62 通过、1 失败（`test file runners`：`worker.test.mjs` 未被任何 runner 收集）；在 `TEST_RUNNERS` 登记 `spec-workflow-plugin.yml` 的 `node --test` runner 后复跑 64/64 通过（57.8s）；提交 `8ae9d7bc` 并推送。另：默认基线 `origin/main` 下仅检查到未跟踪的 `.codebuddy/settings.local.json`，已按 oxfmt 格式化                                                                 |
 
 ## 决策依据（12-09 P0 收口与开发版排障）
 
@@ -107,6 +108,8 @@ D:\orca-main\out\bin\orca-dev.cmd plugin dev request local.spec-workflow spec.st
 $env:npm_config_registry='https://registry.npmmirror.com'; corepack pnpm install --no-frozen-lockfile
 corepack pnpm install --frozen-lockfile
 node -e "for (const m of ['electron-vite','vite']) console.log(m, require(require.resolve('rolldown/package.json',{paths:[require('path').dirname(require.resolve(m+'/package.json'))]})).version)"
+# 12-30 回归验证
+ORCA_BACKGROUND_LAUNCH=1 corepack pnpm check:changed --base=2aeb16b2  # 63 → 修复后 64/64 pass（57.8s）
 ```
 
 ## 教训与发现
@@ -135,8 +138,9 @@ node -e "for (const m of ['electron-vite','vite']) console.log(m, require(requir
 22. **旧快照残留**：工作区 10 个核心文件差异时间戳早于基线提交，内容恰好撤销上游修复（#59493 等）；同步前必须确认并 restore，否则会把旧版回归带进新基线。
 23. **进程环境变量**：`ELECTRON_FORCE_IS_PACKAGED=true` 可能只存在于当前 Shell 进程（用户/系统环境为空）；dev 启动前在进程内清除，否则误入 `app.asar` 并误用 `Roaming\orca` 配置。
 24. **pnpm 12 配置位置**：`package.json` 的 `pnpm` 字段不再被读取（`pnpm.overrides` 被忽略并告警）；override 必须写在 `pnpm-workspace.yaml` 的 `overrides` 下。
+25. **新增测试文件要登记 runner**：`check:changed` 改到 `pnpm-workspace.yaml`/`pnpm-lock.yaml` 会触发全量检查；`worker.test.mjs` 虽由独立 workflow 执行，未登记 `TEST_RUNNERS` 仍会被 `test file runners` 判失败（`8ae9d7bc` 修复）。
 
-## 遗留（更新于 12-09 晚）
+## 遗留（更新于 12-30）
 
 - 平台实测：macOS 待补（GitHub hosted runner 被取消）；Linux/Windows 与 Python 3.10 已由 CI matrix 证明
 - PERF-5 纯净首屏
@@ -148,6 +152,7 @@ node -e "for (const m of ['electron-vite','vite']) console.log(m, require(requir
 - 社区根治线索（12-09 检索）：Rolldown 自 1.3.4（2026-11-26，#11655）起空闲 500ms 自动归还内存，`ROLLDOWN_MEMORY_RECLAIM_DELAY` 可调/`off` 关闭，Windows 默认 `PAGE_COMMIT_ON_DEMAND=1` 降提交内存；本仓 vite 8.4.1 → rolldown 1.3.4（含），electron-vite 6.0.0 → rolldown 1.2.16（不含）。两者在同一 dev 进程各加载一份 native binding（22.1MB / 23.2MB）。`oxc_allocator out of memory` 属 Rolldown panic（#11185 因缺复现关闭），无上游补丁，只能升级 + 降并发/内存压力（完整排查与 1.3.4 影响分析见 `../p002-rolldown-oom/RESEARCH.md`）
 - 12-28 对齐 `v1.4.324` 后：Vite 侧 rolldown 1.3.4 → 1.5.1（含 #11655），electron-vite 仍 1.2.16，双运行时未去重；`pnpm.overrides` 去重仍待执行；10.6 分钟复跑无 OOM（详见 `../p002-rolldown-oom/RESEARCH.md` §7.1）
 - 12-28 晚去重完成：`pnpm-workspace.yaml` `overrides` 对齐 `rolldown: 1.5.1`，electron-vite 与 vite 共用一份 binding；10.4 分钟复跑无 OOM，Electron 合计 ~1.3GB（详见 `../p002-rolldown-oom/RESEARCH.md` §7.2）
+- 12-30 回归完成：`check:changed --base=2aeb16b2` 64/64 通过；补齐 `worker.test.mjs` 的 `TEST_RUNNERS` 登记（`8ae9d7bc`，已推送，详见 `../p002-rolldown-oom/RESEARCH.md` §7.3）；剩余待办仍为 macOS 实测与 PERF-5 纯净首屏
 
 ## Orca API 路径与主窗口对话链路（12-10 分析）
 

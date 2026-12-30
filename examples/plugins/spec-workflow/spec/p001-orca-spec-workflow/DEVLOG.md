@@ -150,9 +150,7 @@ ORCA_BACKGROUND_LAUNCH=1 corepack pnpm check:changed --base=2aeb16b2  # 63 → �
 - dev profile `%APPDATA%\orca-dev` 已授权并配置插件；验证后 dev 实例已停止，诊断探针与 Electron 40 已清理
 - 已持久化 `ELECTRON_MIRROR` / `ELECTRON_CACHE`；`ELECTRON_FORCE_IS_PACKAGED` 仅当前执行环境存在，启动前移除
 - 开发版闪退已定位为构建 OOM；`ORCA_DEV_BUNDLED=0` + 4GB 堆 + 单实例/三段脚本复跑通过（约 10 分钟无 OOM），但隐藏窗口下 UI graph 未就绪；当前无 dev 实例运行
-- 社区根治线索（12-09 检索）：Rolldown 自 1.3.4（2026-11-26，#11655）起空闲 500ms 自动归还内存，`ROLLDOWN_MEMORY_RECLAIM_DELAY` 可调/`off` 关闭，Windows 默认 `PAGE_COMMIT_ON_DEMAND=1` 降提交内存；本仓 vite 8.4.1 → rolldown 1.3.4（含），electron-vite 6.0.0 → rolldown 1.2.16（不含）。两者在同一 dev 进程各加载一份 native binding（22.1MB / 23.2MB）。`oxc_allocator out of memory` 属 Rolldown panic（#11185 因缺复现关闭），无上游补丁，只能升级 + 降并发/内存压力（完整排查与 1.3.4 影响分析见 `../p002-rolldown-oom/RESEARCH.md`）
-- 12-28 对齐 `v1.4.324` 后：Vite 侧 rolldown 1.3.4 → 1.5.1（含 #11655），electron-vite 仍 1.2.16，双运行时未去重；`pnpm.overrides` 去重仍待执行；10.6 分钟复跑无 OOM（详见 `../p002-rolldown-oom/RESEARCH.md` §7.1）
-- 12-28 晚去重完成：`pnpm-workspace.yaml` `overrides` 对齐 `rolldown: 1.5.1`，electron-vite 与 vite 共用一份 binding；10.4 分钟复跑无 OOM，Electron 合计 ~1.3GB（详见 `../p002-rolldown-oom/RESEARCH.md` §7.2）
+- 12-30 任务协作派发分析：结合 Spec Workflow 插件 + Orca Bot 编排 + RPC 三机集群，形成分层派发策略。插件不自动驱动 Agent，需常驻指令显式调用 MCP 工具；Orca Bot 三层（身份/编排/派发）；RPC 铁律每站 1 并发、readonly 共享锁、分波调度；成本策略默认本地模型、仅评审 escalation 到 CodeBuddy（硬性额度上限）；证据统一回收映射为 Spec evidence。完整分析见 `../p003-task-collaboration/RESEARCH.md`
 - 12-30 回归完成：`check:changed --base=2aeb16b2` 64/64 通过；补齐 `worker.test.mjs` 的 `TEST_RUNNERS` 登记（`8ae9d7bc`，已推送，详见 `../p002-rolldown-oom/RESEARCH.md` §7.3）；剩余待办仍为 macOS 实测与 PERF-5 纯净首屏
 
 ## Orca API 路径与主窗口对话链路（12-10 分析）

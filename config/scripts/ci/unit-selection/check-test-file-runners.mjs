@@ -44,6 +44,12 @@ const NON_UNIT_TEST_RUNNERS = [
     mirrors: ["'tests/e2e/desktop/computer-use/computer-*.e2e.ts'"]
   },
   {
+    name: 'spec workflow plugin (node --test)',
+    include: ['examples/plugins/spec-workflow/impl/plugin/test/**/*.test.mjs'],
+    sources: ['.github/workflows/spec-workflow-plugin.yml'],
+    mirrors: ['node --test examples/plugins/spec-workflow/impl/plugin/test/worker.test.mjs']
+  },
+  {
     name: 'bot automation eval (pnpm eval:bot-automations)',
     manual: true,
     include: ['src/cli/bot-automation-eval/*.eval.ts'],

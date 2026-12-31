@@ -1,7 +1,7 @@
 ---
 id: p003-task-collaboration-RESEARCH
 type: research
-version: 1.1
+version: 1.2
 status: active
 date: 2026-12-31
 depends: [p001-orca-spec-workflow-DEVLOG, p002-rolldown-oom-RESEARCH]
@@ -12,9 +12,10 @@ upstream: null
 
 > **Spec 步骤**: Step 1-2
 > 批次：`p003-task-collaboration`（诊断轻批，T3 口径）
-> 时间：2026-12-30（v1.1 修正 2026-12-31）
+> 时间：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31）
 > 裁剪说明：纯调研/分析，零运行时与接口变更；四件套合并为本文件，后续若实施去重升级再补 DESIGN/CHECKLIST。
 > **v1.1 修正**：§10 替换原“3 类常驻角色 + 任务级临时 agent”提案，改为“前沿闭源指挥 + 开源/本地执行 + 确定性审查臂（OpenCodeReview）+ 异构评审”。§0 第 4 条与 §7 路线图已同步修订。
+> **v1.2 追加**：§11 分析如何借本地集群 RPC 框架派发子代理任务，以及把“B+C 加载 dsv41 + A 加载 qwen3.8-flash-next”转换为“三站独立加载 mistral-5-nano / qwen3.8-flash-next / glm-5.3-flash 三个异构基座”的可行性、缺口与落地步骤。
 
 ## 0. 结论摘要
 
@@ -24,6 +25,7 @@ upstream: null
 4. **成本策略**：默认本地模型（OpenCode/llama.cpp）跑调研/设计/实现/门禁；仅“异构评审/疑难任务” escalation 到 CodeBuddy/Claude Code，设硬性额度上限（如每批次 ≤3 次）。
 5. **证据统一**：Orca `agent.tool.after` + RPC `agent-out` 双轨回收，映射为 Spec evidence（`kind: cluster.task`）。
 6. **v1.1 修正（见 §10）**：不做“3 类常驻角色 + 任务级临时 agent”；改为 **前沿闭源模型指挥（规划/裁决/疑难）+ 开源/本地模型执行（任务卡）+ OpenCodeReview 确定性审查臂 + 异构评审**；常驻只保留 1 个指挥/入口 Bot。
+7. **v1.2 追加（见 §11）**：本地集群经 `agent-cli` 任务卡派发子代理（`task/split/batch/review`，readonly 锁 + `accept` 判据 + `.agent-run.json`）；当前 B+C 的 StrixFold dsv41 pair 占满两站，改为三站独立加载 mistral-5-nano（Mistral 族）/ qwen3.8-flash-next（Qwen 族）/ glm-5.3-flash（GLM 族）**内存可行、家族异构成立**，但需停 pair、重配隧道/cc-switch、补 `ROUTE_TABLE`/`JUDGE_TABLE` 条目，且 mistral-5-nano 为 Preview 仅宜作执行/初筛。
 
 ## 1. 现象与背景
 
@@ -345,18 +347,28 @@ cost_policy:
 | 分布式 agent 调研       | `F:\Spec_Workflow\spec\distributed-agent\DISTRIBUTED_AGENT_RESEARCH.md`                                        |
 | Loop 工程调研           | `F:\Spec_Workflow\spec\loop-engineering\RESEARCH.md`                                                           |
 | RPC 集群架构            | `D:\RPC\spec\d6-agent-standard\ARCHITECTURE.md`                                                                |
+| RPC 模型清单/配方       | `D:\RPC\inventory\models.yaml`、`D:\RPC\ops\cluster_const.py`                                                  |
+| RPC 家族判据            | `D:\RPC\inventory\model-families.yaml`                                                                         |
+| RPC 端口/隧道           | `D:\RPC\inventory\ports.yaml`                                                                                  |
+| RPC 路由/判官表         | `D:\RPC\ops\station-bin\agent-cli-lib\10-tables.ps1`                                                           |
+| 三机集群手册            | `D:\RPC\docs\三机推理集群使用手册.md`                                                                          |
+| 跨站异构调用调研        | `D:\RPC\docs\research\2026-12-16_主控会话跨站异构调用与D6-D7扇出机制分析.md`                                   |
+| 三站 opencode 配置      | `D:\RPC\docs\2026-12-28_三站opencode升级2.6.7与插件配置迁移方案.md`                                            |
 
 ## 9. 待办与风险
 
-| 项                      | 说明                                                            |
-| ----------------------- | --------------------------------------------------------------- |
-| `needs=` 依赖执行未实现 | RPC 侧 draft，Orca 侧需分波调度兜底                             |
-| 多 Bot 群聊协作未验证   | peer request、审批 dock 需实测                                  |
-| CodeBuddy 额度硬限制    | 需在 `cost_policy` 中配置并监控                                 |
-| macOS CI 仍待补         | GitHub runner 不可用，非测试失败                                |
-| 证据映射工具缺失        | RPC `agent-out` / OCR JSON → Spec evidence 需开发转换器         |
-| OCR recall 偏低         | 必须配异构 reviewer / adversarial critic 补 recall（§10.4）     |
-| 前沿模型被“跑腿”风险    | 任务卡强制 `readonly`/`accept`；指挥只做决策；每批上限（§10.6） |
+| 项                      | 说明                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------- |
+| `needs=` 依赖执行未实现 | RPC 侧 draft，Orca 侧需分波调度兜底                                                      |
+| 多 Bot 群聊协作未验证   | peer request、审批 dock 需实测                                                           |
+| CodeBuddy 额度硬限制    | 需在 `cost_policy` 中配置并监控                                                          |
+| macOS CI 仍待补         | GitHub runner 不可用，非测试失败                                                         |
+| 证据映射工具缺失        | RPC `agent-out` / OCR JSON → Spec evidence 需开发转换器                                  |
+| OCR recall 偏低         | 必须配异构 reviewer / adversarial critic 补 recall（§10.4）                              |
+| 前沿模型被“跑腿”风险    | 任务卡强制 `readonly`/`accept`；指挥只做决策；每批上限（§10.6）                          |
+| 三站异构未登记          | `ROUTE_TABLE`/`JUDGE_TABLE` 缺 mistral/glm 条目；`strixfold/dsv41` station 过期（§11.3） |
+| 停 pair 影响主会话      | 三站独立需停 StrixFold dsv41 pair 并重配 cc-switch/隧道（§11.2）                         |
+| mistral-5-nano Preview  | 不进生产基线，仅宜作执行/初筛；作判官前先补评测（§11.5）                                 |
 
 ## 10. 修正（v1.1）：前沿指挥 + 开源执行 + 确定性审查
 
@@ -494,8 +506,109 @@ cost_policy:
 2. 在 `D:\open-code-review-main\.opencodereview\rule.json`（或项目级配置）写入 Spec Workflow 审查规则。
 3. 给指挥 Bot 写 SOUL.md：只做拆任务/裁决，执行一律走 RPC 任务卡。
 
+## 11. 追加调研（v1.2）：本地集群子代理派发 + 三站异构基座
+
+> **追加缘起（2026-12-31）**：用户要求分析如何借本地集群 RPC 框架派发子代理任务、协助特定 agent 完成任务；并评估把“B+C 加载 dsv41（deepseek-v4-flash-1214）+ A 站加载 qwen3.8-flash-next”转换为“三站独立加载 mistral-5-nano / qwen3.8-flash-next / glm-5.3-flash，组成三个异构基座”的可行性。
+
+### 11.1 现状（E1/E2）
+
+| 项         | 现状                                                                                                                                                                                                                   | 依据                                                                      |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| B+C        | StrixFold 1214 TP2 pair：`deepseek-v4-flash-1214`（`dsv41`，DeepSeek 族，EXL3-2.9bpw）；rank0=C（API `127.0.0.1:18080`）、rank1=B、control=B；占满 B+C（GTT 约 105 GiB/站），无单站回退；ctx 1046510、max_batch_size 4 | `D:\RPC\inventory\models.yaml`、`ops\cluster_const.py` `STRIXFOLD_MODELS` |
+| B+C 访问面 | 三站 `127.0.0.1:18084`（C relay → 18080；A/B ssh tunnel → C:18080）；主控隧道仅保留 `18084→C:18080`                                                                                                                    | `D:\RPC\inventory\ports.yaml`、`%APPDATA%\...\cc-switch-tunnels.cmd`      |
+| A 站       | `qwen3.8-flash-next`（halogen 容器，Qwen 族，v2 `.hgn` 62.11 GiB + ngram 47.68 GiB，1M ctx/4 slots/KV int8，decode 约 58 t/s，端口 `127.0.0.1:8080/8731`）；三站均有该权重                                             | `CONTAINER_MODELS`、`models.yaml`                                         |
+| 主控隧道   | 2026-12-24 起 `18081/18082/18083` 退役，仅 `18084` 保留；实测本机 `18083` 仍在监听（残留 ssh 进程，待清）                                                                                                              | `ports.yaml`、本机 `Get-NetTCPConnection`                                 |
+| 已退役     | llama.cpp RPC（原 GLM-5.3-Flash RPC）2026-12-22 退役，`RPC_MODELS` 为空；旧 GLM 权重冷存 `E:\LLM Model`                                                                                                                | `models.yaml`、`cluster_const.py`                                         |
+| 异构判据   | 家族按权重血统：`deepseek` / `qwen` / `glm` / `mistral` 均已入表；`judge.family ≠ producer.family`（J-1）                                                                                                              | `D:\RPC\inventory\model-families.yaml`                                    |
+
+### 11.2 三站异构基座转换评估
+
+候选三模型（三站权重均已就位）：
+
+| 模型                                                 | 族      | 引擎 / 端口                   | ctx  | 内存足迹                               | 吞吐/特性                                                                    | 建议角色                 |
+| ---------------------------------------------------- | ------- | ----------------------------- | ---- | -------------------------------------- | ---------------------------------------------------------------------------- | ------------------------ |
+| `mistral-5-nano`（`nemochonk-nano-95b-a7b-preview`） | mistral | Crucible / `8790`             | 1M   | 预算 60 GiB（预检 68，实测约 52）      | 95.2B 总参 / 6.7B 激活，4.41bpw，decode 62–79 t/s；**Preview，不进生产基线** | 快速调研、实现草稿、初筛 |
+| `qwen3.8-flash-next`                                 | qwen    | halogen 容器 / `8080`、`8731` | 1M   | 约 110 GiB（v2+ngram）                 | 4 slots、KV int8、decode 约 58 t/s；长上下文稳定                             | 长上下文调研、主 worker  |
+| `glm-5.3-flash`                                      | glm     | Crucible / `8790`             | 256K | GTT 约 114.3 GiB；内存门 108+8=116 GiB | 4 streams、2.60bpw；推理/评审质量                                            | 架构、设计评审、判官     |
+
+**推荐站分配（改动最小）**：A = `qwen3.8-flash-next`（保持现状），B = `mistral-5-nano`，C = `glm-5.3-flash`。理由：
+
+- A 站已运行 qwen 容器，无需迁权重；B 站空闲后容纳最轻的 mistral（预检 68 GiB）；C 站空闲约 119 GiB，可过 GLM 的 116 GiB 内存门（A 空闲约 122 GiB 亦可）。
+- 单站可用内存约 124 GiB；qwen 与 GLM 均接近满配，**一站只能放一个**；mistral 较轻但同站 :8790 与 GLM 互斥（Crucible 同站互斥）。
+- 三站分别属 Mistral / Qwen / GLM 三个血统 → 满足 RULE-5 跨族判据；可做三判官 Council 或“产出族 ≠ 判官族”的单判官。
+
+**可行性结论**：**内存与家族异构可行，但有四个硬前置/代价**：
+
+1. **必须停 StrixFold pair**（`cluster.py unload deepseek-v4-flash-1214`）才能释放 B+C；停 pair 会中断当前主控 cc-switch 的 `dsv41` 路由（18084→C:18080）——需把 cc-switch provider 改指新基座（并新增对应隧道/端口），否则主会话无模型可用。
+2. **访问面缺失**：`18081/18082/18083` 已退役，仅剩 18084；三站独立服务需重配隧道（或统一网关）才能让主控/宿主 agent 直连；站内 `agent-cli` 派发不受影响。
+3. **D6/D7 表缺条目**：`ROUTE_TABLE` 无 mistral/glm 别名；`JUDGE_TABLE` 无 mistral/glm 判官；`strixfold/dsv41` 的 `station='A'` 注释已过期（rank0 已迁 C）；`STATION_ROUTES` 的 qwen 按站名仅 `-c`（`--station` 可绕行）。不补表则无法通过 `agent-cli task/review` 选到新基座。
+4. **能力取舍**：停 pair 失去 dsv41 的代码/文风能力（BENCH code 74.47 / prose 40.19，prefill 1157.4 t/s）与 TP2 吞吐；换来 3 个独立端点、3 族异构与每站 1 并发（O-18 铁律下跨站共 3 并发）。若代码质量优先，可保留 pair（仅 2 基座）或按阶段切换。
+
+### 11.3 如何借 RPC 框架派发子代理任务
+
+```text
+指挥/宿主 agent（Orca 前沿 Bot 或 Claude Code 主会话）
+  → MCP rpc-cluster / Bash 调 agent-cli.ps1
+  → task --Card <card.md> --Model <route-alias> --Cli opencode
+  → ROUTE_TABLE 解析 (alias → {id, station})
+  → 站上 opencode → local/strixfold/crucible provider → 本地引擎
+  → agent-out/<ts>/.agent-run.json + out/.agent-output.txt
+  → accept 判据校验（失败 exit 9）→ 主控回收为 Spec evidence
+```
+
+| 机制       | 命令/入口                                                                   | 用途                       | 约束                                                                                                                                                                |
+| ---------- | --------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 单卡派发   | `agent-cli.ps1 task <proj> --Card <card.md> --Model <alias> --Cli opencode` | 把一个子任务交给某站某模型 | 目标站只由 `ROUTE_TABLE` 别名决定（`-HostName` 对 task 无效）；卡面 front-matter：`proj/task/model/cli/complexity/type/sensitivity/audit/readonly/timeout_s/accept` |
+| 无依赖扇出 | `agent-cli.ps1 split <card> --Attach ...`                                   | 研究/评审分片并行          | 跨站每站 1 并发；`readonly` 走共享锁                                                                                                                                |
+| 批量       | `agent-cli.ps1 batch <cards...>`                                            | 多卡派发                   | 同上                                                                                                                                                                |
+| 异构评审   | `agent-cli.ps1 review <proj> --RunId <ts> --Judges N`                       | 判官复核（Council）        | 判官来自 `JUDGE_TABLE`；须 `judge.family ≠ producer.family`                                                                                                         |
+| 轻量直调   | 宿主 Bash 调站内 `/v1/chat/completions` 或 `/v1/messages`                   | 临时审方/问答              | 本地引擎会忽略请求 `model` 字段 → 必须以 `/health`、`/v1/models` 校验实际模型；正式化走 D7                                                                          |
+| 状态/监控  | `cluster.py status`、`cluster.py agent runs/live`                           | 观察加载与任务进度         | 只读；`cluster.py` 需主控 `py` 环境含 `paramiko`                                                                                                                    |
+
+**对“特定 agent”的接入方式**：
+
+- **原生 subagent 同质**：Claude Code/Codex 的原生子代理共用单一 `ANTHROPIC_BASE_URL`/provider，无法按子代理切到另一站/另一族（见 `D:\RPC\docs\research\2026-12-16_主控会话跨站异构调用与D6-D7扇出机制分析.md`）；异构子代理必须由外部派发（`agent-cli`）或 HTTP 直调实现。
+- **Orca 侧**：给指挥 Bot 配 `rpc-cluster` MCP 包装（`cluster_status` / `task_dispatch` / `task_status` / `review`），并在 `D:\RPC\inventory\projects.yaml` 注册 `orca-main`（当前仍未注册）后即可用任务卡派发；执行工人不常驻。
+- **任务卡模板**：research（`readonly: true`，模型 mistral/qwen）、implement（独占 worktree，模型 qwen/glm）、review（`readonly: true`，模型 glm/qwen/mistral 且与产出族不同）。
+
+**为三站异构需补的登记**（不补则 `agent-cli` 选不到）：
+
+| 表                                                             | 需补/修正                                                                                                                                                                                                                                                                                                        |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ROUTE_TABLE`（`ops/station-bin/agent-cli-lib/10-tables.ps1`） | 增 `mistral-nano` / `mistral-nano-{a,b,c}` → `crucible/nemochonk-nano-95b-a7b-preview`（id 以站上 `opencode models` 为准）；增 `glm-5.3` / `glm-5.3-{a,b,c}` → `crucible/glm-5.3-flash`；确认 `flash-next-a/b/c` 与实际加载站一致；把 `strixfold/dsv41` 的 `station` 从 A 修正为 C（rank0 已迁 C）并更新过期注释 |
+| `JUDGE_TABLE`                                                  | 增 `glm-5.3`（ctx 262144，egress=false，compliance=all，backend `crucible:glm-5.3-flash`）、`mistral-nano`（ctx 1048576，backend `crucible:nemochonk-nano-95b-a7b-preview`）；`flash-next` 的 station 随实际加载站更新                                                                                           |
+| `cluster_const.py`                                             | qwen 按站路由 `-a/-b` 已删（仅 `-c`）；用 `--station A` 或按需补回；Crucible 模型默认 A，按站 `-a/-b/-c` 已有                                                                                                                                                                                                    |
+| `inventory`/`ports`/手册                                       | 新隧道端口、站↔模型实际加载状态、三站并发口径同步                                                                                                                                                                                                                                                                |
+| 站上 `opencode.jsonc`                                          | 已含 `local / strixfold / openrouter / crucible` 四个 provider；`opencode models` 可列 `crucible/*`（需确认模型 id 与 `ROUTE_TABLE` 一致）                                                                                                                                                                       |
+
+### 11.4 推荐落地步骤
+
+| 步骤 | 动作                                                                                                                                                           | 验收                                                                                                    |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 0    | 用主控含 `paramiko` 的 `py` 跑 `cluster.py status`，确认三站当前加载态；清掉残留 18083 ssh 进程                                                                | 三站 `/health` 读数明确                                                                                 |
+| 1    | `cluster.py unload deepseek-v4-flash-1214` 停 pair；`load qwen3.8-flash-next --station A`、`load mistral-5-nano --station B`、`load glm-5.3-flash --station C` | 三站 `/health` 分别返回 `halogen-qwen3.8-flash-next`、`nemochonk-nano-95b-a7b-preview`、`glm-5.3-flash` |
+| 2    | 重配主控隧道/cc-switch provider（指向 A/B/C 的 8080/8790），确认主会话可用                                                                                     | 主控直调三站 `/v1/models` 200                                                                           |
+| 3    | 补 `ROUTE_TABLE` / `JUDGE_TABLE` 条目并跑 `rpc_check` 门禁                                                                                                     | `agent-cli route` 可解析；`review` 可选三族判官                                                         |
+| 4    | 写任务卡模板（research / implement / review）并派发冒烟：三站各 1 张 readonly 卡                                                                               | 三卡并行、`.agent-run.json` 完整、accept 通过                                                           |
+| 5    | 异构评审试点：产出=qwen，判官=glm（或 mistral）；对比同族评审                                                                                                  | 判官族 ≠ 产出族；findings 可追溯                                                                        |
+| 回滚 | `unload` 三模型 → `load deepseek-v4-flash-1214` 恢复 pair；恢复 cc-switch/隧道                                                                                 | 主会话恢复 dsv41                                                                                        |
+
+### 11.5 风险与待验证
+
+| 风险/缺口          | 说明                                                                      | 缓解                                                                  |
+| ------------------ | ------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 停 pair 断主会话   | cc-switch 当前指向 18084→C:18080 dsv41；停 pair 后主会话无后端            | 先切 cc-switch 到新基座并加隧道；保留回滚脚本                         |
+| GLM/qwen 内存紧    | GLM 门 116 GiB（A 加载后仅余约 14 GiB）；qwen 约 110–117 GiB              | 一站一模型、不共置；加载前 `estimate`；留意 UMA fit/LOWERING 日志     |
+| Crucible 按需/互斥 | 无 systemd、不常驻；mistral 与 glm 同站共用 :8790 互斥                    | 只在不同站各放一个；用完 `unload`                                     |
+| mistral Preview    | 官方标注 Preview，不进生产基线；仅推理授权                                | 只做执行/草稿/初筛；不作为唯一判官；先跑 `domain_matrix` 冒烟         |
+| 本地引擎忽略 model | 请求 `model` 字段可能被忽略，实际由已加载模型应答                         | 以 `/health`、`/v1/models` 校验；`agent-cli` 响应模型校验 fail-closed |
+| D6/D7 表漂移       | `strixfold/dsv41` station 仍写 A；qwen 按站名仅 `-c`；缺 mistral/glm 条目 | 本批登记，实施时同步修表并过 `rpc_check`                              |
+| 隧道退役           | 18081/18082/18083 已退役，仅 18084                                        | 重配前先确认端口与进程；清理残留                                      |
+| 并发口径           | 各站 slots/streams=4，但 O-18 铁律仍是“跨站各 1 并发”                     | 3 站最多 3 个子代理任务；`split` 按站扇出                             |
+| 家族判据           | 跨站不自动带异构                                                          | 按实际模型 id 记录 family；`judge.family ≠ producer.family`           |
+
 ---
 
-**落档时间**：2026-12-30（v1.1 修正 2026-12-31）  
+**落档时间**：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31）  
 **分析基座**：DeepSeek-V4.1-Flash  
 **依赖批次**：P-001（Spec Workflow 插件）、P-002（Rolldown OOM 分析）

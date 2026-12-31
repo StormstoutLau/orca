@@ -35,6 +35,7 @@
 | 12-30 | 回归验证   | `corepack pnpm check:changed --base=2aeb16b2` 触发 63 项：62 通过、1 失败（`test file runners`：`worker.test.mjs` 未被任何 runner 收集）；在 `TEST_RUNNERS` 登记 `spec-workflow-plugin.yml` 的 `node --test` runner 后复跑 64/64 通过（57.8s）；提交 `8ae9d7bc` 并推送。另：默认基线 `origin/main` 下仅检查到未跟踪的 `.codebuddy/settings.local.json`，已按 oxfmt 格式化                                                                 |
 | 12-30 | CI 回填    | 以 CI run 48285952965 回填 COMPAT-2（Linux）/COMPAT-5（Py3.10/3.13）为通过（ubuntu/windows × 3.10/3.13 四作业成功）；验收统计 95=91+0+4 → 95=93+0+2；剩余待办 macOS（COMPAT-3）与 PERF-5 纯净首屏                                                                                                                                                                                                                                         |
 | 12-31 | P-003 修正 | 替换“3 类常驻角色 + 任务级临时 agent”提案：改为前沿闭源指挥（CodeBuddy/Claude，规划/裁决/疑难）+ 开源/本地执行（RPC 任务卡）+ OpenCodeReview 确定性审查臂 + 异构评审；外部锚点 Delegent（-67%/-59%）、TokenArb（-34~65%）、Humanize、Adversarial Review、OpenCodeReview（2.17× SEM-F1、5–15× 少 token）；常驻只保留 1 个指挥/入口 Bot。详见 `../p003-task-collaboration/RESEARCH.md` §10                                                  |
+| 12-31 | P-003 追加 | v1.2：借 RPC 框架派发子代理（agent-cli task/split/batch/review + 任务卡 accept/readonly 锁）；评估三站异构基座（mistral-5-nano/qwen3.8-flash-next/glm-5.3-flash，Mistral/Qwen/GLM 三族）内存可行，但需停 StrixFold dsv41 pair、重配隧道/cc-switch、补 ROUTE_TABLE/JUDGE_TABLE；详见 `../p003-task-collaboration/RESEARCH.md` §11                                                                                                          |
 
 ## 决策依据（12-09 P0 收口与开发版排障）
 
@@ -154,6 +155,7 @@ ORCA_BACKGROUND_LAUNCH=1 corepack pnpm check:changed --base=2aeb16b2  # 63 → �
 - 12-30 任务协作派发分析：结合 Spec Workflow 插件 + Orca Bot 编排 + RPC 三机集群，形成分层派发策略。插件不自动驱动 Agent，需常驻指令显式调用 MCP 工具；Orca Bot 三层（身份/编排/派发）；RPC 铁律每站 1 并发、readonly 共享锁、分波调度；成本策略默认本地模型、仅评审 escalation 到 CodeBuddy（硬性额度上限）；证据统一回收映射为 Spec evidence。完整分析见 `../p003-task-collaboration/RESEARCH.md`
 - 12-30 回归完成：`check:changed --base=2aeb16b2` 64/64 通过；补齐 `worker.test.mjs` 的 `TEST_RUNNERS` 登记（`8ae9d7bc`，已推送，详见 `../p002-rolldown-oom/RESEARCH.md` §7.3）；剩余待办仍为 macOS 实测与 PERF-5 纯净首屏
 - 12-31 P-003 修正：§10 取代原“3 类常驻角色”提案；核心为前沿指挥 + 开源执行 + OpenCodeReview 审查臂 + 异构评审；待办新增 OCR recall 偏低、前沿跑腿风险、OCR JSON → Spec evidence 映射（详见 `../p003-task-collaboration/RESEARCH.md` §10）
+- 12-31 P-003 v1.2 追加：子代理派发（RPC gent-cli 任务卡）与三站异构基座评估（mistral-5-nano / qwen3.8-flash-next / glm-5.3-flash）；前置缺口为停 pair、隧道/cc-switch、ROUTE_TABLE/JUDGE_TABLE 条目（详见 ../p003-task-collaboration/RESEARCH.md §11）
 
 ## Orca API 路径与主窗口对话链路（12-10 分析）
 

@@ -26,6 +26,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - name: Spec docs contract
+        run: python examples/plugins/spec-workflow/impl/scripts/check_spec_docs.py examples/plugins/spec-workflow/spec examples/plugins/spec-workflow/ENGINEERING_STANDARDS.md
       - name: Install Python package
         run: python -m pip install -e examples/plugins/spec-workflow/impl/mcp
       - name: Python tests

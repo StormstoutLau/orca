@@ -1,8 +1,8 @@
 ---
 id: p001-orca-spec-workflow-H1-H2-REAL
-type: evidence
+type: discovery
 version: 1.0
-status: verified
+status: resolved
 date: 2026-12-09
 depends: [p001-orca-spec-workflow-RESEARCH v0.4, p001-orca-spec-workflow-POC]
 upstream: null
@@ -11,19 +11,20 @@ upstream: null
 # H-1 / H-2 Orca 真机确认
 
 > 目标：在真实 Orca 运行时（>=1.4.276，含 hooks/MCP）验证：
+>
 > - **H-1**：`trusted-worker` 可 `child_process.spawnSync('python')`；
 > - **H-2**：`contributes.mcpServers` 的 `command`/`args`/`env` 能被 Orca 注入并启动，Python 可用。
 
 ## 1. 环境
 
-| 项 | 值 |
-| --- | --- |
-| Orca 运行时 | 发布版 v1.4.299（或本仓源码构建，>=1.4.276） |
-| 安装位置 | `D:\orca-poc\app`（隔离目录，避免影响用户主安装） |
-| 启动方式 | `ORCA_BACKGROUND_LAUNCH=1`，后台启动，不抢焦点 |
-| CLI | 安装目录内 `orca.exe` / `out\cli\index.js` |
-| Python | `python` 在 PATH（Python 3.13.5） |
-| PoC 插件 | `spec/p001-orca-spec-workflow/poc` |
+| 项          | 值                                                |
+| ----------- | ------------------------------------------------- |
+| Orca 运行时 | 发布版 v1.4.299（或本仓源码构建，>=1.4.276）      |
+| 安装位置    | `D:\orca-poc\app`（隔离目录，避免影响用户主安装） |
+| 启动方式    | `ORCA_BACKGROUND_LAUNCH=1`，后台启动，不抢焦点    |
+| CLI         | 安装目录内 `orca.exe` / `out\cli\index.js`        |
+| Python      | `python` 在 PATH（Python 3.13.5）                 |
+| PoC 插件    | `spec/p001-orca-spec-workflow/poc`                |
 
 ## 2. H-1 步骤
 
@@ -44,10 +45,12 @@ orca plugin logs "local.spec-workflow-poc" --json
 ```
 
 **通过判据**：
+
 - `plugin logs` 出现 `poc.python {"status":0,"stdout":"poc-python-ok",...}`；
 - `dev request` 返回 `{"step":"poc","gate":"pending","source":"worker"}`。
 
 **失败处置**：
+
 - 若 `status` 非 0 或 `error` 非空，记录 Orca 进程 PATH/权限；
 - 改用 `command` 为 Python 绝对路径后复测，并记录差异。
 
@@ -68,11 +71,13 @@ orca mcp list --json
 ```
 
 **通过判据**：
+
 - `mcp list` 出现 `spec-runner`，transport=command；
 - `connect/exec` 的 `initialize.result.serverInfo.env === "ok"`（证明 `env` 注入）；
 - `serverInfo.name === "spec-workflow-poc"`（证明 Python 脚本启动）。
 
 **失败处置**：
+
 - `python` 不在 Orca 进程 PATH → 记录并用 Python 绝对路径复测；
 - 相对路径 args 解析失败 → 已改绝对路径；记录 cwd 语义；
 - MCP 列表未出现 → 检查插件审批、`contributes.mcpServers` 版本门禁、`orca plugin logs`。
@@ -81,29 +86,29 @@ orca mcp list --json
 
 ### 4.1 源码构建环境
 
-| 步骤 | 结果 | 证据 |
-| --- | --- | --- |
-| `pnpm install --ignore-scripts`（npmmirror） | 成功，1117 包 | 43.9s；`node_modules` 已就位 |
-| `build:cli` | 成功 | `out/cli/index.js`；本地 git 快照提交 `f5f92f6f627a8e21cb8ebe4fcb43b56d576f16fb`（仅构建身份，非上游历史） |
-| 官方 `orca plugin validate` | 成功 | `pluginKey=local.spec-workflow-poc`；mcpServers 识别为 `python D:\...\mcp_server.py` |
-| 官方 `orca plugin check` | 成功 | `Spec Console` 面板 2 elements，0 issues |
-| `orca plugin test` | 失败（预期） | 无 `*.test.ts(x)`；仅表示 PoC 未带单测，不影响 validate/check |
-| `build:orcad` | 进行中 | node-pty 已编译（win32-x64）；Windows process-tree 补丁已构建；等待 Rust CLI launcher |
+| 步骤                                         | 结果          | 证据                                                                                                       |
+| -------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `pnpm install --ignore-scripts`（npmmirror） | 成功，1117 包 | 43.9s；`node_modules` 已就位                                                                               |
+| `build:cli`                                  | 成功          | `out/cli/index.js`；本地 git 快照提交 `f5f92f6f627a8e21cb8ebe4fcb43b56d576f16fb`（仅构建身份，非上游历史） |
+| 官方 `orca plugin validate`                  | 成功          | `pluginKey=local.spec-workflow-poc`；mcpServers 识别为 `python D:\...\mcp_server.py`                       |
+| 官方 `orca plugin check`                     | 成功          | `Spec Console` 面板 2 elements，0 issues                                                                   |
+| `orca plugin test`                           | 失败（预期）  | 无 `*.test.ts(x)`；仅表示 PoC 未带单测，不影响 validate/check                                              |
+| `build:orcad`                                | 进行中        | node-pty 已编译（win32-x64）；Windows process-tree 补丁已构建；等待 Rust CLI launcher                      |
 
 > 构建适配说明：`--ignore-scripts` 跳过 Bun/Electron 的 postinstall；已从 `@oven/bun-windows-x64` 复制真实 Bun 1.4.4 到 `node_modules/bun/bin/bun.exe`。`d:\orca-main` 原非 git 仓库，为满足 CLI 构建的 `git rev-parse HEAD` 要求，初始化了仅含空提交的本地 git 身份。
 
 ### 4.2 结果（v1.4.299 真机）
 
-| 项 | 结果 | 证据 |
-| --- | --- | --- |
-| 安装包完整性 | ✅ | `sha256=103b4cbf9929b3ecb3715a805fced8103af104a5000ce0ce5c62177815dcbdda`；Authenticode `Valid` |
-| 真机版本 | ✅ | `status.app.appVersion=1.4.299`；runtime `ready` / `connected` |
-| 官方 `orca plugin validate` | ✅ | `valid=true`；`pluginKey=local.spec-workflow-poc` |
-| 官方 `orca plugin check` | ✅ | `Spec Console` 面板 2 elements，0 issues |
-| 插件加载/审批 | ✅ | `plugin dev load --approve ap1-cfc803628f3018476ff5fc6895f1f289`；`status="running"` |
-| **H-1 Python spawn** | ✅ **确认** | `plugin logs`：`poc.python {"status":0,"stdout":"poc-python-ok","stderr":"","error":null}` |
-| **H-2 MCP 注入** | ✅ **确认** | `mcp list`：`spec-runner`、`transport=command`、`pluginKey=local.spec-workflow-poc` |
-| **H-2 MCP 启动/env** | ✅ **确认** | `mcp connect` initialize：`serverInfo.name=spec-workflow-poc`、`env="ok"` |
+| 项                          | 结果        | 证据                                                                                            |
+| --------------------------- | ----------- | ----------------------------------------------------------------------------------------------- |
+| 安装包完整性                | ✅          | `sha256=103b4cbf9929b3ecb3715a805fced8103af104a5000ce0ce5c62177815dcbdda`；Authenticode `Valid` |
+| 真机版本                    | ✅          | `status.app.appVersion=1.4.299`；runtime `ready` / `connected`                                  |
+| 官方 `orca plugin validate` | ✅          | `valid=true`；`pluginKey=local.spec-workflow-poc`                                               |
+| 官方 `orca plugin check`    | ✅          | `Spec Console` 面板 2 elements，0 issues                                                        |
+| 插件加载/审批               | ✅          | `plugin dev load --approve ap1-cfc803628f3018476ff5fc6895f1f289`；`status="running"`            |
+| **H-1 Python spawn**        | ✅ **确认** | `plugin logs`：`poc.python {"status":0,"stdout":"poc-python-ok","stderr":"","error":null}`      |
+| **H-2 MCP 注入**            | ✅ **确认** | `mcp list`：`spec-runner`、`transport=command`、`pluginKey=local.spec-workflow-poc`             |
+| **H-2 MCP 启动/env**        | ✅ **确认** | `mcp connect` initialize：`serverInfo.name=spec-workflow-poc`、`env="ok"`                       |
 
 ### 4.3 结论
 

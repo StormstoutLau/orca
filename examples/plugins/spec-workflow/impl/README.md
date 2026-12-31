@@ -37,21 +37,25 @@ CI and terminal use.
 - **Spec Console** panel (read-only): batch, step, gate, evidence count, warnings
 - Commands: `Spec: Refresh`, `Spec: Run Gate`, `Spec: Show Status`
 - Hooks: `agent.prompt.before` (strict gate, fail-open by default), `agent.tool.after` (evidence)
-- MCP tools: `spec_status`, `spec_step`, `spec_gate`, `spec_evidence`, `spec_audit`
+- MCP tools: `spec_status`, `spec_step`, `spec_gate`, `spec_evidence`, `spec_audit`, `spec_record_evidence`
 
 ## Layout
 
-| Path | Purpose |
-| --- | --- |
-| `plugin/` | installable Orca plugin (`orca-plugin.json`, worker, TSX panel) |
-| `mcp/` | Python package `spec_workflow_mcp` (service + MCP server) |
-| `schemas/` | documented JSON Schemas for status/gate/evidence |
-| `scripts/prepare-manifest.mjs` | regenerate a local manifest for a specific Python |
+| Path                           | Purpose                                                         |
+| ------------------------------ | --------------------------------------------------------------- |
+| `plugin/`                      | installable Orca plugin (`orca-plugin.json`, worker, TSX panel) |
+| `mcp/`                         | Python package `spec_workflow_mcp` (service + MCP server)       |
+| `schemas/`                     | documented JSON Schemas for status/gate/evidence                |
+| `scripts/prepare-manifest.mjs` | regenerate a local manifest for a specific Python               |
 
 ## Development
 
+Engineering rules and gates: [`ENGINEERING_STANDARDS.md`](../ENGINEERING_STANDARDS.md).
+
 ```bash
 python -m pip install -e impl/mcp
+python examples/plugins/spec-workflow/impl/scripts/check_spec_docs.py \
+  examples/plugins/spec-workflow/spec examples/plugins/spec-workflow/ENGINEERING_STANDARDS.md
 python -m unittest discover -s impl/mcp/tests -v
 node --test impl/plugin/test/worker.test.mjs
 orca plugin validate impl/plugin

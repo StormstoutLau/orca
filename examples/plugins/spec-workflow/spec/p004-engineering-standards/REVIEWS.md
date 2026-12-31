@@ -1,0 +1,95 @@
+---
+id: p004-engineering-standards-REVIEWS
+type: discovery
+version: 1.1
+status: resolved
+date: 2027-01-01
+depends: 'p004-engineering-standards-RESEARCH v1.0, p004-engineering-standards-CHECKLIST v1.1, p004-engineering-standards-ACCEPTANCE v1.0'
+upstream: null
+---
+
+# P-004 评审记录（Step 2 / 4 / 6 / 8 / 10）
+
+> **审查者**: DeepSeek-V4.1-Flash 同一会话（单 Agent 自查，RULE-4 声明）
+> **RULE-5 异质性**: 未满足——无第二模型家族独立会话；本文件**不声称**异构复审，相关项列入未覆盖/待办。
+> **权限**: 只记录发现与处置；正文回写由实现者执行。
+
+---
+
+## Step 2 Review（RESEARCH.md v1.0，2027-01-01）
+
+**方法**：完稿后独立复读全文 + `dc_validator --check-all` + 关键事实回读（F 盘 `SPEC_PROCESS.md`、`dc_validator.py`、插件 CI 文件）。
+
+**机械读数**：`dc_validator --check-all RESEARCH.md` → `1 文件，0 结果，0 违规`（E1）。
+
+| 编号   | 级别 | 发现                                                                                     | 处置                                                                                              |
+| ------ | ---- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| F-R2-1 | P3   | §6.1 提出新增 `ENGINEERING_STANDARDS.md`，但未明确它与 F 盘 `SPEC_PROCESS.md` 的权威顺序 | 已在 RESEARCH §3.3 写明双层映射；DESIGN 固定权威顺序并在规范文档落盘                              |
+| F-R2-2 | P3   | 子集校验器若扫描模板/无 frontmatter 文件会误报                                           | RESEARCH §6.3 已声明仅校验有 frontmatter 的 DC 文档、排除模板与占位符；DESIGN/IMPLEMENTATION 固化 |
+
+**结论**：P1=0 / P2=0 / P3=2（均已在后续文档约定处置）；**Step 2 通过（自查，RULE-4 已声明）**。
+
+---
+
+## Step 4 Review（DESIGN.md v1.0，2027-01-01）
+
+**方法**：DESIGN 完稿后独立复读 + `dc_validator --check-all` + 对照 RESEARCH 发现与 ADR-0010 三问。
+
+**机械读数**：`dc_validator --check-all DESIGN.md` → `1 文件，0 结果，0 违规`（E1）。
+
+| 编号   | 级别 | 发现                                                                                              | 处置                                                                      |
+| ------ | ---- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| F-D1-1 | P3   | `ENGINEERING_STANDARDS.md` 使用 `process-spec/active` frontmatter，需确认子集校验器支持该类型词表 | IMPLEMENTATION 固化 `TYPE_VOCAB` 含 `process-spec`；CI 显式传入该文件路径 |
+| F-D1-2 | P3   | 子集校验器不覆盖 DC3/DC4/R7 全量，需避免被误读为替代 F 盘                                         | 规范文档 §1/§2 与 DESIGN I-1 已写明权威顺序；ACCEPTANCE 证据矩阵注明边界  |
+
+**结论**：P1=0 / P2=0 / P3=2（实施期落实）；**Step 4 通过（自查，RULE-4 已声明；RULE-5 未满足见文首）**。
+
+---
+
+## Step 6 Review（IMPLEMENTATION.md v1.0，2027-01-01）
+
+**方法**：IMPLEMENTATION 完稿后独立复读 + `dc_validator --check-all` + 接口签名/依赖/低效排除逐项核对。
+
+**机械读数**：`dc_validator --check-all IMPLEMENTATION.md` → `1 文件，0 结果，0 违规`（E1）。
+
+| 编号   | 级别 | 发现                                                                                                                   | 处置                                                                      |
+| ------ | ---- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| F-I1-1 | P3   | 校验器若对每个链接重新解析目标 front-matter，P-001 多文档时可能重复 I/O                                                | IMPLEMENTATION §3.1 已注明目标 front-matter 缓存；实现按路径缓存          |
+| F-I1-2 | P3   | `H1-H2-REAL.md` 修复为 `discovery/resolved` 后，其 `depends` 中的历史版本 `v0.4` 属正文元数据，不在 DC5 头部链接判据面 | 与 F 盘 `dc_validator` DC5 判据对齐（只查头部声明行），无需改历史 depends |
+
+**结论**：P1=0 / P2=0 / P3=2（均记录处置）；**Step 6 通过（自查，RULE-4 已声明；RULE-5 未满足见文首）**。
+
+---
+
+## Step 8 Review（文档一致性，2027-01-01）
+
+**方法**：四文档完稿后对读三对一致性 + 机械校验。
+
+**机械读数**：
+
+- `dc_validator --check-all RESEARCH/DESIGN/IMPLEMENTATION/CHECKLIST` → `4 文件，0 结果，0 违规`（E1）。
+- 头部版本引用 grep：CHECKLIST→IMPLEMENTATION v1.0 / DESIGN v1.0；IMPLEMENTATION→DESIGN v1.0 / RESEARCH v1.0；DESIGN→RESEARCH v1.0（全部匹配）。
+
+**对齐结论**：§1.1~§1.4 对读通过（RD-1~3、DI-1~4、IC-1~2、TERM-1），无文档间矛盾；Step 8 通过（自查，RULE-4 已声明）。
+
+---
+
+## Step 10 Review（验收自查，2027-01-01）
+
+**方法**：按 CHECKLIST 逐项核对 + 取证矩阵复核（E1/E3/E5）+ ADD 四阶段。
+
+**读数**：
+
+- Python unittest：`Ran 44 tests ... OK`（含新增 10/10；TDD 红 10 errors → 绿 10/10）。
+- Node `node --test`：11/11 pass。
+- 子集文档契约：`DC subset check passed: 22 files`（170.7ms；连续两次一致）。
+- F 盘 `dc_validator --check-all`：`22 文件，2 结果(skip)，0 违规`。
+- 统计：62 项 = 60 通过 + 0 失败 + 2 待办（COMPAT-2/3 CI）。
+
+| 编号 | 级别 | 发现                             | 处置                            |
+| ---- | ---- | -------------------------------- | ------------------------------- |
+| F-A1 | P3   | `H1-H2-REAL.md` 历史 DC2 违规    | 已修复并全量复核 0 违规         |
+| F-A2 | P3   | 子集校验器不覆盖 DC3/DC4/R7 全量 | 已在规范 §1 与 U-1 声明边界     |
+| F-A3 | P3   | RULE-5 异基座复审未执行          | E5 未覆盖项如实登记，不声称满足 |
+
+**结论**：无 P1/P2；**有条件通过（60/62，2 项 CI 待推送后确认；RULE-5 未覆盖声明）**。

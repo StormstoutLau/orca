@@ -167,6 +167,7 @@ ORCA_BACKGROUND_LAUNCH=1 corepack pnpm check:changed --base=2aeb16b2  # 63 → �
 - 12-31 P-003 v1.3 补档：§12 New Agent vs New Bot 价值分析、§13 RPC 原生派发 vs Orca 编排不可替代性（此前仅对话分析，现全部落档）
 - 12-31 P1 单 Bot 验证：核心流程通过（`Spec Commander` 完成 5 个 MCP 工具调用，gate 记录落盘），自动 evidence 缺口待补（P-003 §14）；dev 实例验证后已停止
 - 12-31 P1 缺口关闭：g1 新增 `spec_record_evidence`（MCP 6 工具）并复跑 Bot 写入 `ev-5780ca15248d`（evidenceCount 1→2）；g2 `strict` 读便携 config `strictGate`（真机 strict=true）；g3 P-002 §7.4/DEVLOG 旧 dev 参数标注；dev 实例已停止
+- 01-01 g4 评估完成：structured/Bot 会话 `agent.tool.after` 推荐 B1（主进程 structured 事件 sink 观察 `tool-call` 终态后 `notifyPluginHook`，复用 `AgentSessionRecord.provider/location.workspaceId`；历史回放跳过 + 终态去重），否决 B2（保留 hook 环境+会话身份）；作为上游提案，本 fork 不改核心，详见 `../p003-task-collaboration/RESEARCH.md` §15
 
 ## Orca API 路径与主窗口对话链路（12-10 分析）
 

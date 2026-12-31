@@ -1,9 +1,9 @@
 ---
 id: p003-task-collaboration-RESEARCH
 type: design
-version: 1.5
+version: 1.6
 status: in-review
-date: 2026-12-31
+date: 2027-01-01
 depends: [p001-orca-spec-workflow-DEVLOG, p002-rolldown-oom-RESEARCH]
 upstream: null
 ---
@@ -19,6 +19,7 @@ upstream: null
 > **v1.3 补档**：§12 补档 New Agent vs New Bot 功能价值分析；§13 补档 RPC 原生派发 vs Orca 编排的优点与不可替代性（此前仅对话分析，未落档）。
 > **v1.4 验证**：§14 记录 P1 单 Bot 全流程实测：`Spec Commander` 完成 `spec_status → spec_step → spec_gate → spec_audit → spec_evidence`，门禁记录落盘；同时发现 Bot 结构化会话不触发 `agent.tool.after`（自动 evidence 未新增）与 `spec.status.strict` 硬编码 false 两个缺口。
 > **v1.5 关闭（12-31 晚）**：g1 新增 `spec_record_evidence`（MCP 第 6 个工具）、g2 `SpecStatus.strict` 读便携 config `strictGate`、g3 P-002/DEVLOG 标注旧 dev 参数；§14.6 记录 Bot 复跑：evidenceCount 1→2（`ev-5780ca15248d`）、strict=true、gate passed。
+> **v1.6 g4 评估（2027-01-01）**：§15 评估 structured/Bot 会话派发 `agent.tool.after`：对比 B1（主进程 journal 层观察 `tool-call` 终态后 `notifyPluginHook`，推荐）与 B2（保留 hook 环境+会话身份，改动面大否决）；结论作为上游提案，不先改核心，插件侧 `spec_record_evidence` 保留为兼容路径。
 
 ## 0. 结论摘要
 
@@ -33,6 +34,7 @@ upstream: null
 9. **v1.3 补档（见 §13）**：RPC 解决“任务送到哪台机器跑”，Orca 编排解决“谁让它跑、谁批准、跑到一半怎么纠偏、结果给谁看、怎么复用”；Orca 的不可替代在**人的决策面、组织身份与多入口、代码生命周期**；Orca 吸收 RPC 应吸收协议与结果，不接管调度器与引擎。
 10. **v1.4 验证（见 §14）**：单 Bot（`Spec Commander`）已按 SOUL.md 完成 `spec_status → spec_step → spec_gate → spec_audit → spec_evidence`，门禁记录落盘、strictGate 已开启；但 Bot 结构化会话不触发 `agent.tool.after`（structured child env 删除 `ORCA_PANE_KEY`），自动 evidence 未新增，需补显式证据写入通道。
 11. **v1.5 关闭（见 §14.6）**：P1 两处缺口已修——新增 `spec_record_evidence` 显式证据工具（Bot 复跑写入 `ev-5780ca15248d`，evidenceCount 1→2），`SpecStatus.strict` 读便携 config `strictGate`（真机 strict=true）；旧 dev 参数 `ORCA_DEV_BUNDLED=0` 仅适用旧基线，已在 P-002 §7.4 标注。
+12. **v1.6 g4 评估（见 §15）**：structured/Bot 会话 `agent.tool.after` 建议走 **B1 主进程 journal 层派发**——在结构化会话事件 sink 提交路径观察 `tool-call` 终态（completed/failed），由 host 用 `AgentSessionRecord.provider/location.workspaceId` 组装 payload 调 `notifyPluginHook('agent.tool.after', ...)`；不改子进程环境、不改 CLI hook 脚本、不依赖 `ORCA_PANE_KEY`。B2（保留 hook 运行时 env + 会话身份）改动面大且污染 pane 状态归属，否决。该评估作为上游提案，当前 fork 不改核心。
 
 ## 1. 现象与背景
 
@@ -364,21 +366,21 @@ cost_policy:
 
 ## 9. 待办与风险
 
-| 项                                         | 说明                                                                                                                                                                                                                                    |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `needs=` 依赖执行未实现                    | RPC 侧 draft，Orca 侧需分波调度兜底                                                                                                                                                                                                     |
-| 多 Bot 群聊协作未验证                      | peer request、审批 dock 需实测                                                                                                                                                                                                          |
-| CodeBuddy 额度硬限制                       | 需在 `cost_policy` 中配置并监控                                                                                                                                                                                                         |
-| macOS CI 仍待补                            | GitHub runner 不可用，非测试失败                                                                                                                                                                                                        |
-| 证据映射工具缺失                           | RPC `agent-out` / OCR JSON → Spec evidence 需开发转换器                                                                                                                                                                                 |
-| Bot 会话自动证据缺口（A 已关闭，B 待评估） | ✅ A 已实现：第 6 个 MCP 工具 `spec_record_evidence`（只追加、字段白名单），SOUL.md 每步调用；Bot 复跑写入 `ev-5780ca15248d`，evidenceCount 1→2（§14.6）。B（Orca 核心向 structured session 派发 `agent.tool.after`）仍为上游提案（g4） |
-| `spec.status.strict` 恒 false              | ✅ 已修正：`SpecStatus.strict` 读便携 config `strictGate`（worker activate/`spec.configure` 写入），真机 `strict=true`；单测覆盖（§14.6）                                                                                               |
-| P-002 dev 参数过期                         | ✅ 已更新：P-002 v1.4 §7.4 与 DEVLOG 标注 `ORCA_DEV_BUNDLED=0` 仅适用旧基线（v1.4.299）；v1.4.324 下渲染器因 `node:crypto` 外部化崩溃，默认 bundled dev 正常（§14.1）                                                                   |
-| OCR recall 偏低                            | 必须配异构 reviewer / adversarial critic 补 recall（§10.4）                                                                                                                                                                             |
-| 前沿模型被“跑腿”风险                       | 任务卡强制 `readonly`/`accept`；指挥只做决策；每批上限（§10.6）                                                                                                                                                                         |
-| 三站异构未登记                             | `ROUTE_TABLE`/`JUDGE_TABLE` 缺 mistral/glm 条目；`strixfold/dsv41` station 过期（§11.3）                                                                                                                                                |
-| 停 pair 影响主会话                         | 三站独立需停 StrixFold dsv41 pair 并重配 cc-switch/隧道（§11.2）                                                                                                                                                                        |
-| mistral-5-nano Preview                     | 不进生产基线，仅宜作执行/初筛；作判官前先补评测（§11.5）                                                                                                                                                                                |
+| 项                                         | 说明                                                                                                                                                                                                                                                                         |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `needs=` 依赖执行未实现                    | RPC 侧 draft，Orca 侧需分波调度兜底                                                                                                                                                                                                                                          |
+| 多 Bot 群聊协作未验证                      | peer request、审批 dock 需实测                                                                                                                                                                                                                                               |
+| CodeBuddy 额度硬限制                       | 需在 `cost_policy` 中配置并监控                                                                                                                                                                                                                                              |
+| macOS CI 仍待补                            | GitHub runner 不可用，非测试失败                                                                                                                                                                                                                                             |
+| 证据映射工具缺失                           | RPC `agent-out` / OCR JSON → Spec evidence 需开发转换器                                                                                                                                                                                                                      |
+| Bot 会话自动证据缺口（A 已关闭，B 已评估） | ✅ A 已实现：第 6 个 MCP 工具 `spec_record_evidence`（只追加、字段白名单），SOUL.md 每步调用；Bot 复跑写入 `ev-5780ca15248d`，evidenceCount 1→2（§14.6）。✅ B 已评估（§15）：推荐 B1（主进程 journal 层派发 `agent.tool.after`），B2 否决；作为上游提案，当前 fork 不改核心 |
+| `spec.status.strict` 恒 false              | ✅ 已修正：`SpecStatus.strict` 读便携 config `strictGate`（worker activate/`spec.configure` 写入），真机 `strict=true`；单测覆盖（§14.6）                                                                                                                                    |
+| P-002 dev 参数过期                         | ✅ 已更新：P-002 v1.4 §7.4 与 DEVLOG 标注 `ORCA_DEV_BUNDLED=0` 仅适用旧基线（v1.4.299）；v1.4.324 下渲染器因 `node:crypto` 外部化崩溃，默认 bundled dev 正常（§14.1）                                                                                                        |
+| OCR recall 偏低                            | 必须配异构 reviewer / adversarial critic 补 recall（§10.4）                                                                                                                                                                                                                  |
+| 前沿模型被“跑腿”风险                       | 任务卡强制 `readonly`/`accept`；指挥只做决策；每批上限（§10.6）                                                                                                                                                                                                              |
+| 三站异构未登记                             | `ROUTE_TABLE`/`JUDGE_TABLE` 缺 mistral/glm 条目；`strixfold/dsv41` station 过期（§11.3）                                                                                                                                                                                     |
+| 停 pair 影响主会话                         | 三站独立需停 StrixFold dsv41 pair 并重配 cc-switch/隧道（§11.2）                                                                                                                                                                                                             |
+| mistral-5-nano Preview                     | 不进生产基线，仅宜作执行/初筛；作判官前先补评测（§11.5）                                                                                                                                                                                                                     |
 
 ## 10. 修正（v1.1）：前沿指挥 + 开源执行 + 确定性审查
 
@@ -784,10 +786,72 @@ P1 核心链路通过：单 Bot 按 SOUL.md 完成 `spec_status → spec_step �
 | 门禁持久记录                 | `F:\Spec_Workflow\tools\spec_runner\sessions\p001-orca-spec-workflow-dc-validator-20261231.jsonl` 追加 seq 2（ts 2026-12-31T23:38:30+08:00，verdict pass，exit 0）                                                                                                                                                                                                                                                                                                       |
 | 实例状态                     | 验证后已停止，electron 残留 0                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
-结论：P1 单 Bot 全流程（含显式 evidence 写入）通过；g1/g2/g3 关闭，g4（Orca 核心向 structured session 派发 `agent.tool.after`）保留为低优先级上游提案。
+结论：P1 单 Bot 全流程（含显式 evidence 写入）通过；g1/g2/g3 关闭，g4（Orca 核心向 structured session 派发 `agent.tool.after`）见 §15 评估。
 
 ---
 
-**落档时间**：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.5 缺口关闭 2026-12-31）
+## 15. g4 评估：structured/Bot 会话派发 `agent.tool.after`（2027-01-01）
+
+### 15.1 问题
+
+Bot 聊天走 Structured Agent Session：子进程环境删除 `ORCA_PANE_KEY` 与 hook 运行时环境（`structured-session-child-env.ts:35-46`、`spawn-env-keys.ts:9-19`），`claude-hook.cmd` 等脚本因无 pane key 直接退出，HTTP hook 请求不会到达 `hook-request-handler.ts:172-215`，因此 `agent.tool.after` 只覆盖 PTY 终端里的 agent。插件侧已用 `spec_record_evidence`（§14.6）补显式证据，但自动证据仍缺失。
+
+### 15.2 代码事实（锚点）
+
+| 事实                                                                                                                                              | 位置                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 现有 `agent.tool.after` 只由 HTTP hook post 触发；`notifyPluginHook` 为 observe-only（不等待、吞错）                                              | `src/main/agent-hooks/tool-events/agent-tool-plugin-hooks.ts:33-49,94-120`；`src/main/plugins/hooks/plugin-hook-dispatch.ts:27-29,66-70`                                                                                                                                                                                                                                                                      |
+| hook payload 字段：`agent`、`workspaceId`（可空）、`terminalId?`、`tool`、`input`、`callId?`、`output?`                                           | `src/shared/plugins/events/plugin-hook-payloads.ts:109-130,196-203`                                                                                                                                                                                                                                                                                                                                           |
+| 所有 structured 会话经事件 sink 写 journal：`appendItem` / `tryAppendResolvedItem` / `tryReviseResolvedItem` / `tryAppendTransition`              | `src/main/native-chat/agent-session-wire/journal-ingress/structured-agent-session-event-sink.ts:87-173,225-339`；`.../journal-ingress/structured-agent-session-resolved-append.ts:107-135`；`.../journal-ingress/structured-agent-session-transition.ts:60-103`                                                                                                                                               |
+| 各 provider 都把工具调用归一为 `AgentJournalToolCallItem`（`kind:'tool-call'`，`state: running/completed/failed`，含 `name/input/callId/output`） | Claude：`src/main/claude/structured/journal/claude-structured-item-translation.ts:188-202`、`claude-message-journaling.ts:215-273`；Codex：`src/main/codex/structured/items/codex-structured-item-translation.ts:87-177`；ACP：`src/main/acp/timeline/acp-tool-timeline.ts:143-180`、`.../agent-session-timeline/provider-timeline-plan.ts:95-135`；PI：`src/main/pi/rpc/rpc-messages.ts` 含 `tool-call` 映射 |
+| host 可在创建 sink 时拿到 session 记录：`AgentSessionRecord.provider`、`location.workspaceId`                                                     | `src/main/native-chat/agent-session-wire/host/structured-agent-session-host-runtime-state.ts:239-253`（`deps.store`）；`src/shared/agent-session/lifecycle/agent-session-record.ts:62-68,128-137`                                                                                                                                                                                                             |
+| 历史补齐/回放也走 `tryAppendTransition`，必须与实时事件区分                                                                                       | `.../acquisition/structured-agent-session-history-catch-up.ts:131-135,205`；at-rest sink `appendItem` 为空实现（`.../acquisition/structured-agent-session-at-rest-history-sink.ts:18-23`）                                                                                                                                                                                                                    |
+
+### 15.3 方案对比
+
+| 方案                             | 做法                                                                                                                                | 覆盖                                                                | 改动面/风险                                                                                                                                          | 结论                 |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| A 现状（`spec_record_evidence`） | Agent 按 SOUL.md 每步显式调用 MCP 工具                                                                                              | 所有 Agent/会话                                                     | 已实现；依赖 Agent 自觉，非自动                                                                                                                      | 保留为兼容路径       |
+| **B1 主进程 journal 层派发**     | 在 structured 会话事件 sink 提交路径观察 `tool-call` 终态，host 注入回调组装 payload 后 `notifyPluginHook('agent.tool.after', ...)` | Claude/Codex/ACP/PI 等所有写 journal `tool-call` 的 structured 会话 | 核心改动集中在 sink + host 注入 + helper + 文档/测试；不改子进程 env 与 CLI hook 脚本；仅本地进程                                                    | **推荐（上游提案）** |
+| B2 保留 hook 环境 + 会话身份     | 给 structured 子进程保留 hook port/token，新增非 pane 的会话身份，改各 agent hook 脚本守卫与 server 归属检查                        | 依赖各 CLI hook 的 agent                                            | 需改 `structured-session-child-env`、~10 个 agent hook 脚本、server/owner 校验；易把 structured 会话误当 PTY leaf 污染 status/mobile；跨平台脚本面大 | 否决                 |
+
+### 15.4 推荐设计（B1）
+
+1. **注入回调**：`createDeferredStructuredAgentSessionEventSink` 增加可选 `onToolCallCompleted`；`StructuredAgentSessionHostRuntimeState.mintEventSink` 用 `deps.store.getRecord(sessionId)` 取 `provider` 与 `location.workspaceId` 后组装 payload，调用 `src/main/agent-hooks/tool-events/` 新增的 `notifyStructuredAgentToolCall`（内部先 `pluginHookWanted('agent.tool.after')`，未订阅零开销）。
+2. **触发时机**：仅在实时 provider 事件的 item 提交成功后观察；`body.kind === 'tool-call'` 且 `body.state` 首次变为 `completed`/`failed` 时触发一次；`running` 不触发；历史补齐/回放/恢复的写入显式跳过（给 transition/item 加 live 标记或仅从实时路径调用）。
+3. **去重**：每会话维护有界 `terminalCalls` 集合，键为 `callId`（缺失用 item identity）；同一调用后续 revision（补 `editPatch`/`mcpApp`/output 刷新）不重复触发。
+4. **字段映射**：`agent = record.provider`；`workspaceId = record.location.workspaceId`；`terminalId` 省略（无 PTY leaf）；`tool = body.name.slice(0,256)`；`input = body.input`；`callId = body.callId`（≤256，超长省略）；`output = body.output`（journal 已做上限截断，缺失则省略）。
+5. **语义与文档**：`agent.tool.after` 仍为 observe-only、不阻塞；更新 `plugin-hook-payloads.ts` 的 summary 与 `host-api.md`/manifest 文档（含生成的 `bundled-skill-guides.ts`），说明覆盖“Orca 终端或 structured chat 中完成的工具调用”。不新增 `agent.tool.before`（涉及审批/改写/跨 provider 输入语义，风险过大）。
+
+### 15.5 风险与未决
+
+| 风险              | 说明                                                               | 缓解                                                                                                 |
+| ----------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| 历史/回放误触发   | 历史补齐、恢复、导入复用同一 sink 写入路径                         | 仅实时事件路径触发；历史 transition 显式跳过；单测覆盖                                               |
+| 重复触发          | 同一工具行可能被 revision（output/editPatch/mcpApp）               | 每会话 `(callId/itemId)` 终态去重 + 有界集合                                                         |
+| provider 覆盖差异 | 未写 `tool-call` journal item 的 provider/未来 provider 不会触发   | 以 sink 层归一化为准；新增 provider 契约要求写 `tool-call` 终态；测试矩阵按 Claude/Codex/ACP/PI 抽查 |
+| 输出被截断/脱敏   | journal `output` 受 `JOURNAL_TOOL_OUTPUT_CAP_BYTES` 限制           | hook 语义为“结果摘要”；需要完整输出时由插件读 journal/工具产物                                       |
+| 远程/WSL/SSH      | plugin hook runner 在当前进程；远程 runtime 无本地插件宿主时不触发 | 与现有 `agent.tool.after` 文档一致声明“本地会话”；远程派发另立提案                                   |
+| 子代理/后台任务   | subagent 工具调用也产生 `tool-call` 项                             | 首版全部上报（与 PTY hook 一致），后续可按需加 `parentToolUseId` 字段（schema 可选扩展）             |
+| 双重投递          | 若未来 structured 会话也启用 CLI hook 路径                         | 保留 `callId` 幂等；同一会话二选一投递或插件侧按 `callId` 去重                                       |
+| 文档生成漂移      | `bundled-skill-guides.ts` 由生成脚本产出                           | 修改 payload summary 后跑生成校验/测试                                                               |
+
+### 15.6 验收判据（上游提案）
+
+1. 本地 structured 会话（Claude/Codex/ACP 至少各 1）完成工具调用后，订阅插件收到 1 次 `agent.tool.after`，字段符合 schema（`agent`、`workspaceId`、`tool`、`input`、`callId`、`output`；无 `terminalId`）。
+2. PTY 终端路径行为不变，不产生双投递；无插件订阅时无额外日志/等待。
+3. 历史导入/补齐/回放/恢复不触发 hook；同一工具行多次 revision 只触发一次。
+4. hook 处理慢或失败不影响 Agent 执行（observe-only）；会话关闭后不泄漏去重状态。
+5. 单测覆盖：payload 映射、终态去重、历史跳过、无 workspace/无记录兜底（`workspaceId: null`）、无订阅短路；并更新 hook 文档与类型生成物。
+
+### 15.7 结论
+
+- **推荐 B1 作为上游提案**：改动集中在 structured 会话事件 sink 与 host 注入层，复用现有 `notifyPluginHook` 与 payload schema，不触碰子进程环境、CLI hook 脚本和 pane 归属逻辑，符合 P-001 I-2（不改 Orca 核心）与 observe-only 语义。
+- **B2 否决**：保留 hook 环境/身份会重新打开 pane 归属与 status/mobile 污染面，跨 agent 脚本改动大。
+- **本批动作**：仅完成评估落档，不在本 fork 修改 Orca 核心；插件侧 `spec_record_evidence` 继续作为 Bot/结构化会话的兼容证据通道。若后续决定在本 fork 做原型，按 §15.4/§15.6 以最小改动实施并补对应测试。
+
+---
+
+**落档时间**：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.5 缺口关闭 2026-12-31；v1.6 g4 评估 2027-01-01）
 **分析基座**：DeepSeek-V4.1-Flash  
 **依赖批次**：P-001（Spec Workflow 插件）、P-002（Rolldown OOM 分析）

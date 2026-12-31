@@ -8,7 +8,13 @@ from typing import Any
 from . import __version__
 from . import spec_service
 from .errors import SpecError
-from .mcp_server import main as serve
+
+
+def _serve() -> None:
+    # Lazy: the MCP SDK import costs ~1s on Windows; CLI subcommands do not need it.
+    from .mcp_server import main as serve
+
+    serve()
 
 
 def _add_common(parser: argparse.ArgumentParser) -> None:
@@ -24,8 +30,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=__version__)
     sub = parser.add_subparsers(dest="command")
 
-    serve_parser = sub.add_parser("serve", help="run the stdio MCP server")
-    serve_parser.set_defaults(handler=lambda args: serve())
+    sub.add_parser("serve", help="run the stdio MCP server")
 
     for name in ("status", "step"):
         item = sub.add_parser(name)
@@ -67,15 +72,15 @@ def _print(value: Any, as_json: bool) -> None:
 def main(argv: list[str] | None = None) -> int:
     args_list = list(sys.argv[1:] if argv is None else argv)
     if not args_list:
-        serve()
+        _serve()
         return 0
     parser = _parser()
     args = parser.parse_args(args_list)
     if args.command is None:
-        serve()
+        _serve()
         return 0
     if args.command == "serve":
-        serve()
+        _serve()
         return 0
 
     try:

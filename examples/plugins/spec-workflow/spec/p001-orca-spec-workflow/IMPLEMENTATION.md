@@ -4,9 +4,9 @@
 
 id: p001-orca-spec-workflow-IMPLEMENTATION
 type: design
-version: 1.3
-status: draft
-date: 2026-12-09
+version: 1.4
+status: verified
+date: 2027-01-01
 depends: [p001-orca-spec-workflow-DESIGN v1.7, p001-orca-spec-workflow-RESEARCH v0.6, p001-orca-spec-workflow-REVIEW-D1, p001-orca-spec-workflow-REVIEW-I1]
 upstream: null
 
@@ -14,7 +14,7 @@ upstream: null
 
 > **Feature**: Orca × Spec Workflow 适配层（`p001-orca-spec-workflow`）
 > **创建日期**: 2026-12-09
-> **状态**: draft（Step 6 独立复审已回写，待 Step 7-8）
+> **状态**: verified（Step 6 独立复审已回写；2027-01-01 验收收尾更新 v1.4）
 > **Spec 步骤**: Step 5-6
 > **基于设计**: [DESIGN.md](./DESIGN.md) v1.7
 > **基于调研**: [RESEARCH.md](./RESEARCH.md) v0.6
@@ -476,7 +476,7 @@ class SpecStatus:
 ### 4.2 CLI
 
 ```text
-python -m spec_workflow_mcp serve [--root R]
+python -m spec_workflow_mcp serve
 python -m spec_workflow_mcp status [--root R] [--batches-dir D] [--batch B] [--active A] [--json]
 python -m spec_workflow_mcp step [...]
 python -m spec_workflow_mcp gate --name G [--timeout-ms N] [...] [--json]
@@ -485,9 +485,9 @@ python -m spec_workflow_mcp audit [--phase all|structure|reuse|namespace] [...] 
 python -m spec_workflow_mcp append-evidence --stdin [...]
 ```
 
-- `serve` 是默认子命令（无参数时等价）；
+- `serve` 是默认子命令（无参数时等价）；`__main__` 仅在 serve 路径惰性导入 `mcp_server`，CLI 子命令不加载 MCP SDK（Windows 下每次 spawn 约省 1s，PERF-5 收尾）；
 - `status/step/gate/evidence/audit/append-evidence` 均可带 `--root` 与 `--batches-dir`；
-- 所有命令 stdout 只输出 JSON（`--json`）或人类摘要；错误写 stderr 并 exit 2/3；
+- 所有命令 stdout 只输出 JSON（`--json`）或人类摘要；错误写 stderr 并 exit 2；
 - `append-evidence` 从 stdin 读单条 JSON，避免命令行长度与转义问题。
 
 ### 4.3 MCP 工具

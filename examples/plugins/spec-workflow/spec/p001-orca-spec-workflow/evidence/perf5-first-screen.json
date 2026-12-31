@@ -1,0 +1,57 @@
+{
+  "note": "P-001 PERF-5 panel first-screen measurement (2027-01-01). Dev app on v1.4.324 baseline, hidden window (ORCA_BACKGROUND_LAUNCH=1), bundled dev mode, shared profile orca-dev, CDP http://127.0.0.1:9350.",
+  "environment": {
+    "app": "dev bundled (default; ORCA_DEV_BUNDLED unset), ORCA_BACKGROUND_LAUNCH=1, --shared-profile, REMOTE_DEBUGGING_PORT=9350, ORCA_DEV_RENDERER_PORT=15391",
+    "plugin": "local.spec-workflow (dev load), specRoot F:\\Spec_Workflow, batchesDir examples/plugins/spec-workflow/spec, activeBatch p001-orca-spec-workflow, strictGate true",
+    "worker": "running; spec.status warm cache TTL 5s",
+    "cdp": "http://127.0.0.1:9350"
+  },
+  "method": {
+    "primary": "CDP MutationObserver timestamps while plugins.shot opens the Spec Console panel; shot disables background throttling so the hidden renderer paints. Marks: panel surface mounted, heading text, status data (Batch/Step) visible.",
+    "secondary": "In-page click on the right-sidebar Spec Console tab (hidden renderer, background throttling active), measuring surface/heading/data DOM timestamps.",
+    "rpc_elapsed": "plugins.shot wall clock over the runtime named pipe (includes PNG capture/encode/base64 reply)."
+  },
+  "optimization": {
+    "change": "impl/mcp/spec_workflow_mcp/__main__.py imports mcp_server lazily only for serve; CLI subcommands no longer load the MCP SDK.",
+    "before": {
+      "cli_status_spawn_ms": [1236, 1205, 1313, 1289],
+      "worker_stale_status_ms": 1343,
+      "hidden_click_data_outliers_ms": [1969.5, 2169.8, 2196.5, 2191.5],
+      "cold_first_open_hidden_click_ms": { "heading": 1237.9, "data": 3245.9 }
+    },
+    "after": {
+      "cli_status_spawn_ms": [240, 208, 213, 206],
+      "worker_stale_status_ms": 271,
+      "hidden_click_data_outliers_ms": [1151.7, 1183.1, 1158.4]
+    }
+  },
+  "shot_path_12_runs": {
+    "note": "fresh = worker cache fresh (spec.status hit before run); stale = waited 6s so worker cache expired and Python spawns.",
+    "fresh_ms": [981, 556, 551, 606, 651, 611],
+    "stale_ms": [838, 834, 828, 829, 818, 825],
+    "all_ms": { "n": 12, "min": 551, "max": 981, "avg": 744 },
+    "fresh": { "n": 6, "min": 551, "max": 981, "avg": 659 },
+    "stale": { "n": 6, "min": 818, "max": 838, "avg": 829 },
+    "panel_surface_ms": { "min": 21, "max": 37, "avg": 26 },
+    "shot_rpc_elapsed_ms": { "min": 1380, "max": 1759, "avg": 1550 },
+    "settled": "12/12 true",
+    "errors": "0/12 non-empty",
+    "heading_equals_data": "12/12"
+  },
+  "hidden_click_20_runs_after_fix": {
+    "note": "background throttling active in hidden window; rAF never fired (0/20). Runs 1,6,11,16 hit expired worker cache (run 1 also first of sequence).",
+    "heading_ms_fresh_19_runs": { "min": 135.8, "max": 176.2 },
+    "first_run_ms": 954.9,
+    "data_ms_fresh_16_runs": { "min": 136.5, "max": 176.2 },
+    "data_ms_stale_runs": [954.9, 1151.7, 1183.1, 1158.4]
+  },
+  "caveats": [
+    "Hidden window does not tick requestAnimationFrame (background throttling); hidden click path delays status DOM updates to 1.15-1.18s when the worker cache expired (first run 954.9ms), while the same stale state under plugins.shot (throttling disabled) is 818-838ms.",
+    "Each shot-path run resets the right sidebar to the home tab first so the Spec Console panel unmounts and remounts (panel_surface_ms 21-37ms confirms fresh mount).",
+    "MutationObserver records DOM commits as a proxy for visible content under plugins.shot (background throttling disabled); it is not a pixel-level paint measurement.",
+    "Fresh max 981ms leaves 19ms margin under the 1000ms threshold.",
+    "Cold first open on a fresh Vite dev server measured 1.24s heading / 3.25s data before the lazy-import fix; the heading cost is Vite dev on-demand transform of the host PluginPanel chunk (dev-only). Packaged builds ship prebuilt chunks is an E3 inference, not measured.",
+    "plugins.shot RPC elapsed (1380-1759ms) includes PNG capture, encoding and base64 reply and is not a first-screen metric.",
+    "Commands are replayable: see .build/perf5-measure.mjs (hidden click) and .build/perf5-shot-measure.mjs (shot path) used in the verification session."
+  ]
+}

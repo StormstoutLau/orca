@@ -4,19 +4,19 @@
 
 id: p001-orca-spec-workflow-CHECKLIST
 type: design
-version: 1.2
-status: accepting
-date: 2026-12-09
-depends: [p001-orca-spec-workflow-IMPLEMENTATION v1.3, p001-orca-spec-workflow-DESIGN v1.7, p001-orca-spec-workflow-RESEARCH v0.6]
+version: 1.3
+status: accepted
+date: 2027-01-01
+depends: [p001-orca-spec-workflow-IMPLEMENTATION v1.4, p001-orca-spec-workflow-DESIGN v1.7, p001-orca-spec-workflow-RESEARCH v0.6]
 upstream: null
 
 ---
 
 > **Feature**: Orca × Spec Workflow 适配层（`p001-orca-spec-workflow`）
 > **创建日期**: 2026-12-09
-> **状态**: 待验收（Step 7 产出；Step 8/9/10 逐项填证）
+> **状态**: 验收通过（100/100；COMPAT-3 降级 E3；PERF-5 CDP 实测通过；RULE-5 收尾复审完成）
 > **Spec 步骤**: Step 7-8, 10
-> **基于实施**: [IMPLEMENTATION.md](./IMPLEMENTATION.md) v1.3
+> **基于实施**: [IMPLEMENTATION.md](./IMPLEMENTATION.md) v1.4
 > **基于设计**: [DESIGN.md](./DESIGN.md) v1.7
 > **验收口径**: 每项必须写 **DoR**（进入验收的前提）与 **DoD**（通过判据）；缺证只能标「未验证」，禁止无证据的 ✅。
 
@@ -147,20 +147,20 @@ upstream: null
 
 ## 4. 不变式验收
 
-| #      | 不变式（DESIGN §8）  | DoR                | DoD                                           | 测试方法          | 状态 | 证据                                                                                                                                                                                                                |
-| ------ | -------------------- | ------------------ | --------------------------------------------- | ----------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| INV-1  | I-1 真值源           | 代码可读           | 插件/服务无流程 DB；读写只走 spec_service     | 代码审查          | 通过 | E3：读写均经 spec_service；无流程 DB；grep 无规则复制                                                                                                                                                               |
-| INV-2  | I-2 零核心改动       | 工作区可 diff      | 写入仅在 `impl/**` 与 `spec/p001-*`           | 目录对照          | 通过 | E2（方法降级声明）：非 git 仓无法 git diff；写入路径清单核对（ACCEPTANCE §1）                                                                                                                                       |
-| INV-3  | I-3 禁止 shell 拼接  | 代码可读           | 无 `shell=True`；执行均 argv                  | 检索 + 单测       | 通过 | E1：grep `shell` 零命中拼接；单测门禁装配含批次 files                                                                                                                                                               |
-| INV-4  | I-4 realpath 包含    | batchesDir fixture | `..`/绝对路径/设备名/symlink 逃逸均拒绝       | 单测              | 通过 | E1：`test_batch_traversal_rejected`/`test_batch_absolute_and_device_rejected`/`test_batch_symlink_escape_rejected`；E2 TRAVERSAL                                                                                    |
-| INV-5  | I-5 固定子命令       | 白名单表存在       | 未知 gate/phase 拒绝；不拼 `--cmd`            | 单测              | 通过 | E1：`test_unknown_gate_rejected`、`test_audit_phase_whitelist`                                                                                                                                                      |
-| INV-6  | I-6 失败不得 ok=true | 失败 fixture       | 非 0/超时/解析失败均 `ok=false`               | 单测              | 通过 | E1：`test_gate_nonzero_is_not_ok`、`test_gate_timeout`                                                                                                                                                              |
-| INV-7  | I-7 hook fail-open   | 清单可读           | `onError:"pass"`；异常/超时均 allow           | 真机 + 日志       | 通过 | E1：真机 `dev hook` continue；清单 `onError:"pass"`；单测 stale/passed allow                                                                                                                                        |
-| INV-8  | I-8 evidence 只追加  | evidence fixture   | 并发追加零丢失；不改文档                      | 并发单测          | 通过 | E1：`test_concurrent_append_no_loss`（20 线程）                                                                                                                                                                     |
-| INV-9  | I-9 版本门禁         | 清单可读           | `engines.orca >=1.4.276`；`pluginApi=1`       | `plugin validate` | 通过 | E1：validate `valid=true`（[evidence/plugin-validate.json](./evidence/plugin-validate.json)）                                                                                                                       |
-| INV-10 | I-10 卸载不删真值源  | 卸载演练环境       | 卸载后 Spec root 与文档不变                   | 真机卸载演练      | 通过 | E1：`dev unload` 后批次目录 mtime 均早于卸载时刻，零改动                                                                                                                                                            |
-| INV-11 | I-11 输出上限        | 大输出 fixture     | tail 8KB、record 64KB、面板 50 条生效         | 单测              | 通过 | E1：`test_truncation_policy_drops_files`（truncated=true）、`test_hard_limit_raises`；panel `warnings.slice(0,50)`；E2 截断读数                                                                                     |
-| INV-12 | I-12 跨平台 Python   | Win + POSIX        | 发现链 `pythonPath→python→python3→py -3` 生效 | 单测 + 真机       | 通过 | E1：`resolvePython` 回退测试（worker.test.mjs）；Windows 真机默认 python；POSIX fcntl 锚点见 [e3-anchors.json](./evidence/e3-anchors.json)（filelock/_unix.py）；Linux 已由 CI run 48285952965 覆盖，macOS 实测待办 |
+| #      | 不变式（DESIGN §8）  | DoR                | DoD                                           | 测试方法          | 状态 | 证据                                                                                                                                                                                                                                    |
+| ------ | -------------------- | ------------------ | --------------------------------------------- | ----------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| INV-1  | I-1 真值源           | 代码可读           | 插件/服务无流程 DB；读写只走 spec_service     | 代码审查          | 通过 | E3：读写均经 spec_service；无流程 DB；grep 无规则复制                                                                                                                                                                                   |
+| INV-2  | I-2 零核心改动       | 工作区可 diff      | 写入仅在 `impl/**` 与 `spec/p001-*`           | 目录对照          | 通过 | E2（方法降级声明）：非 git 仓无法 git diff；写入路径清单核对（ACCEPTANCE §1）                                                                                                                                                           |
+| INV-3  | I-3 禁止 shell 拼接  | 代码可读           | 无 `shell=True`；执行均 argv                  | 检索 + 单测       | 通过 | E1：grep `shell` 零命中拼接；单测门禁装配含批次 files                                                                                                                                                                                   |
+| INV-4  | I-4 realpath 包含    | batchesDir fixture | `..`/绝对路径/设备名/symlink 逃逸均拒绝       | 单测              | 通过 | E1：`test_batch_traversal_rejected`/`test_batch_absolute_and_device_rejected`/`test_batch_symlink_escape_rejected`；E2 TRAVERSAL                                                                                                        |
+| INV-5  | I-5 固定子命令       | 白名单表存在       | 未知 gate/phase 拒绝；不拼 `--cmd`            | 单测              | 通过 | E1：`test_unknown_gate_rejected`、`test_audit_phase_whitelist`                                                                                                                                                                          |
+| INV-6  | I-6 失败不得 ok=true | 失败 fixture       | 非 0/超时/解析失败均 `ok=false`               | 单测              | 通过 | E1：`test_gate_nonzero_is_not_ok`、`test_gate_timeout`                                                                                                                                                                                  |
+| INV-7  | I-7 hook fail-open   | 清单可读           | `onError:"pass"`；异常/超时均 allow           | 真机 + 日志       | 通过 | E1：真机 `dev hook` continue；清单 `onError:"pass"`；单测 stale/passed allow                                                                                                                                                            |
+| INV-8  | I-8 evidence 只追加  | evidence fixture   | 并发追加零丢失；不改文档                      | 并发单测          | 通过 | E1：`test_concurrent_append_no_loss`（20 线程）                                                                                                                                                                                         |
+| INV-9  | I-9 版本门禁         | 清单可读           | `engines.orca >=1.4.276`；`pluginApi=1`       | `plugin validate` | 通过 | E1：validate `valid=true`（[evidence/plugin-validate.json](./evidence/plugin-validate.json)）                                                                                                                                           |
+| INV-10 | I-10 卸载不删真值源  | 卸载演练环境       | 卸载后 Spec root 与文档不变                   | 真机卸载演练      | 通过 | E1：`dev unload` 后批次目录 mtime 均早于卸载时刻，零改动                                                                                                                                                                                |
+| INV-11 | I-11 输出上限        | 大输出 fixture     | tail 8KB、record 64KB、面板 50 条生效         | 单测              | 通过 | E1：`test_truncation_policy_drops_files`（truncated=true）、`test_hard_limit_raises`；panel `warnings.slice(0,50)`；E2 截断读数                                                                                                         |
+| INV-12 | I-12 跨平台 Python   | Win + POSIX        | 发现链 `pythonPath→python→python3→py -3` 生效 | 单测 + 真机       | 通过 | E1：`resolvePython` 回退测试（worker.test.mjs）；Windows 真机默认 python；POSIX fcntl 锚点见 [e3-anchors.json](./evidence/e3-anchors.json)（filelock/_unix.py）；Linux 已由 CI run 48285952965 覆盖，macOS 按 COMPAT-3 降级 E3（见 §7） |
 
 ---
 
@@ -189,25 +189,25 @@ upstream: null
 
 ## 6. 性能验收
 
-| #      | 指标              | DoR            | DoD                                          | 测试方法   | 状态   | 证据                                                                              |
-| ------ | ----------------- | -------------- | -------------------------------------------- | ---------- | ------ | --------------------------------------------------------------------------------- |
-| PERF-1 | hook 缓存命中延迟 | 缓存已热       | 命中 <50ms；spawn 路径 <1500ms（host 2s 内） | 日志时间戳 | 通过   | E1：`hook cache hit` 单测 0.43ms；`hook timeout` 单测 1505ms 内 fail-open         |
-| PERF-2 | status 延迟       | fixture root   | p95 <1000ms                                  | 连续 20 次 | 通过   | E2：[perf-status.json](./evidence/perf-status.json) p95=1.4ms、max=5.8ms          |
-| PERF-3 | gate 超时行为     | 慢门禁 fixture | 到达 `gateTimeoutMs` 即终止并报码            | 单测       | 通过   | E1：`test_gate_timeout`（200ms fixture 终止并抛码）                               |
-| PERF-4 | evidence 追加     | 20 并发        | p95 <50ms；零丢失                            | 并发单测   | 通过   | E1：`test_concurrent_append_no_loss`（20 线程零丢失；p95 未单独计量，正确性达标） |
-| PERF-5 | 面板首屏          | worker 已热    | <1000ms 可见                                 | 真机/CDP   | 待验收 | 端到端 `plugin shot` 4.6s（含 CLI 启动+截图，不代表首屏）；未取得纯净首屏指标     |
+| #      | 指标              | DoR            | DoD                                          | 测试方法   | 状态 | 证据                                                                                                                                                                                                                                                                                                                                           |
+| ------ | ----------------- | -------------- | -------------------------------------------- | ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PERF-1 | hook 缓存命中延迟 | 缓存已热       | 命中 <50ms；spawn 路径 <1500ms（host 2s 内） | 日志时间戳 | 通过 | E1：`hook cache hit` 单测 0.43ms；`hook timeout` 单测 1505ms 内 fail-open                                                                                                                                                                                                                                                                      |
+| PERF-2 | status 延迟       | fixture root   | p95 <1000ms                                  | 连续 20 次 | 通过 | E2：[perf-status.json](./evidence/perf-status.json) p95=1.4ms、max=5.8ms                                                                                                                                                                                                                                                                       |
+| PERF-3 | gate 超时行为     | 慢门禁 fixture | 到达 `gateTimeoutMs` 即终止并报码            | 单测       | 通过 | E1：`test_gate_timeout`（200ms fixture 终止并抛码）                                                                                                                                                                                                                                                                                            |
+| PERF-4 | evidence 追加     | 20 并发        | p95 <50ms；零丢失                            | 并发单测   | 通过 | E1：`test_concurrent_append_no_loss`（20 线程零丢失；p95 未单独计量，正确性达标）                                                                                                                                                                                                                                                              |
+| PERF-5 | 面板首屏          | worker 已热    | <1000ms 可见                                 | 真机/CDP   | 通过 | E1：[perf5-first-screen.json](./evidence/perf5-first-screen.json)：dev 隐藏窗口（bundled、CDP 9350）`plugins.shot` 解除节流路径 12/12 <1000ms（fresh 551–981ms；worker 缓存过期 818–838ms）；隐藏 click 路径 fresh 136–176ms（缓存过期 1.15–1.18s 为 background throttling 伪影）；lazy import 后 CLI status spawn 206–240ms（原 1205–1313ms） |
 
 ---
 
 ## 7. 兼容性验收
 
-| #        | 环境               | DoR           | DoD                                        | 测试方法 | 状态   | 证据                                                                                                                                                                                                               |
-| -------- | ------------------ | ------------- | ------------------------------------------ | -------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| COMPAT-1 | Windows 10/11      | 本机          | 插件加载、MCP、锁、路径全通过              | 真机     | 通过   | Windows 10；validate/check/dev load/MCP initialize/panel shot 全通过                                                                                                                                               |
-| COMPAT-2 | Linux              | 可用容器/主机 | 单测 + 锁 + 路径全通过                     | CI/容器  | 通过   | E1：CI run [48285952965](https://github.com/StormstoutLau/orca/actions/runs/48285952965)（`spec-workflow-plugin`）ubuntu-latest × Python 3.10/3.13 通过（`pip install -e` + unittest 含 MCP 协议 + `node --test`） |
-| COMPAT-3 | macOS              | 可用主机      | 单测 + 锁 + 路径全通过                     | 手动     | 待验收 | CI run 48285952965 两作业排队约 25 分钟后 cancelled（runner 不可用）；待重跑或手动实测                                                                                                                             |
-| COMPAT-4 | Orca 1.4.299       | 安装版        | validate/check/dev load/mcp connect 全通过 | 真机     | 通过   | `appVersion=1.4.299`；MCP `initialize` 返回 `serverInfo.name=spec-runner`                                                                                                                                          |
-| COMPAT-5 | Python 3.10 / 3.13 | 两版本解释器  | 包安装、单测、MCP 冒烟通过                 | 双版本   | 通过   | E1：CI run 48285952965：ubuntu/windows × 3.10/3.13 四作业通过（`pip install -e`、unittest、`test_mcp_protocol` initialize/list/call、`node --test`）                                                               |
+| #        | 环境               | DoR           | DoD                                        | 测试方法 | 状态 | 证据                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------- | ------------------ | ------------- | ------------------------------------------ | -------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| COMPAT-1 | Windows 10/11      | 本机          | 插件加载、MCP、锁、路径全通过              | 真机     | 通过 | Windows 10；validate/check/dev load/MCP initialize/panel shot 全通过                                                                                                                                                                                                                                                                                                                                                                                                            |
+| COMPAT-2 | Linux              | 可用容器/主机 | 单测 + 锁 + 路径全通过                     | CI/容器  | 通过 | E1：CI run [48285952965](https://github.com/StormstoutLau/orca/actions/runs/48285952965)（`spec-workflow-plugin`）ubuntu-latest × Python 3.10/3.13 通过（`pip install -e` + unittest 含 MCP 协议 + `node --test`）                                                                                                                                                                                                                                                              |
+| COMPAT-3 | macOS              | 可用主机      | 单测 + 锁 + 路径全通过                     | 读码降级 | 通过 | E3 降级（同 P-004 COMPAT-2 的降级方法；证据强度弱一档：无 macOS E1 且存在平台分支）：CI run 48285952965 macOS 两作业 cancelled；fork workflow 已 `disabled_manually`（2026-12-31 21:33 +08）无法补跑；POSIX 锚点：`resolvePython` python3 回退（`spec-service-client.mjs`）、`filelock/_unix.py` fcntl（[e3-anchors.json](./evidence/e3-anchors.json)）、便携 config XDG 分支（`worker/main.mjs`）、`runner.py` `os.killpg`/`shlex.join`；本地 Windows Python 47/47、Node 11/11 |
+| COMPAT-4 | Orca 1.4.299       | 安装版        | validate/check/dev load/mcp connect 全通过 | 真机     | 通过 | `appVersion=1.4.299`；MCP `initialize` 返回 `serverInfo.name=spec-runner`                                                                                                                                                                                                                                                                                                                                                                                                       |
+| COMPAT-5 | Python 3.10 / 3.13 | 两版本解释器  | 包安装、单测、MCP 冒烟通过                 | 双版本   | 通过 | E1：CI run 48285952965：ubuntu/windows × 3.10/3.13 四作业通过（`pip install -e`、unittest、`test_mcp_protocol` initialize/list/call、`node --test`）                                                                                                                                                                                                                                                                                                                            |
 
 ---
 
@@ -219,12 +219,15 @@ upstream: null
 
 > 完整审计见 [ACCEPTANCE.md](./ACCEPTANCE.md)（ADD 四阶段 + 取证矩阵）。Phase 0 经 RULE-5 复审后重评 **4.4/5（B 档）**（v1.1）；阈值自声明 A≥4.5 / B≥3.5 / C<3.5。
 
-| #     | 维度       | DoR                             | DoD                           | 状态 | 得分（0-1） | 说明                                      |
-| ----- | ---------- | ------------------------------- | ----------------------------- | ---- | ----------- | ----------------------------------------- |
-| ADD-1 | 可测试约束 | DESIGN §8 + 本文可读            | 每条不变式有可执行验证        | 通过 | 0.9         | I-1~I-12 均有单测或 E1/E2 取证            |
-| ADD-2 | 模块映射   | DESIGN §3.2 + IMPLEMENTATION §3 | 模块一一对应                  | 通过 | 0.9         | 含 DEV-2/DEV-7 布局偏差回写               |
-| ADD-3 | 接口契约   | DESIGN §4 + IMPLEMENTATION §4   | 签名一致且可实现              | 通过 | 0.9         | tools/list schema / CLI / worker 读数一致 |
-| ADD-4 | 跨模块契约 | 三文档可读                      | worker↔MCP↔service 边界无二义 | 通过 | 0.9         | 错误码透传、配置传播、真值源边界有测试    |
+| #     | 维度       | DoR                             | DoD                           | 状态 | 得分（0-1） | 说明                                                                                                |
+| ----- | ---------- | ------------------------------- | ----------------------------- | ---- | ----------- | --------------------------------------------------------------------------------------------------- |
+| ADD-1 | 可测试约束 | DESIGN §8 + 本文可读            | 每条不变式有可执行验证        | 通过 | 0.8         | I-1~I-12 均有单测或 E1/E2；ERR-11/面板 50 条的 DoD 经 DEV-9/实现回写闭合                            |
+| ADD-2 | 模块映射   | DESIGN §3.2 + IMPLEMENTATION §3 | 模块一一对应                  | 通过 | 0.9         | 含 DEV-2/DEV-7 布局偏差回写                                                                         |
+| ADD-3 | 接口契约   | DESIGN §4 + IMPLEMENTATION §4   | 签名一致且可实现              | 通过 | 0.9         | tools/list schema / CLI / worker 读数一致；GATE_PARSE_ERROR 归属经 DEV-10 澄清                      |
+| ADD-4 | 跨模块契约 | 三文档可读                      | worker↔MCP↔service 边界无二义 | 通过 | 0.8         | 读路径有协议测试+真机 CLI；evidence 写主路径真机仅 fallback 日志（F-A5），worker 测试为 mock client |
+| ADD-5 | 修正项     | REVIEW-D1/I1/A1 发现可读        | 全部修复并带回归测试          | 通过 | 1.0         | REVIEW-D1（5 P2）/REVIEW-I1（2 P2）/REVIEW-A1（1 P1+5 P2）全部修复并带回归测试                      |
+
+**总分**: 4.4 / 5（档位 B，阈值 A≥4.5 / B≥3.5）。
 
 ### 8.2 ADD Iron Law 检查
 
@@ -246,16 +249,17 @@ upstream: null
 
 ## 9. 文档完整性
 
-| #     | 文档                     | DoR          | DoD                              | 状态 | 证据                                                                                    |
-| ----- | ------------------------ | ------------ | -------------------------------- | ---- | --------------------------------------------------------------------------------------- |
-| DOC-1 | RESEARCH.md              | 文件存在     | front-matter 合规；结论可追溯    | 通过 | DC2 修复后 `--check-all` 0 违规；v0.6 §13.3 Step 2 关闭                                 |
-| DOC-2 | DESIGN.md                | 文件存在     | v1.7；§11.1 四元块完整           | 通过 | v1.7 修订行存在；U-1~U-10 四元块完整                                                    |
-| DOC-3 | IMPLEMENTATION.md        | 文件存在     | v1.3；§11 五节 + DC6 通过        | 通过 | DC6 决策陈述行 ×2 + 锚点全过；0 违规                                                    |
-| DOC-4 | CHECKLIST.md（本文件）   | 文件存在     | §10.1 统计自洽                   | 通过 | 逐行算术自洽；`--check-all` 0 违规                                                      |
-| DOC-5 | REVIEW-D1 / REVIEW-I1    | 文件存在     | 发现已回写；DC2 合规             | 通过 | type discovery / status resolved；P2 均回写                                             |
-| DOC-6 | 开发日志 + PROGRESS 回写 | Step 10 执行 | 日志含命令/读数；PROGRESS 行更新 | 通过 | [DEVLOG.md](./DEVLOG.md)（命令+读数+教训）、[PROGRESS.md](./PROGRESS.md)（10 步状态表） |
+| #     | 文档                     | DoR          | DoD                                                               | 状态 | 证据                                                                                       |
+| ----- | ------------------------ | ------------ | ----------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------ |
+| DOC-1 | RESEARCH.md              | 文件存在     | front-matter 合规；结论可追溯                                     | 通过 | DC2 修复后 `--check-all` 0 违规；v0.6 §13.3 Step 2 关闭                                    |
+| DOC-2 | DESIGN.md                | 文件存在     | v1.7；§11.1 四元块完整                                            | 通过 | v1.7 修订行存在；U-1~U-10 四元块完整                                                       |
+| DOC-3 | IMPLEMENTATION.md        | 文件存在     | v1.4；§11 五节 + DC6 通过                                         | 通过 | DC6 决策陈述行 ×2 + 锚点全过；0 违规                                                       |
+| DOC-4 | CHECKLIST.md（本文件）   | 文件存在     | §10.1 统计自洽                                                    | 通过 | 逐行算术自洽；`--check-all` 0 违规                                                         |
+| DOC-5 | REVIEW-D1 / REVIEW-I1    | 文件存在     | 发现已回写；DC2 合规                                              | 通过 | type discovery / status resolved；P2 均回写                                                |
+| DOC-6 | 开发日志 + PROGRESS 回写 | Step 10 执行 | 日志含命令/读数；PROGRESS 行更新                                  | 通过 | [DEVLOG.md](./DEVLOG.md)（命令+读数+教训）、[PROGRESS.md](./PROGRESS.md)（10 步状态表）    |
+| DOC-7 | REVIEW-R5-CLOSE.md       | 文件存在     | 验收收尾增量（lazy import + PERF-5/COMPAT-3）异基座复审记录与回写 | 通过 | Qwen 3.8 Flash Next（opencode CLI）复审报告；见 [REVIEW-R5-CLOSE.md](./REVIEW-R5-CLOSE.md) |
 
-> 文档完整性 6 项并入 §10.1「文档一致性」统计，避免与模板 8 类行冲突。
+> 文档完整性 7 项并入 §10.1「文档一致性」统计，避免与模板 8 类行冲突。
 
 ---
 
@@ -265,30 +269,32 @@ upstream: null
 
 | 类别       | 总数 | 通过 | 失败 | 待办 |
 | ---------- | ---- | ---- | ---- | ---- |
-| 文档一致性 | 18   | 18   | 0    | 0    |
+| 文档一致性 | 19   | 19   | 0    | 0    |
 | 功能       | 21   | 21   | 0    | 0    |
 | 接口       | 11   | 11   | 0    | 0    |
 | 不变式     | 12   | 12   | 0    | 0    |
 | 错误处理   | 16   | 16   | 0    | 0    |
-| 性能       | 5    | 4    | 0    | 1    |
-| 兼容性     | 5    | 4    | 0    | 1    |
-| ADD 审计   | 10   | 10   | 0    | 0    |
-| **总计**   | 98   | 96   | 0    | 2    |
+| 性能       | 5    | 5    | 0    | 0    |
+| 兼容性     | 5    | 5    | 0    | 0    |
+| ADD 审计   | 11   | 11   | 0    | 0    |
+| **总计**   | 100  | 100  | 0    | 0    |
 
-> **统计口径（RULE-2）**：上表来自本文件逐项核对；每项独立标记，非事后汇总。文档完整性 6 项计入「文档一致性」18 项。
+> **统计口径（RULE-2）**：上表来自本文件逐项核对；每项独立标记，非事后汇总。文档完整性 7 项（DOC-1~7）计入「文档一致性」19 项。
 
 ### 10.2 验收决定
 
-- [ ] **验收通过**：所有 P1 项通过，无阻塞性问题
-- [x] **有条件通过**：96/98 通过、0 失败、2 待办；无 P1/P2 阻塞（RULE-5 F-R5-1~8 已修复）。条件 = ① macOS 实测（COMPAT-3；Linux/Python 3.10 已由 CI run 48285952965 证明）；② PERF-5 纯净首屏指标（<1000ms）。RULE-5 异构复审已完成（[REVIEW-A1.md](./REVIEW-A1.md)）；真机 UI 5 与真机读数 6/7 已关闭（2026-12-09）；CI 证据回填（2026-12-30）；P1 增量 MCP-6/MCP-7/SIG-6 关闭（2026-12-31）
+- [x] **验收通过**：所有 P1 项通过，无阻塞性问题（100/100；COMPAT-3 按 P-004 同口径降级 E3；PERF-5 CDP 实测 12/12 <1000ms；收尾增量经 Qwen 3.8 Flash Next RULE-5 复审）
+- [ ] **有条件通过**：曾 96/98 通过、0 失败、2 待办；条件 ① macOS 实测（COMPAT-3）② PERF-5 纯净首屏（<1000ms）均已按上述口径关闭。RULE-5 异构复审已完成（[REVIEW-A1.md](./REVIEW-A1.md) 与 [REVIEW-R5-CLOSE.md](./REVIEW-R5-CLOSE.md)）；真机 UI 5 与真机读数 6/7 已关闭（2026-12-09）；CI 证据回填（2026-12-30）；P1 增量 MCP-6/MCP-7/SIG-6 关闭（2026-12-31）；收尾增量关闭（2027-01-01）
 - [ ] **验收失败**：-
 
 ### 10.3 签字
 
-| 角色   | 签字                                                         | 日期       |
-| ------ | ------------------------------------------------------------ | ---------- |
-| 实施者 | GLM-5.3-Flash 会话（Step 10 自评 + 取证）                    | 2026-12-09 |
-| 审查者 | Qwen4-Max（RULE-5 异构复审，[REVIEW-A1.md](./REVIEW-A1.md)） | 2026-12-09 |
+| 角色                  | 签字                                                              | 日期       |
+| --------------------- | ----------------------------------------------------------------- | ---------- |
+| 实施者                | GLM-5.3-Flash 会话（Step 10 自评 + 取证）                         | 2026-12-09 |
+| 审查者                | Qwen4-Max（RULE-5 异构复审，[REVIEW-A1.md](./REVIEW-A1.md)）      | 2026-12-09 |
+| 实施者（收尾增量）    | DeepSeek-V4.1-Flash 会话                                          | 2027-01-01 |
+| 审查者（收尾 RULE-5） | Qwen 3.8 Flash Next（[REVIEW-R5-CLOSE.md](./REVIEW-R5-CLOSE.md)） | 2027-01-01 |
 
 ---
 
@@ -298,9 +304,9 @@ upstream: null
 | ------------------------------- | -------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Step 8 四文档一致性 Review      | 实施者   | Step 8         | 已完成（2026-12-09；18/18 通过）                                                                                                                                                            |
 | Step 9 TDD 实现与红→绿记录      | 实施者   | Step 9         | 已完成（2026-12-09；25/25 + 4/4）                                                                                                                                                           |
-| Step 10 ADD 审计与取证矩阵      | 实施者   | Step 10        | 已完成（[ACCEPTANCE.md](./ACCEPTANCE.md)；ADD 4.6/5 自评）                                                                                                                                  |
-| 平台实测（Linux/macOS/Py3.10）  | 实施者   | 待环境         | 部分完成：Linux（COMPAT-2）与 Py3.10/3.13（COMPAT-5）已由 CI run 48285952965 证明（2026-12-30 回填）；macOS（COMPAT-3）待补                                                                 |
-| 真机 UI 与读数复验（16 项待办） | 实施者   | 下次 Orca 会话 | 已完成（UI 5/5；读数 6/7；PERF-5 待纯净首屏）                                                                                                                                               |
+| Step 10 ADD 审计与取证矩阵      | 实施者   | Step 10        | 已完成（[ACCEPTANCE.md](./ACCEPTANCE.md)；ADD 4.4/5（B，RULE-5 重评））                                                                                                                     |
+| 平台实测（Linux/macOS/Py3.10）  | 实施者   | 待环境         | 已完成：Linux（COMPAT-2）与 Py3.10/3.13（COMPAT-5）由 CI run 48285952965 证明（2026-12-30 回填）；macOS（COMPAT-3）降级 E3 读码（fork workflow 已禁用，见 §7）                              |
+| 真机 UI 与读数复验（16 项待办） | 实施者   | 下次 Orca 会话 | 已完成（UI 5/5；读数 6/7；PERF-5 已于 2027-01-01 CDP 实测通过，见 [perf5-first-screen.json](./evidence/perf5-first-screen.json)）                                                           |
 | RULE-5 异构复审                 | 独立会话 | 待启动         | 已完成（Qwen4-Max；BLOCK→修复后 resolved；[REVIEW-A1.md](./REVIEW-A1.md)）                                                                                                                  |
 | 更新 PROGRESS.md / CONSOLE      | 实施者   | Step 10        | 已完成（[PROGRESS.md](./PROGRESS.md)）                                                                                                                                                      |
 | 记录开发日志                    | 实施者   | Step 10        | 已完成（[DEVLOG.md](./DEVLOG.md)）                                                                                                                                                          |

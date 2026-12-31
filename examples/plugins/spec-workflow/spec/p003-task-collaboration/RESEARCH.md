@@ -362,19 +362,21 @@ cost_policy:
 
 ## 9. 待办与风险
 
-| 项                      | 说明                                                                                            |
-| ----------------------- | ----------------------------------------------------------------------------------------------- |
-| `needs=` 依赖执行未实现 | RPC 侧 draft，Orca 侧需分波调度兜底                                                             |
-| 多 Bot 群聊协作未验证   | peer request、审批 dock 需实测                                                                  |
-| CodeBuddy 额度硬限制    | 需在 `cost_policy` 中配置并监控                                                                 |
-| macOS CI 仍待补         | GitHub runner 不可用，非测试失败                                                                |
-| 证据映射工具缺失        | RPC `agent-out` / OCR JSON → Spec evidence 需开发转换器                                         |
-| Bot 会话自动证据缺口    | structured session 删除 `ORCA_PANE_KEY`，`agent.tool.after` 不触发；需显式证据写入工具（§14.3） |
-| OCR recall 偏低         | 必须配异构 reviewer / adversarial critic 补 recall（§10.4）                                     |
-| 前沿模型被“跑腿”风险    | 任务卡强制 `readonly`/`accept`；指挥只做决策；每批上限（§10.6）                                 |
-| 三站异构未登记          | `ROUTE_TABLE`/`JUDGE_TABLE` 缺 mistral/glm 条目；`strixfold/dsv41` station 过期（§11.3）        |
-| 停 pair 影响主会话      | 三站独立需停 StrixFold dsv41 pair 并重配 cc-switch/隧道（§11.2）                                |
-| mistral-5-nano Preview  | 不进生产基线，仅宜作执行/初筛；作判官前先补评测（§11.5）                                        |
+| 项                            | 说明                                                                                                                                                                                                 |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `needs=` 依赖执行未实现       | RPC 侧 draft，Orca 侧需分波调度兜底                                                                                                                                                                  |
+| 多 Bot 群聊协作未验证         | peer request、审批 dock 需实测                                                                                                                                                                       |
+| CodeBuddy 额度硬限制          | 需在 `cost_policy` 中配置并监控                                                                                                                                                                      |
+| macOS CI 仍待补               | GitHub runner 不可用，非测试失败                                                                                                                                                                     |
+| 证据映射工具缺失              | RPC `agent-out` / OCR JSON → Spec evidence 需开发转换器                                                                                                                                              |
+| Bot 会话自动证据缺口          | structured session 删除 `ORCA_PANE_KEY`，`agent.tool.after` 不触发；A：插件新增 `spec_record_evidence`/追加模式（推荐，需补 P-001 文档与测试）；B：Orca 核心向 structured session 派发 hook（§14.3） |
+| `spec.status.strict` 恒 false | `spec_service.py:205` 硬编码 false，不反映 worker strictGate；建议读取 strictGate 设置或移除该字段（§14.4）                                                                                          |
+| P-002 dev 参数过期            | v1.4.324 下 `ORCA_DEV_BUNDLED=0` 渲染器因 `node:crypto` 外部化崩溃；P-002/DEVLOG 旧缓解参数需标注仅适用旧基线，改用默认 bundled 模式（§14.1）                                                        |
+| OCR recall 偏低               | 必须配异构 reviewer / adversarial critic 补 recall（§10.4）                                                                                                                                          |
+| 前沿模型被“跑腿”风险          | 任务卡强制 `readonly`/`accept`；指挥只做决策；每批上限（§10.6）                                                                                                                                      |
+| 三站异构未登记                | `ROUTE_TABLE`/`JUDGE_TABLE` 缺 mistral/glm 条目；`strixfold/dsv41` station 过期（§11.3）                                                                                                             |
+| 停 pair 影响主会话            | 三站独立需停 StrixFold dsv41 pair 并重配 cc-switch/隧道（§11.2）                                                                                                                                     |
+| mistral-5-nano Preview        | 不进生产基线，仅宜作执行/初筛；作判官前先补评测（§11.5）                                                                                                                                             |
 
 ## 10. 修正（v1.1）：前沿指挥 + 开源执行 + 确定性审查
 

@@ -1,8 +1,8 @@
 ---
 id: p002-rolldown-oom-RESEARCH
-type: research
-version: 1.3
-status: active
+type: design
+version: 1.4
+status: in-review
 date: 2026-12-31
 depends: [p001-orca-spec-workflow-DEVLOG]
 upstream: null
@@ -15,6 +15,7 @@ upstream: null
 > 时间：2026-12-09 ~ 2026-12-31
 > 裁剪说明：纯排查/分析，零运行时与接口变更；四件套合并为本文件，后续若实施升级再补 DESIGN/CHECKLIST。
 > **v1.3 补档（12-31）**：§7.1 前补“上游版本更新评估（12-27）”小节；修正 §7“未完成验证”中已完成的 `pnpm.overrides` 条目与 §0 第 5 条过期表述。
+> **v1.4 补档（12-31）**：新增 §7.4：v1.4.324 下 `ORCA_DEV_BUNDLED=0` 渲染器崩溃（`agent-hook-relay.ts` 的 `node:crypto` 被 Vite 浏览器外部化），默认 bundled dev 正常；旧缓解参数仅适用旧基线（v1.4.299 及之前）。
 
 ## 0. 结论摘要
 
@@ -24,24 +25,26 @@ upstream: null
 4. 升级/去重是当前最接近根治的动作；但 `oxc_allocator out of memory` 本身无上游补丁，系统提交内存压力仍是触发条件。
 5. 已复跑验证：升级对齐 `v1.4.324`（Vite 侧 Rolldown 1.5.1）后 10.6 分钟无 OOM（node ~842MB / Electron ~1.4GB）；`pnpm.overrides` 去重到 `rolldown@1.5.1` 后 10.4 分钟无 OOM（node ~850MB / Electron ~1.3GB）。
 6. 上游评估（12-27）：fork 基线 `6b1314b8` 落后 `v1.4.324` **11,229 commits / 28 个 release**；上游 `main` 领先 1,640 / 落后 12；`package.json` 的 `1.4.214` 是占位号，判断落后看 tag。详见 §7.1。
+7. dev 参数（12-31 复核）：v1.4.324 下 `ORCA_DEV_BUNDLED=0` 会使渲染器因 `agent-hook-relay.ts` 引入 `node:crypto` 被 Vite 浏览器外部化而崩溃；**默认 bundled dev 模式正常**。§7 旧缓解参数仅适用旧基线（v1.4.299 及之前），详见 §7.4。
 
 ## 1. 现象与时间线
 
-| 时间  | 事件             | 读数 / 证据                                                                                                                                                                |
-| ----- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 12-09 | dev 启动阶段闪退 | Rolldown 报 `oxc_allocator out of memory`；Electron 退出码 `-1073740791`（`0xC0000409`，fail-fast/abort）                                                                  |
-| 12-09 | 系统提交内存取证 | Windows Event ID 2004 列出占用最高进程：`node.exe (35212) 9.44GB`、Trae CN 约 6GB；判定为提交内存不足                                                                      |
-| 12-09 | 缓解参数复跑     | `ORCA_DEV_BUNDLED=0` + `NODE_OPTIONS=--max-old-space-size=4096` + 单实例，直接执行三段 dev 脚本；约 10 分钟无 OOM                                                          |
-| 12-09 | 功能验证         | 插件 running；`spec.status` = `P-001 / Step 7 / gate passed / evidence 1`；RPC 验证通过                                                                                    |
-| 12-09 | 复跑遗留         | `graphState` 仍 `unavailable`；`plugin shot` 超时（隐藏窗口 + 非打包渲染器）                                                                                               |
-| 12-09 | 社区检索         | 定位 Rolldown #11655 / 1.3.4、#11185 panic、rolldown-vite #577、#9330                                                                                                      |
-| 12-10 | 1.3.4 影响分析   | 确认本仓双版本共存与两份 native binding；形成升级/去重方案                                                                                                                 |
-| 12-10 | 立项归档         | 本文件建立，汇总全部排查与分析记录                                                                                                                                         |
-| 12-28 | 上游版本评估     | 上游最新正式版 `v1.4.324`（12-27）；fork 基线 `6b1314b8`（12-07）落后 11,229 commits / 28 个 release；上游 lockfile 仍双 rolldown（1.2.16 + 1.5.1）                        |
-| 12-28 | 对齐 v1.4.324    | 方案 A：备份并 restore 10 个旧快照残留 → 提交文档 → GitHub API 以 `v1.4.324` tree 为 base 重放 75 个新增文件 → fork main `d180f392`；备份 tag `backup/pre-v1.4.324`        |
-| 12-28 | 依赖升级         | `pnpm install --frozen-lockfile`（npmmirror 临时 registry）：Electron 45.6.1→45.8.2、Vite 8.4.1→8.4.4、rolldown 新增 1.5.1（electron-vite 仍 1.2.16）                      |
-| 12-28 | 升级后验证       | Python 31/31、Node 11/11；后台 dev 运行 10.6 分钟无 OOM：node ~842MB、Electron 合计 ~1.4GB；插件 running，`spec.status` = P-001/Step 7/gate passed/evidence 1              |
-| 12-30 | 去重后回归验证   | `check:changed --base=2aeb16b2` 首次 63 项 62 通过，`test file runners` 失败（`worker.test.mjs` 未登记）；补 `TEST_RUNNERS` 后 64/64 通过（57.8s）；提交 `8ae9d7bc` 已推送 |
+| 时间  | 事件             | 读数 / 证据                                                                                                                                                                   |
+| ----- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 12-09 | dev 启动阶段闪退 | Rolldown 报 `oxc_allocator out of memory`；Electron 退出码 `-1073740791`（`0xC0000409`，fail-fast/abort）                                                                     |
+| 12-09 | 系统提交内存取证 | Windows Event ID 2004 列出占用最高进程：`node.exe (35212) 9.44GB`、Trae CN 约 6GB；判定为提交内存不足                                                                         |
+| 12-09 | 缓解参数复跑     | `ORCA_DEV_BUNDLED=0` + `NODE_OPTIONS=--max-old-space-size=4096` + 单实例，直接执行三段 dev 脚本；约 10 分钟无 OOM                                                             |
+| 12-09 | 功能验证         | 插件 running；`spec.status` = `P-001 / Step 7 / gate passed / evidence 1`；RPC 验证通过                                                                                       |
+| 12-09 | 复跑遗留         | `graphState` 仍 `unavailable`；`plugin shot` 超时（隐藏窗口 + 非打包渲染器）                                                                                                  |
+| 12-09 | 社区检索         | 定位 Rolldown #11655 / 1.3.4、#11185 panic、rolldown-vite #577、#9330                                                                                                         |
+| 12-10 | 1.3.4 影响分析   | 确认本仓双版本共存与两份 native binding；形成升级/去重方案                                                                                                                    |
+| 12-10 | 立项归档         | 本文件建立，汇总全部排查与分析记录                                                                                                                                            |
+| 12-28 | 上游版本评估     | 上游最新正式版 `v1.4.324`（12-27）；fork 基线 `6b1314b8`（12-07）落后 11,229 commits / 28 个 release；上游 lockfile 仍双 rolldown（1.2.16 + 1.5.1）                           |
+| 12-28 | 对齐 v1.4.324    | 方案 A：备份并 restore 10 个旧快照残留 → 提交文档 → GitHub API 以 `v1.4.324` tree 为 base 重放 75 个新增文件 → fork main `d180f392`；备份 tag `backup/pre-v1.4.324`           |
+| 12-28 | 依赖升级         | `pnpm install --frozen-lockfile`（npmmirror 临时 registry）：Electron 45.6.1→45.8.2、Vite 8.4.1→8.4.4、rolldown 新增 1.5.1（electron-vite 仍 1.2.16）                         |
+| 12-28 | 升级后验证       | Python 31/31、Node 11/11；后台 dev 运行 10.6 分钟无 OOM：node ~842MB、Electron 合计 ~1.4GB；插件 running，`spec.status` = P-001/Step 7/gate passed/evidence 1                 |
+| 12-30 | 去重后回归验证   | `check:changed --base=2aeb16b2` 首次 63 项 62 通过，`test file runners` 失败（`worker.test.mjs` 未登记）；补 `TEST_RUNNERS` 后 64/64 通过（57.8s）；提交 `8ae9d7bc` 已推送    |
+| 12-31 | dev 参数过期复核 | v1.4.324 下 `ORCA_DEV_BUNDLED=0` 渲染器崩溃（`agent-hook-relay.ts` 的 `node:crypto` 被 Vite 外部化）；默认 bundled dev 正常；P1 Bot 验证即用默认模式通过（§7.4、P-003 §14.1） |
 
 ## 2. 环境与版本事实（12-10 复核）
 
@@ -154,6 +157,8 @@ NODE_OPTIONS=--max-old-space-size=4096
 直接执行三段 dev 脚本（绕过 pnpm dev 的隐式 install）
 ```
 
+> **基线适用范围（12-31 复核）**：以上 `ORCA_DEV_BUNDLED=0` 仅适用旧基线（v1.4.299 及之前）；对齐 `v1.4.324` 后该参数会导致渲染器崩溃，必须使用默认 bundled dev 模式。见 §7.4。
+
 读数：
 
 | 指标          | 结果                                        |
@@ -248,18 +253,18 @@ NODE_OPTIONS=--max-old-space-size=4096
 
 验证读数：
 
-| 指标                      | 结果                                                                                                            |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Python 测试               | 31/31 OK                                                                                                        |
-| Node worker 测试          | 11/11 pass                                                                                                      |
-| dev 启动                  | `ORCA_BACKGROUND_LAUNCH=1` 隐藏窗口，`ORCA_DEV_BUNDLED=0`，`NODE_OPTIONS=--max-old-space-size=4096`             |
-| 运行时长                  | 10.6 分钟                                                                                                       |
-| node（electron-vite dev） | 稳定 ~842MB                                                                                                     |
-| Electron 进程合计         | ~1.4GB（主进程 ~448MB、renderer ~564MB、其余 ~424MB）                                                           |
-| OOM / panic               | 未复现                                                                                                          |
-| 插件                      | `local.spec-workflow 0.1.0 running trusted-worker, dev`                                                         |
-| `spec.status`             | `ok: true`，`P-001 / Step 7 (CHECKLIST) / gate passed / evidenceCount 1`（仅“gate reading older than 24h”提示） |
-| 实例状态                  | 已停止，残留进程 0；`%APPDATA%\orca-dev` 保留；误建的 `%APPDATA%\orca` 已清理                                   |
+| 指标                      | 结果                                                                                                                                          |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Python 测试               | 31/31 OK                                                                                                                                      |
+| Node worker 测试          | 11/11 pass                                                                                                                                    |
+| dev 启动                  | `ORCA_BACKGROUND_LAUNCH=1` 隐藏窗口，`ORCA_DEV_BUNDLED=0`（旧基线参数，v1.4.324 下不可用，见 §7.4），`NODE_OPTIONS=--max-old-space-size=4096` |
+| 运行时长                  | 10.6 分钟                                                                                                                                     |
+| node（electron-vite dev） | 稳定 ~842MB                                                                                                                                   |
+| Electron 进程合计         | ~1.4GB（主进程 ~448MB、renderer ~564MB、其余 ~424MB）                                                                                         |
+| OOM / panic               | 未复现                                                                                                                                        |
+| 插件                      | `local.spec-workflow 0.1.0 running trusted-worker, dev`                                                                                       |
+| `spec.status`             | `ok: true`，`P-001 / Step 7 (CHECKLIST) / gate passed / evidenceCount 1`（仅“gate reading older than 24h”提示）                               |
+| 实例状态                  | 已停止，残留进程 0；`%APPDATA%\orca-dev` 保留；误建的 `%APPDATA%\orca` 已清理                                                                 |
 
 排障插曲：首次启动失败是当前 Shell 进程环境仍带 `ELECTRON_FORCE_IS_PACKAGED=true`（用户/系统环境变量为空），导致 Electron 走入 `app.asar` 路径并误用 `Roaming\orca` 配置；清除该进程变量后重启正常。
 
@@ -284,7 +289,7 @@ NODE_OPTIONS=--max-old-space-size=4096
 | lockfile           | 仅 `rolldown@1.5.1` 与 `@rolldown/binding-win32-x64-msvc@1.5.1`                                                       |
 | 残留清理           | 手动删除 `.pnpm/rolldown@1.2.16`、`.pnpm/@rolldown+binding-win32-x64-msvc@1.2.16`、`.pnpm/@oxc-project+types@0.156.0` |
 
-复跑读数（同口径：`ORCA_BACKGROUND_LAUNCH=1`、`ORCA_DEV_BUNDLED=0`、`NODE_OPTIONS=--max-old-space-size=4096`、单实例）：
+复跑读数（同口径：`ORCA_BACKGROUND_LAUNCH=1`、`ORCA_DEV_BUNDLED=0`（旧基线参数，v1.4.324 下不可用，见 §7.4）、`NODE_OPTIONS=--max-old-space-size=4096`、单实例）：
 
 | 指标                      | 去重前（§7.1）                      | 去重后（§7.2）                      |
 | ------------------------- | ----------------------------------- | ----------------------------------- |
@@ -311,6 +316,13 @@ NODE_OPTIONS=--max-old-space-size=4096
 | 复跑     | 64/64 通过（57.8s），含 `oxlint`、typecheck（5 个 tsconfig）、`test file runners` 等                                                     |
 | 提交     | `8ae9d7bc fix(ci): register spec workflow plugin test runner in TEST_RUNNERS`（已推送 `origin/main`）                                    |
 
+### 7.4 `ORCA_DEV_BUNDLED=0` 在 v1.4.324 下失效（12-31 复核）
+
+- 现象：对齐 `v1.4.324` 后，带 `ORCA_DEV_BUNDLED=0` 启动 dev 时渲染器崩溃；移除该参数（默认 bundled dev）后正常。
+- 根因：`config/build-plugins/renderer-bundled-dev.ts` 在 `ORCA_DEV_BUNDLED=0` 时关闭 `bundledDev`；渲染器模块链 `src/shared/agent-status/contracts/agent-status-run.ts` → `src/shared/agent-hook-listener/transport/agent-hook-relay.ts` 引入 `node:crypto`，非 bundled 模式下被 Vite 当作浏览器外部模块处理，渲染器启动失败。
+- 结论：旧缓解参数（§7 的 `ORCA_DEV_BUNDLED=0`）仅适用旧基线（v1.4.299 及之前）；v1.4.324 及之后统一用默认 bundled dev 模式（可继续保留 `NODE_OPTIONS=--max-old-space-size=4096`、单实例与三段脚本）。
+- 复验：P1 单 Bot 全流程验证即用默认 bundled 模式 + `--shared-profile` + 显式 `REMOTE_DEBUGGING_PORT=9348` 通过（详见 `../p003-task-collaboration/RESEARCH.md` §14.1）。
+
 ## 8. 建议下一步
 
 1. **已完成**：`pnpm-workspace.yaml` 的 `overrides` 对齐 `rolldown: 1.5.1`，去重后按第 7 节口径复跑通过（§7.2）。
@@ -318,6 +330,7 @@ NODE_OPTIONS=--max-old-space-size=4096
 3. **可选**：复跑时对比 `MIMALLOC_PURGE_DELAY=0` 保留/移除的 CPU 与重建耗时；如有回退再调 `ROLLDOWN_MEMORY_RECLAIM_DELAY`。
 4. **上游**：若升级后仍能稳定复现 panic，按 Rolldown 模板提交最小复现与 debuginfo binding。
 5. **环境**：保持单实例；OOM 复现时先看 Event 2004 与系统提交内存，再怀疑代码。
+6. **dev 启动参数**：v1.4.324+ 不要设置 `ORCA_DEV_BUNDLED=0`（渲染器会因 `node:crypto` 外部化崩溃）；默认 bundled dev 即可（§7.4）。
 
 ## 9. 证据索引
 

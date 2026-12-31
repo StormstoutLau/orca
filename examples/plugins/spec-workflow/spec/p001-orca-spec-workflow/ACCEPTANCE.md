@@ -1,22 +1,17 @@
 ---
 id: p001-orca-spec-workflow-ACCEPTANCE
 type: discovery
-version: 1.3
+version: 1.4
 status: resolved
-date: 2026-12-30
-depends:
-  [
-    p001-orca-spec-workflow-CHECKLIST v1.0,
-    p001-orca-spec-workflow-IMPLEMENTATION v1.1,
-    p001-orca-spec-workflow-DESIGN v1.5
-  ]
+date: 2026-12-31
+depends: 'p001-orca-spec-workflow-CHECKLIST v1.2, p001-orca-spec-workflow-IMPLEMENTATION v1.3, p001-orca-spec-workflow-DESIGN v1.7'
 upstream: null
 ---
 
 # P-001 Step 10 审查验收报告（ADD 四阶段 + 取证矩阵）
 
-> **执行日**: 2026-12-09（v1.2：真机 UI 5 + 真机读数 6/7 复验回写；v1.3：2026-12-30 回填 CI 平台证据）
-> **验收结论**: **有条件通过**（93/95 通过、0 失败、2 待办；条件见 CHECKLIST §10.2）
+> **执行日**: 2026-12-09（v1.2：真机 UI 5 + 真机读数 6/7 复验回写；v1.3：2026-12-30 回填 CI 平台证据；v1.4：2026-12-31 P1 增量 MCP-6/MCP-7/SIG-6）
+> **验收结论**: **有条件通过**（96/98 通过、0 失败、2 待办；条件见 CHECKLIST §10.2）
 > **本文件角色**: Step 10 审计报告——ADD 四阶段、Iron Law、取证矩阵（RULE-6）；逐项验收状态在 [CHECKLIST.md](./CHECKLIST.md)；异构复审见 [REVIEW-A1.md](./REVIEW-A1.md)
 
 ---
@@ -39,6 +34,7 @@ upstream: null
 | 读码（E3，锚点）                          | INV-1、ERR-13、I-12 POSIX                                                    | `evidence.py#_redact`、`filelock/_unix.py#L18/L70`；锚点以 sha256+mtime 绑定（非 git 仓替代 commit hash），见 [e3-anchors.json](./evidence/e3-anchors.json)                                                      |
 | 卸载快照工件（E1）                        | INV-10                                                                       | [unload-drill.json](./evidence/unload-drill.json)：卸载后批次目录全文件 sha256+mtime 快照                                                                                                                        |
 | E2 探针脚本归档（E2）                     | ERR-10/15、INV-4/11、BATCH-2                                                 | [p001_step10_evidence.py](./evidence/p001_step10_evidence.py)、[p001_tools_schema.py](./evidence/p001_tools_schema.py)（可重跑）                                                                                 |
+| P1 增量验证（12-31，E1）                  | MCP-6、MCP-7、SIG-6                                                          | Python 34/34、Node 11/11；真机 Bot 复跑：`spec_record_evidence` → `ev-5780ca15248d`，evidenceCount 1→2；`spec_status` strict=true；gate 2026-12-31T23:38:30+08:00 passed（§7）                                   |
 | 未执行（E5，仅列未覆盖）                  | macOS（COMPAT-3）、PERF-5 纯净首屏（其余原待办已于 2026-12-09 真机复验关闭） | 待办清单见 CHECKLIST §10.2                                                                                                                                                                                       |
 
 > 矩阵风险分级：P0 审计项（不变式、隔离边界、安全相关）均已绑定 E1/E2 证据；E3 仅用于非阻断项；E5 只出现在未覆盖清单。
@@ -94,3 +90,10 @@ upstream: null
 | -------------------- | ------------------------------------------------------------------ | ---------- |
 | 实施者（自评+修复）  | GLM-5.3-Flash 会话                                                 | 2026-12-09 |
 | 独立审查者（RULE-5） | Qwen4-Max（[REVIEW-A1.md](./REVIEW-A1.md)：BLOCK→修复后 resolved） | 2026-12-09 |
+
+## 7. 增量修订（2026-12-31，P1 缺口 g1/g2）
+
+- **g1 显式 evidence 写入**：新增 MCP 工具 `spec_record_evidence(summary, batch?, kind?, tool?, status?, files?)`；只追加 `evidence/agent-tool.jsonl`，`batch`/`step` 由服务层推导，字段非法抛 `MCP_INVALID_INPUT`；返回 `{ok, id, path, batch, step, evidenceCount, record}`。SOUL.md 要求每步结束调用。
+- **g2 strict 修正**：`SpecStatus.strict` 由硬编码 `false` 改为读取便携 config 的 `strictGate`（worker 在 activate/`spec.configure` 写入）。
+- **读数**：Python 34/34、Node 11/11；真机 dev 默认 bundled 模式，`Spec Commander` Bot 复跑：`spec_status` strict=true/evidenceCount=1 → `spec_gate` ok=true/exitCode=0 → `spec_audit` ok=true → `spec_record_evidence` 写入 `ev-5780ca15248d`（kind=agent.step，files=CHECKLIST.md）→ `spec_status` evidenceCount=2、gate 2026-12-31T23:38:30+08:00 passed、warnings=[]。
+- **g3 文档**：P-002 v1.4 §7.4 与 DEVLOG 标注 `ORCA_DEV_BUNDLED=0` 仅适用旧基线（v1.4.299）；v1.4.324 下该参数导致渲染器因 `agent-hook-relay.ts` 的 `node:crypto` 被 Vite 外部化而崩溃，默认 bundled dev 正常。

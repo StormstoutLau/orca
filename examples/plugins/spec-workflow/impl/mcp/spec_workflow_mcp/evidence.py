@@ -65,7 +65,7 @@ def append(batch_dir: Path, record: dict[str, Any]) -> dict[str, Any]:
                 os.fsync(handle.fileno())
     except (OSError, Timeout) as exc:
         raise SpecError("EVIDENCE_WRITE_FAILED", str(exc)) from exc
-    return {"ok": True, "id": row["id"], "path": str(target)}
+    return {"ok": True, "id": row["id"], "path": str(target), "record": row}
 
 
 def read_report(batch_dir: Path, limit: int = 20) -> dict[str, Any]:

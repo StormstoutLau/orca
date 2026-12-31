@@ -17,6 +17,7 @@ from .paths import (
     resolve_batch,
     resolve_batches_dir,
     resolve_root,
+    strict_gate,
 )
 
 STEP_RE = re.compile(r"Spec\s*步骤\**\s*[:：]\s*Step\s*(\d+)(?:\s*-\s*(\d+))?", re.IGNORECASE)
@@ -46,6 +47,8 @@ REQUIRED_BY_STEP = {
 }
 HEAD_BYTES = 4096
 MAX_EVIDENCE_LINES = 100_000
+EVIDENCE_KINDS = {"agent.step", "agent.note", "gate", "audit", "tool.after"}
+EVIDENCE_STATUSES = {"ok", "failed", "skipped"}
 
 
 def _head(path: Path) -> str:
@@ -202,7 +205,7 @@ def status(
         "step": current,
         "stepName": name,
         "gate": gate,
-        "strict": False,
+        "strict": strict_gate(),
         "evidenceCount": evidence_count,
         "warnings": warnings,
         "updatedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
@@ -255,3 +258,51 @@ def append_evidence(
     if not isinstance(record, dict):
         raise SpecError("EVIDENCE_WRITE_FAILED", "record must be a JSON object")
     return evidence_store.append(batch_dir, record)
+
+
+def record_evidence(
+    root_arg: str | None = None,
+    batch: str | None = None,
+    active: str | None = None,
+    summary: str = "",
+    kind: str = "agent.step",
+    tool: str = "spec_record_evidence",
+    status: str = "ok",
+    files: list[str] | None = None,
+    batches_dir: str | None = None,
+) -> dict[str, Any]:
+    _, _, batch_dir = _resolve(root_arg, batches_dir, batch, active)
+    text = summary.strip() if isinstance(summary, str) else ""
+    if not text:
+        raise SpecError("MCP_INVALID_INPUT", "summary is required")
+    if kind not in EVIDENCE_KINDS:
+        raise SpecError("MCP_INVALID_INPUT", f"invalid kind: {kind}")
+    if status not in EVIDENCE_STATUSES:
+        raise SpecError("MCP_INVALID_INPUT", f"invalid status: {status}")
+    if not isinstance(tool, str) or not tool.strip():
+        raise SpecError("MCP_INVALID_INPUT", "tool is required")
+    if files is not None and (
+        not isinstance(files, list) or not all(isinstance(item, str) for item in files)
+    ):
+        raise SpecError("MCP_INVALID_INPUT", "files must be a list of strings")
+    current, _ = parse_step(batch_dir)
+    record = {
+        "batch": batch_display(batch_dir.name),
+        "step": current,
+        "kind": kind,
+        "tool": tool.strip()[:64],
+        "status": status,
+        "summary": text,
+        "files": files or [],
+    }
+    stored = evidence_store.append(batch_dir, record)
+    count, _, _ = _count_evidence(batch_dir)
+    return {
+        "ok": True,
+        "id": stored["id"],
+        "path": stored["path"],
+        "batch": record["batch"],
+        "step": current,
+        "evidenceCount": count,
+        "record": stored.get("record"),
+    }

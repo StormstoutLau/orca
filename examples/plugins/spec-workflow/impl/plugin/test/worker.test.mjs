@@ -146,13 +146,15 @@ test('spec.configure writes the portable workflow config', async () => {
   await state.panels['spec.configure']({
     specRoot: 'F:\\Spec_Workflow',
     batchesDir: 'D:\\orca-main\\spec',
-    activeBatch: 'p001-demo'
+    activeBatch: 'p001-demo',
+    strictGate: true
   })
   const written = JSON.parse(await readFile(TEST_CONFIG, 'utf8'))
   assert.deepEqual(written, {
     specRoot: 'F:\\Spec_Workflow',
     batchesDir: 'D:\\orca-main\\spec',
-    activeBatch: 'p001-demo'
+    activeBatch: 'p001-demo',
+    strictGate: true
   })
 })
 

@@ -4,10 +4,10 @@
 
 id: p001-orca-spec-workflow-CHECKLIST
 type: design
-version: 1.1
+version: 1.2
 status: accepting
 date: 2026-12-09
-depends: [p001-orca-spec-workflow-IMPLEMENTATION v1.1, p001-orca-spec-workflow-DESIGN v1.5, p001-orca-spec-workflow-RESEARCH v0.6]
+depends: [p001-orca-spec-workflow-IMPLEMENTATION v1.3, p001-orca-spec-workflow-DESIGN v1.7, p001-orca-spec-workflow-RESEARCH v0.6]
 upstream: null
 
 ---
@@ -16,8 +16,8 @@ upstream: null
 > **创建日期**: 2026-12-09
 > **状态**: 待验收（Step 7 产出；Step 8/9/10 逐项填证）
 > **Spec 步骤**: Step 7-8, 10
-> **基于实施**: [IMPLEMENTATION.md](./IMPLEMENTATION.md) v1.1
-> **基于设计**: [DESIGN.md](./DESIGN.md) v1.5
+> **基于实施**: [IMPLEMENTATION.md](./IMPLEMENTATION.md) v1.3
+> **基于设计**: [DESIGN.md](./DESIGN.md) v1.7
 > **验收口径**: 每项必须写 **DoR**（进入验收的前提）与 **DoD**（通过判据）；缺证只能标「未验证」，禁止无证据的 ✅。
 
 ---
@@ -36,12 +36,12 @@ upstream: null
 
 ### 1.2 DESIGN.md ↔ IMPLEMENTATION.md 对齐
 
-| #    | 检查项                                   | DoR                                     | DoD                                              | 测试方法   | 状态 | 证据                                                          |
-| ---- | ---------------------------------------- | --------------------------------------- | ------------------------------------------------ | ---------- | ---- | ------------------------------------------------------------- |
-| DI-1 | DESIGN §3.2 模块均有实施                 | DESIGN v1.5 与 IMPLEMENTATION v1.1 可读 | 模块/路径一一对应（含 DEV-2/DEV-7 布局偏差）     | 表格对读   | 通过 | `impl/plugin/worker/`、`impl/mcp/spec_workflow_mcp/` 两侧一致 |
-| DI-2 | IMPLEMENTATION 接口签名与 DESIGN §4 一致 | 同上                                    | 5 个 MCP 工具、CLI、worker 接口逐项一致          | 签名对读   | 通过 | 工具签名/CLI 7 子命令/命令与 hooks 对读一致                   |
-| DI-3 | DESIGN §8 不变式均有实施位置             | 同上                                    | I-1~I-12 在 IMPLEMENTATION §7 均有位置与验证方式 | 表格对读   | 通过 | 12/12 命中                                                    |
-| DI-4 | 无设计未覆盖的实施                       | 同上                                    | DEV-1~DEV-8 已登记且 DESIGN v1.5 有对应回写行    | 偏差表对读 | 通过 | IMPLEMENTATION §9.3 DEV 表 ↔ DESIGN 修订行 v1.4/v1.5          |
+| #    | 检查项                                   | DoR                                     | DoD                                              | 测试方法   | 状态 | 证据                                                                   |
+| ---- | ---------------------------------------- | --------------------------------------- | ------------------------------------------------ | ---------- | ---- | ---------------------------------------------------------------------- |
+| DI-1 | DESIGN §3.2 模块均有实施                 | DESIGN v1.5 与 IMPLEMENTATION v1.1 可读 | 模块/路径一一对应（含 DEV-2/DEV-7 布局偏差）     | 表格对读   | 通过 | `impl/plugin/worker/`、`impl/mcp/spec_workflow_mcp/` 两侧一致          |
+| DI-2 | IMPLEMENTATION 接口签名与 DESIGN §4 一致 | 同上                                    | 6 个 MCP 工具、CLI、worker 接口逐项一致          | 签名对读   | 通过 | 工具签名（含 spec_record_evidence）/CLI 7 子命令/命令与 hooks 对读一致 |
+| DI-3 | DESIGN §8 不变式均有实施位置             | 同上                                    | I-1~I-12 在 IMPLEMENTATION §7 均有位置与验证方式 | 表格对读   | 通过 | 12/12 命中                                                             |
+| DI-4 | 无设计未覆盖的实施                       | 同上                                    | DEV-1~DEV-13 已登记且 DESIGN v1.7 有对应回写行   | 偏差表对读 | 通过 | IMPLEMENTATION §9.3 DEV 表 ↔ DESIGN 修订行 v1.4/v1.5/v1.6/v1.7         |
 
 ### 1.3 IMPLEMENTATION.md ↔ CHECKLIST.md 对齐
 
@@ -95,13 +95,15 @@ upstream: null
 
 ### 2.5 MCP 工具
 
-| #     | 验收项                             | DoR                         | DoD                                            | 测试方法               | 状态 | 证据                                                                          |
-| ----- | ---------------------------------- | --------------------------- | ---------------------------------------------- | ---------------------- | ---- | ----------------------------------------------------------------------------- |
-| MCP-1 | `spec_status` 正常/错误路径        | server 可启动；root fixture | 返回 SpecStatus；缺 root → `SPEC_ROOT_MISSING` | `mcp.Client.call_tool` | 通过 | 协议测试通过；真实 CLI：`P-001 / Step 7 / CHECKLIST`；缺 root 单测报码        |
-| MCP-2 | `spec_step` 返回 step/requiredDocs | 同上                        | 四类文档场景 step 正确                         | 同上                   | 通过 | 协议测试 + 真实 CLI：`requiredDocs=["CHECKLIST.md"]`                          |
-| MCP-3 | `spec_gate` 白名单与非 0           | 同上；fixture 失败门禁      | 非白名单 → 错误；非 0 → `ok=false`             | 同上                   | 通过 | E1：`test_unknown_gate_maps_to_tool_error`、`test_gate_nonzero_is_not_ok`     |
-| MCP-4 | `spec_evidence` 读取/坏行          | evidence fixture            | 返回 ≤limit 条；坏行跳过并报码                 | 同上                   | 通过 | E1：`test_bad_lines_skipped`、`test_evidence_limit`（limit=2/0/999 夹紧断言） |
-| MCP-5 | `spec_audit` phase 白名单          | 同上                        | 四项 phase 可跑；非法 phase 报错               | 同上                   | 通过 | E1：`test_audit_phase_whitelist`                                              |
+| #     | 验收项                               | DoR                         | DoD                                                | 测试方法               | 状态 | 证据                                                                                                                                                                                                            |
+| ----- | ------------------------------------ | --------------------------- | -------------------------------------------------- | ---------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MCP-1 | `spec_status` 正常/错误路径          | server 可启动；root fixture | 返回 SpecStatus；缺 root → `SPEC_ROOT_MISSING`     | `mcp.Client.call_tool` | 通过 | 协议测试通过；真实 CLI：`P-001 / Step 7 / CHECKLIST`；缺 root 单测报码                                                                                                                                          |
+| MCP-2 | `spec_step` 返回 step/requiredDocs   | 同上                        | 四类文档场景 step 正确                             | 同上                   | 通过 | 协议测试 + 真实 CLI：`requiredDocs=["CHECKLIST.md"]`                                                                                                                                                            |
+| MCP-3 | `spec_gate` 白名单与非 0             | 同上；fixture 失败门禁      | 非白名单 → 错误；非 0 → `ok=false`                 | 同上                   | 通过 | E1：`test_unknown_gate_maps_to_tool_error`、`test_gate_nonzero_is_not_ok`                                                                                                                                       |
+| MCP-4 | `spec_evidence` 读取/坏行            | evidence fixture            | 返回 ≤limit 条；坏行跳过并报码                     | 同上                   | 通过 | E1：`test_bad_lines_skipped`、`test_evidence_limit`（limit=2/0/999 夹紧断言）                                                                                                                                   |
+| MCP-5 | `spec_audit` phase 白名单            | 同上                        | 四项 phase 可跑；非法 phase 报错                   | 同上                   | 通过 | E1：`test_audit_phase_whitelist`                                                                                                                                                                                |
+| MCP-6 | `spec_record_evidence` 显式追加      | evidence fixture + Bot 会话 | 新增 1 行、字段合法、只追加、返回 id/evidenceCount | 单测 + 协议 + 真机 Bot | 通过 | E1：单测 `test_record_evidence_appends_and_counts`/`test_record_evidence_rejects_invalid_fields`；协议 call_tool；真机 Bot 复跑写入 `ev-5780ca15248d`（kind=agent.step，files=CHECKLIST.md），evidenceCount 1→2 |
+| MCP-7 | `spec_status.strict` 反映 strictGate | 便携 config `strictGate`    | true → `strict=true`；false/未配置 → false         | 单测 + 真机            | 通过 | E1：`test_status_strict_reflects_portable_config`；真机 `spec.status` strict=true（`strictGate:true`）                                                                                                          |
 
 ### 2.6 批次与双根
 
@@ -117,13 +119,14 @@ upstream: null
 
 ### 3.1 MCP 工具签名
 
-| #     | 验收项                                                        | DoR           | DoD                                               | 测试方法                 | 状态 | 证据                                                                  |
-| ----- | ------------------------------------------------------------- | ------------- | ------------------------------------------------- | ------------------------ | ---- | --------------------------------------------------------------------- |
-| SIG-1 | `spec_status(batch?, root?, batches_dir?)`                    | §3.6 签名冻结 | 参数名/类型/默认值与 IMPLEMENTATION §3.6 完全一致 | `tools/list` schema 对读 | 通过 | [tools-schema.json](./evidence/tools-schema.json) 三参数 anyOf string | null 默认 null |
-| SIG-2 | `spec_step(...)` 同上                                         | 同上          | 同上                                              | 同上                     | 通过 | 同上                                                                  |
-| SIG-3 | `spec_gate(batch?, gate='dc-validator', root?, batches_dir?)` | 同上          | 同上                                              | 同上                     | 通过 | schema `gate` 默认 `dc-validator`                                     |
-| SIG-4 | `spec_evidence(batch?, limit=20, ...)`                        | 同上          | `limit` 1..100；越界夹紧                          | 调用越界值               | 通过 | schema `limit` integer 默认 20；夹紧逻辑读码                          |
-| SIG-5 | `spec_audit(batch?, phase='all', ...)`                        | 同上          | phase 白名单四项                                  | 调用非法值               | 通过 | schema 默认 `all`；白名单单测                                         |
+| #     | 验收项                                                                                                                            | DoR           | DoD                                                      | 测试方法                        | 状态 | 证据                                                                              |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------------------------------------- | ------------------------------- | ---- | --------------------------------------------------------------------------------- |
+| SIG-1 | `spec_status(batch?, root?, batches_dir?)`                                                                                        | §3.6 签名冻结 | 参数名/类型/默认值与 IMPLEMENTATION §3.6 完全一致        | `tools/list` schema 对读        | 通过 | [tools-schema.json](./evidence/tools-schema.json) 三参数 anyOf string             | null 默认 null |
+| SIG-2 | `spec_step(...)` 同上                                                                                                             | 同上          | 同上                                                     | 同上                            | 通过 | 同上                                                                              |
+| SIG-3 | `spec_gate(batch?, gate='dc-validator', root?, batches_dir?)`                                                                     | 同上          | 同上                                                     | 同上                            | 通过 | schema `gate` 默认 `dc-validator`                                                 |
+| SIG-4 | `spec_evidence(batch?, limit=20, ...)`                                                                                            | 同上          | `limit` 1..100；越界夹紧                                 | 调用越界值                      | 通过 | schema `limit` integer 默认 20；夹紧逻辑读码                                      |
+| SIG-5 | `spec_audit(batch?, phase='all', ...)`                                                                                            | 同上          | phase 白名单四项                                         | 调用非法值                      | 通过 | schema 默认 `all`；白名单单测                                                     |
+| SIG-6 | `spec_record_evidence(summary, batch?, kind='agent.step', tool='spec_record_evidence', status='ok', files?, root?, batches_dir?)` | 同上          | 参数名/默认值与 IMPLEMENTATION §3.6 一致；`summary` 必填 | `tools/list` schema + call_tool | 通过 | tools/list 6 工具；协议测试 call_tool 返回 evidenceCount=1；`ALLOWED` 含 8 个参数 |
 
 ### 3.2 CLI
 
@@ -246,8 +249,8 @@ upstream: null
 | #     | 文档                     | DoR          | DoD                              | 状态 | 证据                                                                                    |
 | ----- | ------------------------ | ------------ | -------------------------------- | ---- | --------------------------------------------------------------------------------------- |
 | DOC-1 | RESEARCH.md              | 文件存在     | front-matter 合规；结论可追溯    | 通过 | DC2 修复后 `--check-all` 0 违规；v0.6 §13.3 Step 2 关闭                                 |
-| DOC-2 | DESIGN.md                | 文件存在     | v1.5；§11.1 四元块完整           | 通过 | v1.5 修订行存在；U-1~U-10 四元块完整                                                    |
-| DOC-3 | IMPLEMENTATION.md        | 文件存在     | v1.1；§11 五节 + DC6 通过        | 通过 | DC6 决策陈述行 ×2 + 锚点全过；0 违规                                                    |
+| DOC-2 | DESIGN.md                | 文件存在     | v1.7；§11.1 四元块完整           | 通过 | v1.7 修订行存在；U-1~U-10 四元块完整                                                    |
+| DOC-3 | IMPLEMENTATION.md        | 文件存在     | v1.3；§11 五节 + DC6 通过        | 通过 | DC6 决策陈述行 ×2 + 锚点全过；0 违规                                                    |
 | DOC-4 | CHECKLIST.md（本文件）   | 文件存在     | §10.1 统计自洽                   | 通过 | 逐行算术自洽；`--check-all` 0 违规                                                      |
 | DOC-5 | REVIEW-D1 / REVIEW-I1    | 文件存在     | 发现已回写；DC2 合规             | 通过 | type discovery / status resolved；P2 均回写                                             |
 | DOC-6 | 开发日志 + PROGRESS 回写 | Step 10 执行 | 日志含命令/读数；PROGRESS 行更新 | 通过 | [DEVLOG.md](./DEVLOG.md)（命令+读数+教训）、[PROGRESS.md](./PROGRESS.md)（10 步状态表） |
@@ -263,21 +266,21 @@ upstream: null
 | 类别       | 总数 | 通过 | 失败 | 待办 |
 | ---------- | ---- | ---- | ---- | ---- |
 | 文档一致性 | 18   | 18   | 0    | 0    |
-| 功能       | 19   | 19   | 0    | 0    |
-| 接口       | 10   | 10   | 0    | 0    |
+| 功能       | 21   | 21   | 0    | 0    |
+| 接口       | 11   | 11   | 0    | 0    |
 | 不变式     | 12   | 12   | 0    | 0    |
 | 错误处理   | 16   | 16   | 0    | 0    |
 | 性能       | 5    | 4    | 0    | 1    |
 | 兼容性     | 5    | 4    | 0    | 1    |
 | ADD 审计   | 10   | 10   | 0    | 0    |
-| **总计**   | 95   | 93   | 0    | 2    |
+| **总计**   | 98   | 96   | 0    | 2    |
 
 > **统计口径（RULE-2）**：上表来自本文件逐项核对；每项独立标记，非事后汇总。文档完整性 6 项计入「文档一致性」18 项。
 
 ### 10.2 验收决定
 
 - [ ] **验收通过**：所有 P1 项通过，无阻塞性问题
-- [x] **有条件通过**：93/95 通过、0 失败、2 待办；无 P1/P2 阻塞（RULE-5 F-R5-1~8 已修复）。条件 = ① macOS 实测（COMPAT-3；Linux/Python 3.10 已由 CI run 48285952965 证明）；② PERF-5 纯净首屏指标（<1000ms）。RULE-5 异构复审已完成（[REVIEW-A1.md](./REVIEW-A1.md)）；真机 UI 5 与真机读数 6/7 已关闭（2026-12-09）；CI 证据回填（2026-12-30）
+- [x] **有条件通过**：96/98 通过、0 失败、2 待办；无 P1/P2 阻塞（RULE-5 F-R5-1~8 已修复）。条件 = ① macOS 实测（COMPAT-3；Linux/Python 3.10 已由 CI run 48285952965 证明）；② PERF-5 纯净首屏指标（<1000ms）。RULE-5 异构复审已完成（[REVIEW-A1.md](./REVIEW-A1.md)）；真机 UI 5 与真机读数 6/7 已关闭（2026-12-09）；CI 证据回填（2026-12-30）；P1 增量 MCP-6/MCP-7/SIG-6 关闭（2026-12-31）
 - [ ] **验收失败**：-
 
 ### 10.3 签字
@@ -291,13 +294,14 @@ upstream: null
 
 ## 11. 后续行动
 
-| 行动                            | 责任人   | 期限           | 状态                                                                                                                        |
-| ------------------------------- | -------- | -------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Step 8 四文档一致性 Review      | 实施者   | Step 8         | 已完成（2026-12-09；18/18 通过）                                                                                            |
-| Step 9 TDD 实现与红→绿记录      | 实施者   | Step 9         | 已完成（2026-12-09；25/25 + 4/4）                                                                                           |
-| Step 10 ADD 审计与取证矩阵      | 实施者   | Step 10        | 已完成（[ACCEPTANCE.md](./ACCEPTANCE.md)；ADD 4.6/5 自评）                                                                  |
-| 平台实测（Linux/macOS/Py3.10）  | 实施者   | 待环境         | 部分完成：Linux（COMPAT-2）与 Py3.10/3.13（COMPAT-5）已由 CI run 48285952965 证明（2026-12-30 回填）；macOS（COMPAT-3）待补 |
-| 真机 UI 与读数复验（16 项待办） | 实施者   | 下次 Orca 会话 | 已完成（UI 5/5；读数 6/7；PERF-5 待纯净首屏）                                                                               |
-| RULE-5 异构复审                 | 独立会话 | 待启动         | 已完成（Qwen4-Max；BLOCK→修复后 resolved；[REVIEW-A1.md](./REVIEW-A1.md)）                                                  |
-| 更新 PROGRESS.md / CONSOLE      | 实施者   | Step 10        | 已完成（[PROGRESS.md](./PROGRESS.md)）                                                                                      |
-| 记录开发日志                    | 实施者   | Step 10        | 已完成（[DEVLOG.md](./DEVLOG.md)）                                                                                          |
+| 行动                            | 责任人   | 期限           | 状态                                                                                                                                                                                        |
+| ------------------------------- | -------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Step 8 四文档一致性 Review      | 实施者   | Step 8         | 已完成（2026-12-09；18/18 通过）                                                                                                                                                            |
+| Step 9 TDD 实现与红→绿记录      | 实施者   | Step 9         | 已完成（2026-12-09；25/25 + 4/4）                                                                                                                                                           |
+| Step 10 ADD 审计与取证矩阵      | 实施者   | Step 10        | 已完成（[ACCEPTANCE.md](./ACCEPTANCE.md)；ADD 4.6/5 自评）                                                                                                                                  |
+| 平台实测（Linux/macOS/Py3.10）  | 实施者   | 待环境         | 部分完成：Linux（COMPAT-2）与 Py3.10/3.13（COMPAT-5）已由 CI run 48285952965 证明（2026-12-30 回填）；macOS（COMPAT-3）待补                                                                 |
+| 真机 UI 与读数复验（16 项待办） | 实施者   | 下次 Orca 会话 | 已完成（UI 5/5；读数 6/7；PERF-5 待纯净首屏）                                                                                                                                               |
+| RULE-5 异构复审                 | 独立会话 | 待启动         | 已完成（Qwen4-Max；BLOCK→修复后 resolved；[REVIEW-A1.md](./REVIEW-A1.md)）                                                                                                                  |
+| 更新 PROGRESS.md / CONSOLE      | 实施者   | Step 10        | 已完成（[PROGRESS.md](./PROGRESS.md)）                                                                                                                                                      |
+| 记录开发日志                    | 实施者   | Step 10        | 已完成（[DEVLOG.md](./DEVLOG.md)）                                                                                                                                                          |
+| P1 显式 evidence 与 strict 修正 | 实施者   | 12-31          | 已完成：新增 `spec_record_evidence`（MCP-6/SIG-6）、`SpecStatus.strict` 读便携 config `strictGate`（MCP-7）；Python 34/34、Node 11/11；真机 Bot 复跑 evidenceCount 1→2（`ev-5780ca15248d`） |

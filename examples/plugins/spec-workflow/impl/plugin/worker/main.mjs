@@ -47,7 +47,8 @@ async function writeWorkflowConfig(settings) {
       {
         specRoot: settings.specRoot,
         batchesDir: settings.batchesDir,
-        activeBatch: settings.activeBatch
+        activeBatch: settings.activeBatch,
+        strictGate: settings.strictGate
       },
       null,
       2
@@ -106,6 +107,14 @@ export default async function activate(orca, deps = {}) {
   const settings = await readSettings(orca)
   let client = deps.clientFactory ? deps.clientFactory(settings) : createServiceClient(settings)
   let cache = { status: null, at: 0 }
+
+  if (settings.specRoot) {
+    try {
+      await writeWorkflowConfig(settings)
+    } catch (error) {
+      orca.log(`spec.config.write_failed ${error?.code ?? error}`)
+    }
+  }
 
   const fresh = () => cache.status !== null && Date.now() - cache.at < 5000
 

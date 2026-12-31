@@ -4,10 +4,10 @@
 
 id: p001-orca-spec-workflow-IMPLEMENTATION
 type: design
-version: 1.2
+version: 1.3
 status: draft
 date: 2026-12-09
-depends: [p001-orca-spec-workflow-DESIGN v1.5, p001-orca-spec-workflow-RESEARCH v0.6, p001-orca-spec-workflow-REVIEW-D1, p001-orca-spec-workflow-REVIEW-I1]
+depends: [p001-orca-spec-workflow-DESIGN v1.7, p001-orca-spec-workflow-RESEARCH v0.6, p001-orca-spec-workflow-REVIEW-D1, p001-orca-spec-workflow-REVIEW-I1]
 upstream: null
 
 ---
@@ -16,7 +16,7 @@ upstream: null
 > **创建日期**: 2026-12-09
 > **状态**: draft（Step 6 独立复审已回写，待 Step 7-8）
 > **Spec 步骤**: Step 5-6
-> **基于设计**: [DESIGN.md](./DESIGN.md) v1.5
+> **基于设计**: [DESIGN.md](./DESIGN.md) v1.7
 > **基于调研**: [RESEARCH.md](./RESEARCH.md) v0.6
 > **判档**: **T1**——新增外部插件、MCP server、Python 服务层与门禁集成；不改 Orca 核心。
 
@@ -41,26 +41,26 @@ upstream: null
 
 ### 2.1 技术栈
 
-| 组件 | 技术 | 版本 | 验证状态 |
-|------|------|------|---------|
-| Python | CPython | ≥3.10（本机 3.13.5） | ✅ `mcp`/`filelock` 均要求 ≥3.10 |
-| MCP server | `mcp`（官方 Python SDK） | `==2.3.0` | ✅ pip 可解析；stdio 冒烟通过 |
-| 证据锁 | `filelock` | `==3.24.3` | ✅ Windows 加解锁冒烟通过 |
-| 插件运行时 | Orca `trusted-worker` + `pluginApi:1` | Orca ≥1.4.276 | ✅ v1.4.299 真机 H-1/H-2 |
-| Worker | Node ESM（`.mjs`） | Orca 内置 Node | ✅ PoC 已跑 |
-| 面板 | TSX + Orca components | 无构建 | ✅ `plugin check` 2 elements |
-| 测试 | Python `unittest` + Node `node:test` | stdlib | ✅ 无新增测试依赖 |
+| 组件       | 技术                                  | 版本                 | 验证状态                         |
+| ---------- | ------------------------------------- | -------------------- | -------------------------------- |
+| Python     | CPython                               | ≥3.10（本机 3.13.5） | ✅ `mcp`/`filelock` 均要求 ≥3.10 |
+| MCP server | `mcp`（官方 Python SDK）              | `==2.3.0`            | ✅ pip 可解析；stdio 冒烟通过    |
+| 证据锁     | `filelock`                            | `==3.24.3`           | ✅ Windows 加解锁冒烟通过        |
+| 插件运行时 | Orca `trusted-worker` + `pluginApi:1` | Orca ≥1.4.276        | ✅ v1.4.299 真机 H-1/H-2         |
+| Worker     | Node ESM（`.mjs`）                    | Orca 内置 Node       | ✅ PoC 已跑                      |
+| 面板       | TSX + Orca components                 | 无构建               | ✅ `plugin check` 2 elements     |
+| 测试       | Python `unittest` + Node `node:test`  | stdlib               | ✅ 无新增测试依赖                |
 
 ### 2.2 依赖版本验证
 
-| 依赖 | 声明版本 | PyPI 最新 | 兼容性 | 验证方式 |
-|------|---------|----------|--------|---------|
-| `mcp` | `==2.3.0` | 2.3.0 | ✅ | `pip index versions mcp`；`import mcp`；`MCPServer` stdio 冒烟 |
-| `filelock` | `==3.24.3` | 4.4.1 | ✅（3.x 主线） | `pip index versions filelock`；Windows 冒烟；4.4.1 为当日新发布，不采用 |
-| `jsonschema` | 由 `mcp` 传递 | 4.23.0 已安装 | ✅ | `importlib.metadata` |
-| `pydantic` | 由 `mcp` 传递 | 2.13.4 已安装 | ✅ | `importlib.metadata` |
-| `fastmcp` | 不采用 | 4.2.7 | — | 见 §11.3 拒绝理由 |
-| `portalocker` | 不采用 | 4.4.2 | — | 与 `filelock` 重复；不引入第二把锁 |
+| 依赖          | 声明版本      | PyPI 最新     | 兼容性         | 验证方式                                                                |
+| ------------- | ------------- | ------------- | -------------- | ----------------------------------------------------------------------- |
+| `mcp`         | `==2.3.0`     | 2.3.0         | ✅             | `pip index versions mcp`；`import mcp`；`MCPServer` stdio 冒烟          |
+| `filelock`    | `==3.24.3`    | 4.4.1         | ✅（3.x 主线） | `pip index versions filelock`；Windows 冒烟；4.4.1 为当日新发布，不采用 |
+| `jsonschema`  | 由 `mcp` 传递 | 4.23.0 已安装 | ✅             | `importlib.metadata`                                                    |
+| `pydantic`    | 由 `mcp` 传递 | 2.13.4 已安装 | ✅             | `importlib.metadata`                                                    |
+| `fastmcp`     | 不采用        | 4.2.7         | —              | 见 §11.3 拒绝理由                                                       |
+| `portalocker` | 不采用        | 4.4.2         | —              | 与 `filelock` 重复；不引入第二把锁                                      |
 
 **E1 读数（2026-12-09）**：
 
@@ -96,7 +96,7 @@ impl/
 │   │   ├── spec_service.py         # 状态/门禁/证据/审计
 │   │   ├── runner.py               # 固定命令表 + spec_runner gate-record
 │   │   ├── evidence.py             # filelock 追加 + 脱敏
-│   │   ├── tools.py                # 5 个 MCP 工具
+│   │   ├── tools.py                # 6 个 MCP 工具
 │   │   └── mcp_server.py           # MCPServer + 严格参数 middleware
 │   └── tests/                      # unittest
 ├── schemas/                        # 文档化 JSON Schema（运行时不加载）
@@ -139,11 +139,11 @@ def require_name(value: str, pattern: re.Pattern[str], code: str) -> str: ...
 
 #### 低效操作排除
 
-| 潜在低效 | 排除措施 |
-|---------|---------|
+| 潜在低效             | 排除措施                                      |
+| -------------------- | --------------------------------------------- |
 | 每次请求全仓递归扫描 | 只扫 `spec/*` 一层，且缓存 root/batch 解析 5s |
-| 反复 `stat` 大目录 | 只对候选目录的 4 个已知文件名 `stat` |
-| 读整份文档判 step | 只读前 4KB，匹配头部声明行 |
+| 反复 `stat` 大目录   | 只对候选目录的 4 个已知文件名 `stat`          |
+| 读整份文档判 step    | 只读前 4KB，匹配头部声明行                    |
 
 ### 3.2 `errors.py`
 
@@ -158,7 +158,7 @@ class SpecError(Exception):
 
 #### 职责
 
-唯一业务层：`status` / `step` / `gate` / `evidence` / `audit` / `append_evidence`。不依赖 Node、不依赖 Orca。
+唯一业务层：`status` / `step` / `gate` / `evidence` / `audit` / `append_evidence` / `record_evidence`。不依赖 Node、不依赖 Orca。
 
 #### 接口签名
 
@@ -176,6 +176,11 @@ def audit(root_arg: str | None, batch: str | None, active: str | None,
 def append_evidence(root_arg: str | None, batch: str | None,
                     active: str | None, record: dict,
                     batches_dir: str | None = None) -> dict: ...
+def record_evidence(root_arg: str | None, batch: str | None,
+                    active: str | None, summary: str, kind: str = "agent.step",
+                    tool: str = "spec_record_evidence", status: str = "ok",
+                    files: list[str] | None = None,
+                    batches_dir: str | None = None) -> dict: ...
 ```
 
 #### `status` 算法
@@ -185,7 +190,14 @@ def append_evidence(root_arg: str | None, batch: str | None,
 3. gate：读 `SR_SESSIONS_DIR` 或 `<specRoot>/tools/spec_runner/sessions`，取文件名以 `<batch_dir>-` 开头的最近 `.jsonl`（session 命名见 §3.4 第 2 条），解析最后一条 `event=="gate"`；无则 `{name:null,status:"pending",at:null}`。
 4. `evidenceCount`：流式数 `evidence/agent-tool.jsonl` 非空行，上限 100k 行；超限加 `warnings=["evidence_count_truncated"]`。
 5. `warnings`：当前 step 缺必需文档、无 evidence、gate 读数超过 24h。
-6. 输出 `SpecStatus`，追加可选 `batchDir`（schemaVersion=1 的可选字段）。
+6. `strict`：读便携 config（`SPEC_WORKFLOW_CONFIG` 或 `%APPDATA%/orca-spec-workflow/config.json`）的 `strictGate`，仅 `true` 时为 true；未配置默认 false（g2 修正，替换原硬编码）。
+7. 输出 `SpecStatus`，追加可选 `batchDir`（schemaVersion=1 的可选字段）。
+
+#### `record_evidence` 算法
+
+1. 解析 batch；校验 `summary` 非空、`kind` ∈ `agent.step|agent.note|gate|audit|tool.after`、`status` ∈ `ok|failed|skipped`、`tool` 非空、`files` 为字符串数组；非法输入抛 `MCP_INVALID_INPUT`。
+2. `batch` 用 `batch_display(batch_dir.name)`，`step` 用 `parse_step(batch_dir)`，调用方不能伪造。
+3. 复用 `evidence.append`（只追加、脱敏、64KB 截断）；再读 `evidenceCount` 返回 `{ok, id, path, batch, step, evidenceCount, record}`。
 
 #### `step` 算法
 
@@ -193,12 +205,12 @@ def append_evidence(root_arg: str | None, batch: str | None,
 
 #### 低效操作排除
 
-| 潜在低效 | 排除措施 |
-|---------|---------|
+| 潜在低效                 | 排除措施                           |
+| ------------------------ | ---------------------------------- |
 | 每次 status 全量读 JSONL | 只读最后一个 session 文件末尾 64KB |
-| 每次数 evidence 全文件 | 流式计数 + 100k 行上限 |
-| 重复发现 batch | 5s 进程内缓存（root+batch 键） |
-| 解析整份文档 | 只读前 4KB |
+| 每次数 evidence 全文件   | 流式计数 + 100k 行上限             |
+| 重复发现 batch           | 5s 进程内缓存（root+batch 键）     |
+| 解析整份文档             | 只读前 4KB                         |
 
 ### 3.4 `runner.py`
 
@@ -239,12 +251,12 @@ AUDIT_PHASES = {
 
 #### 低效操作排除
 
-| 潜在低效 | 排除措施 |
-|---------|---------|
-| 每次 gate 重新解析 README | 映射表编译期常量 |
-| 拼接 shell 字符串 | 只用 `list2cmdline`/`shlex.join` 生成展示串，执行永远走 argv |
-| 捕获无限输出 | stdout/stderr 各截断 8KB；`Popen` 逐块读并保留尾部 |
-| 重复 gate 同一步 | 面板/命令侧 5s 缓存；MCP 调用不缓存（Agent 需要真实结果） |
+| 潜在低效                  | 排除措施                                                     |
+| ------------------------- | ------------------------------------------------------------ |
+| 每次 gate 重新解析 README | 映射表编译期常量                                             |
+| 拼接 shell 字符串         | 只用 `list2cmdline`/`shlex.join` 生成展示串，执行永远走 argv |
+| 捕获无限输出              | stdout/stderr 各截断 8KB；`Popen` 逐块读并保留尾部           |
+| 重复 gate 同一步          | 面板/命令侧 5s 缓存；MCP 调用不缓存（Agent 需要真实结果）    |
 
 ### 3.5 `evidence.py`
 
@@ -256,7 +268,7 @@ def read(batch_dir: Path, limit: int) -> list[dict]: ...
 - 路径：`<batch>/evidence/agent-tool.jsonl`；锁文件 `agent-tool.jsonl.lock`。
 - `record` 必填：`ts`、`batch`、`step`、`kind`、`tool`、`status`、`summary`；`id` 由 `uuid4().hex[:12]` 生成。
 - 脱敏：`(api[_-]?key|token|password|secret)\s*[:=]\s*\S+` → `[REDACTED]`；`summary` 截 500 字；单条序列化上限 64KB。
-- 追加：`FileLock(lock, timeout=2)` → `open("a", encoding="utf-8")` → 单行 JSON + `\n` → `flush()` + `os.fsync()`。
+- 追加：`FileLock(lock, timeout=2)` → `open("a", encoding="utf-8")` → 单行 JSON + `\n` → `flush()` + `os.fsync()`；返回 `{ok, id, path, record}`。
 - 失败：抛 `EVIDENCE_WRITE_FAILED`；worker 侧 fallback 到 `orca.storage`（仅保留最近 20 条，不作为真值源）。
 
 ### 3.6 `tools.py`
@@ -284,12 +296,20 @@ def spec_evidence(batch: str | None = None, limit: int = 20,
 def spec_audit(batch: str | None = None, phase: str = "all",
                root: str | None = None,
                batches_dir: str | None = None) -> dict: ...
+
+@mcp.tool()
+def spec_record_evidence(summary: str, batch: str | None = None,
+                         kind: str = "agent.step", tool: str = "spec_record_evidence",
+                         status: str = "ok", files: list[str] | None = None,
+                         root: str | None = None,
+                         batches_dir: str | None = None) -> dict: ...
 ```
 
 - 业务失败抛 `ToolError(f"{code}: {message}")`；SDK 转 `is_error=True`（源码 `server.py` L446-L456）。
 - `limit` 夹在 `1..100`；`gate`/`phase` 先过白名单（`dc-validator|repo-stats` 与 `AUDIT_PHASES` 四项）；未知键抛 `ToolError`。
 - 批次根解析：`batches_dir` 参数 > `SPEC_BATCHES_DIR` env > `<root>/spec`；均经 realpath 存在性检查。
 - MCP 侧不读 Orca 设置：`spec_gate` 超时固定 120000ms（与 `gateTimeoutMs` 默认一致）。
+- `spec_record_evidence` 只追加 evidence（`ALLOWED` 白名单含 `summary/batch/kind/tool/status/files/root/batches_dir`）；`batch`/`step` 由服务层推导；字段非法抛 `ToolError("MCP_INVALID_INPUT: ...")`；写失败抛 `EVIDENCE_WRITE_FAILED`。用于 Bot/结构化会话等不触发 `agent.tool.after` 的路径。
 - 工具不提供写文档、改规则、执行任意脚本。
 
 ### 3.7 `mcp_server.py`
@@ -330,6 +350,7 @@ export default async function activate(orca) {
 - 命令返回字符串时 Orca 原样展示；`spec.showStatus` 返回一行摘要。
 - `agent.prompt.before`：`strictGate=false` 直接放行；否则内存缓存 ≤5s 用缓存，否则 `spawn status` 预算 1500ms（对齐 DESIGN §3.4，留 Orca 2s 预算余量）；只有 `gate.status=="failed"` 且 `runAt` ≤30s 才 `{deny}`；超时/异常一律放行并 `orca.log`。deny 判定优先用缓存（首个 await 前完成）；spawn 路径存在「host 已放行」竞态，属 fail-open 既定语义（plugin-host-api.md L408）。
 - `agent.tool.after`：观察型，不阻塞；`spawn append-evidence` 预算 2s；失败写 `orca.storage` fallback。
+- 便携 config：`writeWorkflowConfig` 写 `specRoot`/`batchesDir`/`activeBatch`/`strictGate`；activate 时若 `specRoot` 非空先写一次（失败 `orca.log`，不阻塞），`spec.configure` 后重写；MCP `SpecStatus.strict` 读该 `strictGate`。
 - `statusBar.update('spec-step', { text, tone, tooltip })`；`tone` 由 gate 状态映射。
 - `orca.log` 只输出错误码与耗时，不输出文档正文。
 
@@ -371,12 +392,11 @@ export function createServiceClient({ pythonPath, specRoot, batchesDir, timeoutM
   "engines": { "orca": ">=1.4.276" },
   "pluginApi": 1,
   "main": "worker/main.mjs",
-  "capabilities": [
-    { "kind": "settings:own" },
-    { "kind": "storage:own" }
-  ],
+  "capabilities": [{ "kind": "settings:own" }, { "kind": "storage:own" }],
   "contributes": {
-    "panels": [{ "id": "console", "title": "Spec Console", "entry": "src/panel.tsx", "ui": "components" }],
+    "panels": [
+      { "id": "console", "title": "Spec Console", "entry": "src/panel.tsx", "ui": "components" }
+    ],
     "commands": [
       { "id": "spec.refresh", "title": "Spec: Refresh" },
       { "id": "spec.runGate", "title": "Spec: Run Gate" },
@@ -389,13 +409,28 @@ export function createServiceClient({ pythonPath, specRoot, batchesDir, timeoutM
     ],
     "settings": [
       { "key": "specRoot", "title": "Spec root", "type": "string", "default": "" },
-      { "key": "batchesDir", "title": "Batches dir", "type": "string", "default": "", "description": "批次根目录；空 = <specRoot>/spec" },
+      {
+        "key": "batchesDir",
+        "title": "Batches dir",
+        "type": "string",
+        "default": "",
+        "description": "批次根目录；空 = <specRoot>/spec"
+      },
       { "key": "pythonPath", "title": "Python", "type": "string", "default": "python" },
       { "key": "activeBatch", "title": "Active batch", "type": "string", "default": "" },
       { "key": "strictGate", "title": "Strict gate", "type": "boolean", "default": false },
-      { "key": "gateTimeoutMs", "title": "Gate timeout (ms)", "type": "integer", "default": 120000, "minimum": 5000, "maximum": 600000 }
+      {
+        "key": "gateTimeoutMs",
+        "title": "Gate timeout (ms)",
+        "type": "integer",
+        "default": 120000,
+        "minimum": 5000,
+        "maximum": 600000
+      }
     ],
-    "mcpServers": [{ "name": "spec-runner", "command": "__PYTHON__", "args": ["-m", "spec_workflow_mcp"] }]
+    "mcpServers": [
+      { "name": "spec-runner", "command": "__PYTHON__", "args": ["-m", "spec_workflow_mcp"] }
+    ]
   }
 }
 ```
@@ -436,7 +471,7 @@ class SpecStatus:
     updatedAt: str
 ```
 
-`GateResult` / `EvidenceRecord` 字段与 DESIGN §6.2/§6.3 一致；新增可选 `runAt`、`batchDir`。
+`GateResult` / `EvidenceRecord` 字段与 DESIGN §6.2/§6.3 一致；新增可选 `runAt`、`batchDir`。`SpecStatus.strict` 来自便携 config `strictGate`（`paths.strict_gate()`）。
 
 ### 4.2 CLI
 
@@ -461,16 +496,16 @@ python -m spec_workflow_mcp append-evidence --stdin [...]
 
 ### 4.4 Worker 命令与 hook
 
-| 类型 | ID/事件 | 行为 |
-|------|---------|------|
-| Command | `spec.refresh` | 重新发现 batch，刷新缓存与状态栏，返回摘要 |
-| Command | `spec.runGate` | 跑当前批量 + `dc-validator`，返回 `GateResult` 摘要 |
-| Command | `spec.showStatus` | 返回一行 `Spec: <batch> / Step <n> / gate <status>` |
-| Panel request | `spec.status` | 返回 `SpecStatus` JSON |
-| Panel request | `spec.configure` | 写入 `specRoot`/`batchesDir`/`pythonPath`/`activeBatch`/`strictGate`/`gateTimeoutMs` 并刷新；真机验收用 |
-| Panel request | `spec.refresh` / `spec.runGate` / `spec.showStatus` | 与同名命令共享实现，供 `dev request` 验收 |
-| Hook | `agent.prompt.before` | §3.8 规则 allow/deny |
-| Hook | `agent.tool.after` | 追加 evidence，失败 fallback |
+| 类型          | ID/事件                                             | 行为                                                                                                    |
+| ------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Command       | `spec.refresh`                                      | 重新发现 batch，刷新缓存与状态栏，返回摘要                                                              |
+| Command       | `spec.runGate`                                      | 跑当前批量 + `dc-validator`，返回 `GateResult` 摘要                                                     |
+| Command       | `spec.showStatus`                                   | 返回一行 `Spec: <batch> / Step <n> / gate <status>`                                                     |
+| Panel request | `spec.status`                                       | 返回 `SpecStatus` JSON                                                                                  |
+| Panel request | `spec.configure`                                    | 写入 `specRoot`/`batchesDir`/`pythonPath`/`activeBatch`/`strictGate`/`gateTimeoutMs` 并刷新；真机验收用 |
+| Panel request | `spec.refresh` / `spec.runGate` / `spec.showStatus` | 与同名命令共享实现，供 `dev request` 验收                                                               |
+| Hook          | `agent.prompt.before`                               | §3.8 规则 allow/deny                                                                                    |
+| Hook          | `agent.tool.after`                                  | 追加 evidence，失败 fallback                                                                            |
 
 > DESIGN §4.1 的 `spec.openConsole` 在 Orca Host API 无 `panels.open`，无法由命令打开面板；实施改为 `spec.showStatus`，面板由用户在 Plugins/面板 UI 打开。该偏差在 Step 8 回写 DESIGN。
 
@@ -484,19 +519,19 @@ python -m spec_workflow_mcp append-evidence --stdin [...]
 
 ### 5.1 Python 版本
 
-| Python | 支持 | 说明 |
-|--------|------|------|
-| 3.10 | ✅ | `mcp`/`filelock` 下限 |
-| 3.11–3.13 | ✅ | 本机 3.13.5 实测 |
-| 3.9 | ❌ | `mcp` 2.x 要求 ≥3.10 |
+| Python    | 支持 | 说明                  |
+| --------- | ---- | --------------------- |
+| 3.10      | ✅   | `mcp`/`filelock` 下限 |
+| 3.11–3.13 | ✅   | 本机 3.13.5 实测      |
+| 3.9       | ❌   | `mcp` 2.x 要求 ≥3.10  |
 
 ### 5.2 依赖兼容
 
-| 组合 | 兼容 | 验证 |
-|------|------|------|
-| `mcp==2.3.0` + `pydantic 2.13.4` + `jsonschema 4.23.0` | ✅ | `Client`/`MCPServer` 冒烟 |
-| `filelock==3.24.3` + Windows 10 | ✅ | `FileLock` 加解锁 |
-| `filelock==3.24.3` + Linux/macOS | ✅（源码锚点） | `_unix.py` `fcntl.flock`；Step 9 实测 |
+| 组合                                                   | 兼容           | 验证                                  |
+| ------------------------------------------------------ | -------------- | ------------------------------------- |
+| `mcp==2.3.0` + `pydantic 2.13.4` + `jsonschema 4.23.0` | ✅             | `Client`/`MCPServer` 冒烟             |
+| `filelock==3.24.3` + Windows 10                        | ✅             | `FileLock` 加解锁                     |
+| `filelock==3.24.3` + Linux/macOS                       | ✅（源码锚点） | `_unix.py` `fcntl.flock`；Step 9 实测 |
 
 ### 5.3 向后兼容
 
@@ -509,24 +544,24 @@ python -m spec_workflow_mcp append-evidence --stdin [...]
 
 ## 6. 错误处理实施
 
-| 错误场景（DESIGN §7） | 异常类型 | 处理代码 | 测试 |
-|----------------------|---------|---------|------|
-| `SPEC_ROOT_MISSING` | `SpecError` | `paths.resolve_root` | `test_paths.py` |
-| `PYTHON_MISSING` | `SpecError` | `spec-service-client` spawn error | `worker.test.mjs` |
-| `PYTHON_PACKAGE_MISSING` | `SpecError` | stderr 匹配 `No module named spec_workflow_mcp` | `worker.test.mjs` |
-| `PYTHON_EXIT_NONZERO` | `SpecError` | 非 0 且 stdout 无结构化错误 → stderr 尾部 | `worker.test.mjs` |
-| `GATE_TIMEOUT` | `SpecError` | `runner._run` 超时 + `_terminate_tree` | `test_gate.py` |
-| `GATE_PARSE_ERROR` | `ServiceError` | worker 客户端：Python stdout 非 JSON（`spec-service-client.mjs`）；MCP 侧不抛 | `worker.test.mjs` |
-| `GATE_EXIT_NONZERO` | 正常返回 | `ok=false` + findings | `test_gate.py` |
-| `GATE_RUNNER_MISSING` | `SpecError` | runner 不存在；结果仍返回 | `test_gate.py` |
-| `EVIDENCE_WRITE_FAILED` | `SpecError` | `evidence.append` 捕获后抛 | `test_evidence.py` |
-| `EVIDENCE_READ_FAILED` | `SpecError` | `evidence.read_report` OSError；坏行跳过并在 status warnings 报数 | `test_evidence.py` / `test_status.py` |
-| `AUDIT_FAILED` | `SpecError` | `runner.audit` 非 0 或解析失败 | `test_gate.py` |
-| `HOOK_TIMEOUT` | 无异常 | hook 预算 1500ms，超时 allow + log | `worker.test.mjs` |
-| `MCP_INVALID_INPUT` | `MCPError(-32602)` / `ToolError` | 严格参数 middleware / 工具白名单 | `test_mcp_protocol.py` |
-| `MCP_OUTPUT_TOO_LARGE` | 正常返回 | 截断 + `truncated=true` | `test_evidence.py` |
-| `BATCH_NOT_FOUND` | `SpecError` | `paths.resolve_batch` | `test_paths.py` |
-| `BATCH_AMBIGUOUS` | `SpecError` | `P-001` 匹配多个目录 | `test_paths.py` |
+| 错误场景（DESIGN §7）    | 异常类型                         | 处理代码                                                                      | 测试                                  |
+| ------------------------ | -------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------- |
+| `SPEC_ROOT_MISSING`      | `SpecError`                      | `paths.resolve_root`                                                          | `test_paths.py`                       |
+| `PYTHON_MISSING`         | `SpecError`                      | `spec-service-client` spawn error                                             | `worker.test.mjs`                     |
+| `PYTHON_PACKAGE_MISSING` | `SpecError`                      | stderr 匹配 `No module named spec_workflow_mcp`                               | `worker.test.mjs`                     |
+| `PYTHON_EXIT_NONZERO`    | `SpecError`                      | 非 0 且 stdout 无结构化错误 → stderr 尾部                                     | `worker.test.mjs`                     |
+| `GATE_TIMEOUT`           | `SpecError`                      | `runner._run` 超时 + `_terminate_tree`                                        | `test_gate.py`                        |
+| `GATE_PARSE_ERROR`       | `ServiceError`                   | worker 客户端：Python stdout 非 JSON（`spec-service-client.mjs`）；MCP 侧不抛 | `worker.test.mjs`                     |
+| `GATE_EXIT_NONZERO`      | 正常返回                         | `ok=false` + findings                                                         | `test_gate.py`                        |
+| `GATE_RUNNER_MISSING`    | `SpecError`                      | runner 不存在；结果仍返回                                                     | `test_gate.py`                        |
+| `EVIDENCE_WRITE_FAILED`  | `SpecError`                      | `evidence.append` 捕获后抛                                                    | `test_evidence.py`                    |
+| `EVIDENCE_READ_FAILED`   | `SpecError`                      | `evidence.read_report` OSError；坏行跳过并在 status warnings 报数             | `test_evidence.py` / `test_status.py` |
+| `AUDIT_FAILED`           | `SpecError`                      | `runner.audit` 非 0 或解析失败                                                | `test_gate.py`                        |
+| `HOOK_TIMEOUT`           | 无异常                           | hook 预算 1500ms，超时 allow + log                                            | `worker.test.mjs`                     |
+| `MCP_INVALID_INPUT`      | `MCPError(-32602)` / `ToolError` | 严格参数 middleware / 工具白名单                                              | `test_mcp_protocol.py`                |
+| `MCP_OUTPUT_TOO_LARGE`   | 正常返回                         | 截断 + `truncated=true`                                                       | `test_evidence.py`                    |
+| `BATCH_NOT_FOUND`        | `SpecError`                      | `paths.resolve_batch`                                                         | `test_paths.py`                       |
+| `BATCH_AMBIGUOUS`        | `SpecError`                      | `P-001` 匹配多个目录                                                          | `test_paths.py`                       |
 
 原则：所有异常带错误码；不允许空 catch；MCP 侧 `ToolError` → `is_error=true`，不抛裸栈。
 
@@ -534,20 +569,20 @@ python -m spec_workflow_mcp append-evidence --stdin [...]
 
 ## 7. 不变式实施
 
-| 不变式（DESIGN §8） | 实施位置 | 验证方式 |
-|---------------------|---------|---------|
-| I-1 真值源 | 全部读写只走 `spec_service`；无流程 DB | 代码审查 + `git diff` 无 `src/` |
-| I-2 零核心改动 | `impl/` 独立目录 | `git diff --stat src/` 为空 |
-| I-3 禁止 shell 拼接 | `runner.py`/`spec-service-client` 只用 argv | 单测断言无 `shell=True` |
-| I-4 realpath 包含（归属根 = batchesDir / specRoot） | `paths.py` | 穿越/绝对路径/设备名单测 |
-| I-5 固定子命令 | `GATES`/`AUDIT_PHASES` 白名单 | 未知 gate/phase 单测 |
-| I-6 失败不得 ok=true | `runner.gate`/`audit` | 非 0/超时/解析失败单测 |
-| I-7 hook fail-open | 清单 `onError:"pass"` + handler 预算 | 真机 `plugin dev emit` + 日志 |
-| I-8 evidence 只追加 | `evidence.append` + `FileLock` | 并发追加单测 |
-| I-9 版本门禁 | 清单 `engines`/`pluginApi` | `plugin validate` |
-| I-10 卸载不删真值源 | 插件不写文档；fallback 只在插件存储 | 审查 + 卸载演练 |
-| I-11 输出上限 | tails 8KB / record 64KB / panel 50 | 截断单测 |
-| I-12 跨平台 Python | 发现链 `pythonPath → python → python3 → py -3` | Windows 实测 + POSIX 单测 |
+| 不变式（DESIGN §8）                                 | 实施位置                                       | 验证方式                        |
+| --------------------------------------------------- | ---------------------------------------------- | ------------------------------- |
+| I-1 真值源                                          | 全部读写只走 `spec_service`；无流程 DB         | 代码审查 + `git diff` 无 `src/` |
+| I-2 零核心改动                                      | `impl/` 独立目录                               | `git diff --stat src/` 为空     |
+| I-3 禁止 shell 拼接                                 | `runner.py`/`spec-service-client` 只用 argv    | 单测断言无 `shell=True`         |
+| I-4 realpath 包含（归属根 = batchesDir / specRoot） | `paths.py`                                     | 穿越/绝对路径/设备名单测        |
+| I-5 固定子命令                                      | `GATES`/`AUDIT_PHASES` 白名单                  | 未知 gate/phase 单测            |
+| I-6 失败不得 ok=true                                | `runner.gate`/`audit`                          | 非 0/超时/解析失败单测          |
+| I-7 hook fail-open                                  | 清单 `onError:"pass"` + handler 预算           | 真机 `plugin dev emit` + 日志   |
+| I-8 evidence 只追加                                 | `evidence.append` + `FileLock`                 | 并发追加单测                    |
+| I-9 版本门禁                                        | 清单 `engines`/`pluginApi`                     | `plugin validate`               |
+| I-10 卸载不删真值源                                 | 插件不写文档；fallback 只在插件存储            | 审查 + 卸载演练                 |
+| I-11 输出上限                                       | tails 8KB / record 64KB / panel 50             | 截断单测                        |
+| I-12 跨平台 Python                                  | 发现链 `pythonPath → python → python3 → py -3` | Windows 实测 + POSIX 单测       |
 
 ---
 
@@ -557,15 +592,15 @@ python -m spec_workflow_mcp append-evidence --stdin [...]
 
 > RULE-5 修复后实测：Python **30/30**、Node **6/6**（含发现链、GATE_PARSE_ERROR、64KB 对抗、limit 夹紧、穿越向量、坏行报数回归）。
 
-| 模块 | 测试文件 | 覆盖 | 覆盖率目标 |
-|------|---------|------|----------|
-| `paths` | `test_paths.py` | root/batchesDir/batch/穿越/歧义 | 90% |
-| `spec_service` | `test_status.py` | step 解析、gate 读数（含 session 命名前缀闭环）、warnings | 85% |
-| `runner` | `test_gate.py` | 白名单、超时、非 0、runner 缺失、命令装配（含批次 files） | 85% |
-| `evidence` | `test_evidence.py` | 并发追加、坏行、64KB 截断、脱敏 | 90% |
-| `tools` | `test_tools.py` | 五个工具正常/错误路径 | 85% |
-| MCP 协议 | `test_mcp_protocol.py` | initialize/list_tools/call_tool/未知字段/未知工具 | 80% |
-| worker | `test/worker.test.mjs` | 命令注册、hook deny/allow、缓存、fallback、错误码映射 | 80% |
+| 模块           | 测试文件               | 覆盖                                                      | 覆盖率目标 |
+| -------------- | ---------------------- | --------------------------------------------------------- | ---------- |
+| `paths`        | `test_paths.py`        | root/batchesDir/batch/穿越/歧义                           | 90%        |
+| `spec_service` | `test_status.py`       | step 解析、gate 读数（含 session 命名前缀闭环）、warnings | 85%        |
+| `runner`       | `test_gate.py`         | 白名单、超时、非 0、runner 缺失、命令装配（含批次 files） | 85%        |
+| `evidence`     | `test_evidence.py`     | 并发追加、坏行、64KB 截断、脱敏                           | 90%        |
+| `tools`        | `test_tools.py`        | 六个工具正常/错误路径（含显式 evidence 追加与非法字段）   | 85%        |
+| MCP 协议       | `test_mcp_protocol.py` | initialize/list_tools/call_tool/未知字段/未知工具         | 80%        |
+| worker         | `test/worker.test.mjs` | 命令注册、hook deny/allow、缓存、fallback、错误码映射     | 80%        |
 
 ### 8.2 集成测试
 
@@ -610,19 +645,21 @@ orca plugin logs local.spec-workflow --json
 
 **已登记偏差（回写状态）**：
 
-| ID | 偏差 | 原因 | 回写状态 |
-| --- | --- | --- | --- |
-| DEV-1 | `spec.openConsole` → `spec.showStatus` | Orca Host API 无 `panels.open`，命令不能打开插件面板 | 已回写（DESIGN v1.4 §4.1） |
-| DEV-2 | `impl/mcp/*.py` → `impl/mcp/spec_workflow_mcp/*.py` | 用 `python -m` 启动，避免 mcpServers 绝对路径 | 已回写（DESIGN v1.4 §3.2） |
-| DEV-3 | batch 发现用文档 mtime，不用每 batch `PROGRESS.md` | Spec_Workflow 的 `PROGRESS.md` 是仓库级 `docs/PROGRESS.md` | 已回写（DESIGN v1.4 D-9） |
-| DEV-4 | 新增 `PYTHON_PACKAGE_MISSING` / `PYTHON_EXIT_NONZERO` / `GATE_RUNNER_MISSING` / `BATCH_AMBIGUOUS` | 部署形态与进程错误需要可区分错误码 | 已回写（DESIGN v1.4 §7） |
-| DEV-5 | `mcpServers` 用 `python -m spec_workflow_mcp` + 一次性 `pip install` | Orca 原样写 args，不做插件根解析（U-9） | 已回写（DESIGN v1.4 §4.3/U-9） |
-| DEV-6 | 单根 → 双根：新增 `batchesDir`（批次归属根），gate files = 批次四文档，console-gen 移出 GATES | 单根模型无法表达「工具在框架仓、批次文档在外部仓」的自管理（REVIEW-I1 F-I1-1） | 已回写（DESIGN v1.5 §4.1/§4.3/I-4/§10.1） |
-| DEV-7 | worker client 物理路径 `worker/`（非 `src/worker/`） | worker 模块与 `main.mjs` 同目录更自然 | 已回写（DESIGN v1.5 §3.2） |
-| DEV-8 | capabilities 去掉 `agent:read` | hooks 无需能力（plugin-host-api.md L408） | 已回写（DESIGN v1.5 §4.1 注记/§10.1） |
-| DEV-9 | 坏行不抛码：跳过 + `SpecStatus.warnings` 报数 `evidence_bad_lines=N` | 「返回已读部分+错误码」对坏行过强；报数即可不伪造 | 已回写（DESIGN v1.6 §7） |
-| DEV-10 | `GATE_PARSE_ERROR` 仅 worker 客户端侧（Python stdout 非 JSON） | Python 服务自身输出恒为 JSON；该码不可能来自 MCP 侧 | 已回写（DESIGN v1.6 §4.2） |
-| DEV-11 | §7 补 `GATE_UNKNOWN` / `GATE_RECORD_FAILED` / `PYTHON_TIMEOUT` | 实现期新增码未入设计表 | 已回写（DESIGN v1.6 §7） |
+| ID     | 偏差                                                                                              | 原因                                                                                                    | 回写状态                                  |
+| ------ | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| DEV-1  | `spec.openConsole` → `spec.showStatus`                                                            | Orca Host API 无 `panels.open`，命令不能打开插件面板                                                    | 已回写（DESIGN v1.4 §4.1）                |
+| DEV-2  | `impl/mcp/*.py` → `impl/mcp/spec_workflow_mcp/*.py`                                               | 用 `python -m` 启动，避免 mcpServers 绝对路径                                                           | 已回写（DESIGN v1.4 §3.2）                |
+| DEV-3  | batch 发现用文档 mtime，不用每 batch `PROGRESS.md`                                                | Spec_Workflow 的 `PROGRESS.md` 是仓库级 `docs/PROGRESS.md`                                              | 已回写（DESIGN v1.4 D-9）                 |
+| DEV-4  | 新增 `PYTHON_PACKAGE_MISSING` / `PYTHON_EXIT_NONZERO` / `GATE_RUNNER_MISSING` / `BATCH_AMBIGUOUS` | 部署形态与进程错误需要可区分错误码                                                                      | 已回写（DESIGN v1.4 §7）                  |
+| DEV-5  | `mcpServers` 用 `python -m spec_workflow_mcp` + 一次性 `pip install`                              | Orca 原样写 args，不做插件根解析（U-9）                                                                 | 已回写（DESIGN v1.4 §4.3/U-9）            |
+| DEV-6  | 单根 → 双根：新增 `batchesDir`（批次归属根），gate files = 批次四文档，console-gen 移出 GATES     | 单根模型无法表达「工具在框架仓、批次文档在外部仓」的自管理（REVIEW-I1 F-I1-1）                          | 已回写（DESIGN v1.5 §4.1/§4.3/I-4/§10.1） |
+| DEV-7  | worker client 物理路径 `worker/`（非 `src/worker/`）                                              | worker 模块与 `main.mjs` 同目录更自然                                                                   | 已回写（DESIGN v1.5 §3.2）                |
+| DEV-8  | capabilities 去掉 `agent:read`                                                                    | hooks 无需能力（plugin-host-api.md L408）                                                               | 已回写（DESIGN v1.5 §4.1 注记/§10.1）     |
+| DEV-9  | 坏行不抛码：跳过 + `SpecStatus.warnings` 报数 `evidence_bad_lines=N`                              | 「返回已读部分+错误码」对坏行过强；报数即可不伪造                                                       | 已回写（DESIGN v1.6 §7）                  |
+| DEV-10 | `GATE_PARSE_ERROR` 仅 worker 客户端侧（Python stdout 非 JSON）                                    | Python 服务自身输出恒为 JSON；该码不可能来自 MCP 侧                                                     | 已回写（DESIGN v1.6 §4.2）                |
+| DEV-11 | §7 补 `GATE_UNKNOWN` / `GATE_RECORD_FAILED` / `PYTHON_TIMEOUT`                                    | 实现期新增码未入设计表                                                                                  | 已回写（DESIGN v1.6 §7）                  |
+| DEV-12 | 新增 `spec_record_evidence` MCP 工具（第 6 个工具）                                               | Bot/结构化会话删除 `ORCA_PANE_KEY`，`agent.tool.after` 不触发；需显式证据写入通道（P-003 §14.3 选项 A） | 已回写（DESIGN v1.7 §1.2/§1.3/§4.2）      |
+| DEV-13 | `SpecStatus.strict` 改读便携 config `strictGate`（worker 写入）                                   | 原硬编码 false 不反映 worker 设置（P-003 §14.4）                                                        | 已回写（DESIGN v1.7 §4.3/§6.1）           |
 
 ### 9.4 低效操作排除
 
@@ -705,11 +742,11 @@ orca plugin logs local.spec-workflow --json
 
 ### 11.1 外部方案扫描
 
-| 仓库/包 | 版本或 commit | 许可证 | 维护状态 | 成熟度证据 | 适配度 |
-|---|---|---|---|---|---|
-| `modelcontextprotocol/python-sdk`（PyPI `mcp`） | `2.3.0`（release 2026-10-02） | MIT | active | 官方 SDK；PyPI 连续发布至 2.3.0；本机安装 | 高 |
-| `jlowin/fastmcp`（PyPI `fastmcp`） | `4.2.7` | Apache-2.0（PyPI classifier） | active | 独立 FastMCP 发行版；PyPI 连续发布 | 中 |
-| `tox-dev/filelock`（PyPI `filelock`） | `3.24.3`（latest 4.4.1, 2026-12-09） | MIT | active | pip/virtualenv 生态广泛使用；PyPI 连续发布 | 高 |
+| 仓库/包                                         | 版本或 commit                        | 许可证                        | 维护状态 | 成熟度证据                                 | 适配度 |
+| ----------------------------------------------- | ------------------------------------ | ----------------------------- | -------- | ------------------------------------------ | ------ |
+| `modelcontextprotocol/python-sdk`（PyPI `mcp`） | `2.3.0`（release 2026-10-02）        | MIT                           | active   | 官方 SDK；PyPI 连续发布至 2.3.0；本机安装  | 高     |
+| `jlowin/fastmcp`（PyPI `fastmcp`）              | `4.2.7`                              | Apache-2.0（PyPI classifier） | active   | 独立 FastMCP 发行版；PyPI 连续发布         | 中     |
+| `tox-dev/filelock`（PyPI `filelock`）           | `3.24.3`（latest 4.4.1, 2026-12-09） | MIT                           | active   | pip/virtualenv 生态广泛使用；PyPI 连续发布 | 高     |
 
 > `filelock` 单候选说明：本批只需要跨平台文件锁；`filelock` 已覆盖 Windows `msvcrt` 与 POSIX `fcntl`，再引入 `portalocker` 属重复依赖，故不列第二候选。
 

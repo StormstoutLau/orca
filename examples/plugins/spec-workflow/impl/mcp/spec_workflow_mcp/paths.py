@@ -38,6 +38,10 @@ def _config() -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def strict_gate() -> bool:
+    return _config().get("strictGate") is True
+
+
 def resolve_root(explicit: str | None = None) -> Path:
     raw = explicit or os.environ.get("SPEC_ROOT") or _config().get("specRoot")
     if not raw:

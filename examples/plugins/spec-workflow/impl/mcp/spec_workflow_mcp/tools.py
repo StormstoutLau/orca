@@ -15,6 +15,16 @@ ALLOWED = {
     "spec_gate": {"batch", "gate", "root", "batches_dir"},
     "spec_evidence": {"batch", "limit", "root", "batches_dir"},
     "spec_audit": {"batch", "phase", "root", "batches_dir"},
+    "spec_record_evidence": {
+        "summary",
+        "batch",
+        "kind",
+        "tool",
+        "status",
+        "files",
+        "root",
+        "batches_dir",
+    },
 }
 
 mcp = MCPServer(
@@ -82,3 +92,29 @@ def spec_audit(
 ) -> dict:
     """Run a whitelisted audit phase for the batch."""
     return _call(spec_service.audit, root, batch, None, phase, 120_000, batches_dir)
+
+
+@mcp.tool()
+def spec_record_evidence(
+    summary: str,
+    batch: str | None = None,
+    kind: str = "agent.step",
+    tool: str = "spec_record_evidence",
+    status: str = "ok",
+    files: list[str] | None = None,
+    root: str | None = None,
+    batches_dir: str | None = None,
+) -> dict:
+    """Append one evidence record for the batch and return the new record and count."""
+    return _call(
+        spec_service.record_evidence,
+        root,
+        batch,
+        None,
+        summary,
+        kind,
+        tool,
+        status,
+        files,
+        batches_dir,
+    )

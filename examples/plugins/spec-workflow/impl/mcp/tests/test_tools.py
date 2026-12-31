@@ -52,6 +52,28 @@ class ToolsTest(unittest.TestCase):
         self.assertEqual(len(tools.spec_evidence(limit=0)), 1)
         self.assertEqual(len(tools.spec_evidence(limit=999)), 3)
 
+    def test_record_evidence_appends_and_counts(self) -> None:
+        result = tools.spec_record_evidence(
+            summary="step 3 gate pass", files=["DESIGN.md"]
+        )
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["batch"], "P-001")
+        self.assertEqual(result["step"], 3)
+        self.assertEqual(result["evidenceCount"], 1)
+        self.assertTrue(result["id"].startswith("ev-"))
+        self.assertEqual(result["record"]["kind"], "agent.step")
+        self.assertEqual(result["record"]["files"], ["DESIGN.md"])
+        self.assertEqual(tools.spec_status()["evidenceCount"], 1)
+        self.assertEqual(tools.spec_evidence(limit=1)[0]["summary"], "step 3 gate pass")
+
+    def test_record_evidence_rejects_invalid_fields(self) -> None:
+        with self.assertRaises(ToolError) as ctx:
+            tools.spec_record_evidence(summary="x", kind="bogus")
+        self.assertIn("MCP_INVALID_INPUT", str(ctx.exception))
+        with self.assertRaises(ToolError) as ctx:
+            tools.spec_record_evidence(summary="   ")
+        self.assertIn("MCP_INVALID_INPUT", str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

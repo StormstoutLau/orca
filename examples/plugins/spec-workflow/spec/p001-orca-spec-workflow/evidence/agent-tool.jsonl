@@ -1,1 +1,2 @@
 {"schemaVersion":1,"id":"ev-a45988958a2a","ts":"2026-12-09T09:12:29.133560Z","batch":"P-001","step":7,"kind":"tool.after","tool":"read_file","status":"unknown","summary":"read_file","files":["DESIGN.md"]}
+{"schemaVersion":1,"id":"ev-5780ca15248d","ts":"2026-12-31T15:38:38.053519Z","batch":"P-001","step":7,"kind":"agent.step","tool":"spec_record_evidence","status":"ok","summary":"只读流程校验：batch P-001，step 7 CHECKLIST，gate dc-validator ok=true exitCode=0（DC 契约校验通过：4 文件，0 结果，0 违规），audit phase=all ok=true exitCode=0，findings 1 条","files":["CHECKLIST.md"]}

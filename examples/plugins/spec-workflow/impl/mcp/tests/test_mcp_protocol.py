@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import sys
 import tempfile
@@ -33,11 +34,23 @@ class McpProtocolTest(unittest.TestCase):
                 env=env,
                 cwd=str(PACKAGE_ROOT)
             )
-            names, result, extra_error = asyncio.run(self._run(params))
-        self.assertEqual(names, ["spec_status", "spec_step", "spec_gate", "spec_evidence", "spec_audit"])
+            names, result, extra_error, recorded = asyncio.run(self._run(params))
+        self.assertEqual(
+            names,
+            [
+                "spec_status",
+                "spec_step",
+                "spec_gate",
+                "spec_evidence",
+                "spec_audit",
+                "spec_record_evidence",
+            ],
+        )
         self.assertFalse(result.is_error)
         self.assertIn("P-001", result.content[0].text)
         self.assertTrue(extra_error)
+        self.assertFalse(recorded.is_error)
+        self.assertEqual(json.loads(recorded.content[0].text)["evidenceCount"], 1)
 
     async def _run(self, params: StdioServerParameters):
         async with Client(stdio_client(params)) as client:
@@ -49,7 +62,8 @@ class McpProtocolTest(unittest.TestCase):
                 extra_error = False
             except MCPError as exc:
                 extra_error = exc.code == -32602
-            return names, result, extra_error
+            recorded = await client.call_tool("spec_record_evidence", {"summary": "probe"})
+            return names, result, extra_error, recorded
 
 
 if __name__ == "__main__":

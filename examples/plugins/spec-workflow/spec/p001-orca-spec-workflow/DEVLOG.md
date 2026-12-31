@@ -27,8 +27,8 @@
 | 12-09 | CI 读数    | `spec-workflow-plugin` matrix（run 48285952965）：ubuntu 3.10/3.13、windows 3.10/3.13 通过；macOS 两作业排队 25 分钟后被 GitHub 取消（runner 不可用，非测试失败）；main push lint 与 blocking guards 通过                                                                                                                                                                                                                                                                                                                                     |
 | 12-09 | 设置修复   | 批次路径迁移后同步：插件设置 `batchesDir`、全局 `devPluginPaths`（payload+sha256+revision）、bot-tools MCP 参数/env、便携 config。重启 Orca：因清单变更需重新审批（ap1-d3a9c4ed…，权限不变）；editable 包仍指旧路径 → 新路径重装；`spec.status` 返回 `P-001 / Step 7 / gate passed / evidence 1`，面板截图无错误                                                                                                                                                                                                                              |
 | 12-09 | 开发版启动 | `pnpm dev` 连续失败：先报 Electron dist 缺失、GitHub 下载超时；恢复后仍报 `[profile-state]`。最小 Electron 探针定位：`ELECTRON_FORCE_IS_PACKAGED=true` 使 `app.isPackaged=true`，worker 被解析到 `resources/app.asar/out/main/...` 后退出。修复：缓存恢复 Electron 45.6.1 + `path.txt`、持久化 `ELECTRON_CACHE`/`ELECTRON_MIRROR`、移除强打包变量。dev 实例 ready，插件 running，`spec.status` = P-001/Step 7/gate passed，面板截图无错误                                                                                                     |
-| 12-09 | 开发版闪退 | dev 运行中 Rolldown 多线程 `oxc_allocator out of memory`，Electron 以 `-1073740791`（`0xC0000409` fail-fast）退出。Windows Event 2004：node.exe 9.44GB + Trae CN 约 6GB，提交内存不足。判定为构建 OOM（非插件问题）；清理残留实例。缓解参数 `ORCA_DEV_BUNDLED=0`、单实例、限制并发/内存；尚未复跑验证                                                                                                                                                                                                                                         |
-| 12-09 | 缓解复跑   | `ORCA_DEV_BUNDLED=0` + `NODE_OPTIONS=--max-old-space-size=4096` + 单实例，直接执行三段 dev 脚本（绕过 pnpm 每次 install）。运行约 10 分钟无 OOM：node 峰值约 0.83GB、Electron 约 0.43GB；插件 running，`spec.status` = P-001/Step 7/gate passed。`graphState` 仍 unavailable，`plugin shot` 超时（隐藏窗口 + 非打包渲染器），RPC 验证通过；实例已停止                                                                                                                                                                                         |
+| 12-09 | 开发版闪退 | dev 运行中 Rolldown 多线程 `oxc_allocator out of memory`，Electron 以 `-1073740791`（`0xC0000409` fail-fast）退出。Windows Event 2004：node.exe 9.44GB + Trae CN 约 6GB，提交内存不足。判定为构建 OOM（非插件问题）；清理残留实例。缓解参数 `ORCA_DEV_BUNDLED=0`（旧基线 v1.4.299；v1.4.324+ 见 P-002 §7.4）、单实例、限制并发/内存；尚未复跑验证                                                                                                                                                                                             |
+| 12-09 | 缓解复跑   | `ORCA_DEV_BUNDLED=0`（旧基线 v1.4.299）+ `NODE_OPTIONS=--max-old-space-size=4096` + 单实例，直接执行三段 dev 脚本（绕过 pnpm 每次 install）。运行约 10 分钟无 OOM：node 峰值约 0.83GB、Electron 约 0.43GB；插件 running，`spec.status` = P-001/Step 7/gate passed。`graphState` 仍 unavailable，`plugin shot` 超时（隐藏窗口 + 非打包渲染器），RPC 验证通过；实例已停止                                                                                                                                                                       |
 | 12-28 | 对齐上游   | 上游最新正式版 `v1.4.324`（12-27）；fork 基线 `6b1314b8`（12-07）落后 11,229 commits / 28 个 release。方案 A：备份并 restore 10 个旧快照残留 → 提交文档 `9e8ec79` → GitHub API 以 `v1.4.324` tree 为 base 重放 75 个新增文件 → fork main `d180f392`；备份 tag `backup/pre-v1.4.324`；相对上游仅 75 files +7,556 insertions                                                                                                                                                                                                                    |
 | 12-28 | 升级验证   | `pnpm install --frozen-lockfile`（npmmirror 临时 registry）：Electron 45.6.1→45.8.2、Vite 8.4.1→8.4.4、rolldown 新增 1.5.1（electron-vite 仍 1.2.16）。Python 31/31、Node 11/11；后台 dev 运行 10.6 分钟无 OOM：node ~842MB、Electron 合计 ~1.4GB；插件 running，`spec.status` = P-001/Step 7/gate passed/evidence 1；实例已停止                                                                                                                                                                                                              |
 | 12-28 | 去重复跑   | `pnpm-workspace.yaml` `overrides` 加 `rolldown: 1.5.1`（pnpm 12 不读 `package.json` 的 `pnpm` 字段）；lockfile 移除 1.2.16 条目；electron-vite 与 vite 均解析到 `rolldown@1.5.1`。复跑 10.4 分钟无 OOM：node ~850MB、Electron 合计 ~1.3GB（主进程 ~390MB、renderer ~519MB）；插件 running，`spec.status` = P-001/Step 7/gate passed/evidence 1；实例已停止                                                                                                                                                                                    |
@@ -40,6 +40,7 @@
 | 12-31 | P-003 补档 | v1.3：§12 补档 New Agent vs New Bot 功能价值分析；§13 补档 RPC 原生派发 vs Orca 编排的优点与不可替代性（人的决策面、组织身份与多入口、代码生命周期；吸收协议与结果，不接管调度器与引擎）                                                                                                                                                                                                                                                                                                                                                      |
 | 12-31 | P1 验证    | P-003 P1 单 Bot 全流程：dev 用默认 bundled 模式（`ORCA_DEV_BUNDLED=0` 在 v1.4.324 下渲染器因 `agent-hook-relay.ts` 引入 `node:crypto` 被 Vite 外部化而崩溃）；创建 `Spec Commander`（claude/sonnet-5/full-access），写入 SOUL.md、`skillProjects=[orca-main]`、`hostMcpServers=true`、`strictGate=true`；Bot 调用 `spec_status/spec_step/spec_gate/spec_audit/spec_evidence` 全部成功，gate 记录落盘 `F:\Spec_Workflow\tools\spec_runner\sessions\p001-orca-spec-workflow-dc-validator-20261231.jsonl`（22:16:40 pass）；`evidenceCount` 仍 1 |
 | 12-31 | P1 缺口    | 自动 evidence 未新增：Bot 走 structured session，子进程环境删除 `ORCA_PANE_KEY`（`structured-session-child-env.ts:35-46`），`claude-hook.cmd` 直接退出，`agent.tool.after` 不触发；需新增显式 evidence 写入工具（见 P-003 §14.3）；另 `spec.status.strict` 硬编码 false（`spec_service.py:205`）                                                                                                                                                                                                                                              |
+| 12-31 | P1 修正    | g1+g2：新增第 6 个 MCP 工具 `spec_record_evidence`（只追加，字段白名单，返回 id/evidenceCount；SOUL.md 每步调用）；`SpecStatus.strict` 改读便携 config `strictGate`（worker activate/`spec.configure` 写入）；Python 34/34、Node 11/11。真机 Bot 复跑：strict=true，evidenceCount 1→2（`ev-5780ca15248d`，kind=agent.step，files=CHECKLIST.md），gate 2026-12-31T23:38:30+08:00 passed、warnings=[]；g3：P-002 v1.4 §7.4 标注 `ORCA_DEV_BUNDLED=0` 仅旧基线（v1.4.324 下渲染器 `node:crypto` 外部化崩溃）                                     |
 
 ## 决策依据（12-09 P0 收口与开发版排障）
 
@@ -53,9 +54,9 @@
 8. **启动失败定位**：`profile-state` 通用文案掩盖了真实 `MODULE_NOT_FOUND` → 临时打印原始错误 + 最小 Electron 探针（直接 spawn built worker）分层定位；真实 DB 初始化返回 `ok:true, revision:0`，排除 DB/worker 本身。
 9. **不改核心代码**：根因是环境变量触发 Electron `isPackaged` 误判（Windows 实现为 exe 名 ≠ `electron.exe`，`ELECTRON_FORCE_IS_PACKAGED` 则直接短路为 true）→ 清环境变量即可，不 patch Orca 源码。
 10. **闪退判定**：Windows Event 2004 直接点名 node.exe 占用 9.44GB、提交内存不足，Rolldown 报 `oxc_allocator out of memory` → 判为构建 OOM，而非插件/业务逻辑故障。
-11. **缓解优先环境侧**：单实例 + `ORCA_DEV_BUNDLED=0` + 限制并发/关闭大内存应用；不改源码，避免把环境内存问题误修成代码问题。
+11. **缓解优先环境侧**：单实例 + `ORCA_DEV_BUNDLED=0`（仅旧基线 v1.4.299；v1.4.324+ 下该参数会让渲染器崩溃，见 P-002 §7.4）+ 限制并发/关闭大内存应用；不改源码，避免把环境内存问题误修成代码问题。
 12. **绕过重复安装**：`pnpm dev` 的依赖校验每次重跑 install/postinstall，会清空 `node_modules/electron/dist` 并重新下载；复跑改为直接执行 `build-workspace-packages → ensure-native-runtime → run-electron-vite-dev` 三段脚本，保留已恢复的 Electron 与稳定内存。
-13. **RPC 可作无 UI 验证**：隐藏窗口下 `ORCA_DEV_BUNDLED=0` 的 UI graph 未就绪（`plugin shot` 超时），但 `plugin dev request spec.status` 正常，功能验证不依赖截图。
+13. **RPC 可作无 UI 验证**：隐藏窗口下 `ORCA_DEV_BUNDLED=0`（旧基线）的 UI graph 未就绪（`plugin shot` 超时），但 `plugin dev request spec.status` 正常，功能验证不依赖截图；v1.4.324+ 默认 bundled 模式下隐藏窗口 CDP 截图可用。
 
 ## 关键命令与读数
 
@@ -92,7 +93,7 @@ D:\orca-main\out\bin\orca-dev.cmd plugin shot local.spec-workflow --panel consol
 # 闪退取证与缓解
 Get-WinEvent -FilterHashtable @{LogName='System'; Id=2004; StartTime=(Get-Date).AddHours(-3)}  # 虚拟内存不足
 Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 15 Id,ProcessName,WorkingSet64
-$env:ORCA_DEV_BUNDLED='0'; $env:NODE_OPTIONS='--max-old-space-size=4096'; corepack pnpm dev
+$env:ORCA_DEV_BUNDLED='0'; $env:NODE_OPTIONS='--max-old-space-size=4096'; corepack pnpm dev  # 仅旧基线 v1.4.299；v1.4.324+ 不要设 ORCA_DEV_BUNDLED=0（P-002 §7.4）
 # 缓解复跑（绕过 pnpm install）
 node config/scripts/workspace-package-build/build-workspace-packages.mjs
 node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
@@ -106,7 +107,7 @@ gh api -X PATCH repos/StormstoutLau/orca/git/refs/heads/main -f sha=d180f392 -F 
 git fetch --depth=1 --filter=blob:none origin main   # 本地浅取新 main
 git sparse-checkout disable                          # 补齐 34,413 个 blob 并物化工作区
 $env:npm_config_registry='https://registry.npmmirror.com'; corepack pnpm install --frozen-lockfile
-Remove-Item Env:ELECTRON_FORCE_IS_PACKAGED; $env:ORCA_BACKGROUND_LAUNCH='1'; $env:ORCA_DEV_BUNDLED='0'; $env:NODE_OPTIONS='--max-old-space-size=4096'
+Remove-Item Env:ELECTRON_FORCE_IS_PACKAGED; $env:ORCA_BACKGROUND_LAUNCH='1'; $env:ORCA_DEV_BUNDLED='0'; $env:NODE_OPTIONS='--max-old-space-size=4096'  # ORCA_DEV_BUNDLED=0 仅旧基线 v1.4.299；v1.4.324+ 用默认 bundled 模式（P-002 §7.4）
 node config/scripts/development/launch/run-electron-vite-dev.mjs
 D:\orca-main\out\bin\orca-dev.cmd plugin list
 D:\orca-main\out\bin\orca-dev.cmd plugin dev request local.spec-workflow spec.status --json
@@ -140,12 +141,14 @@ ORCA_BACKGROUND_LAUNCH=1 corepack pnpm check:changed --base=2aeb16b2  # 63 → �
 17. **多实例叠加**：后台保留的 dev 实例与手动启动的实例会同时构建；dev 日志 skills 扫描从 `roots=24/skills=0` 变为 `roots=58/skills=412` 可作为多实例线索，启动前必须确认无残留 electron/Vite。
 18. **退出码语义**：`-1073740791` = `0xC0000409`（fail-fast/abort），常为 Rust panic 或分配失败后的强制终止，不等同于普通 JS 异常。
 19. **`pnpm dev` 的隐式重装**：依赖校验会每次执行 install/postinstall，重置 Electron dist；内存排障时应固定运行环境，避免把重装开销误判为应用内存增长。
-20. **隐藏窗口 UI 限制**：`ORCA_DEV_BUNDLED=0` 下隐藏窗口的 UI graph 可能长期未就绪；用 RPC/`spec.status` 验证功能，UI 截图需可见窗口或默认 bundled 模式。
+20. **隐藏窗口 UI 限制**：`ORCA_DEV_BUNDLED=0`（旧基线 v1.4.299）下隐藏窗口的 UI graph 可能长期未就绪；用 RPC/`spec.status` 验证功能。v1.4.324+ 必须用默认 bundled dev 模式（`ORCA_DEV_BUNDLED=0` 会因 `agent-hook-relay.ts` 的 `node:crypto` 被 Vite 浏览器外部化而渲染器崩溃），隐藏窗口 CDP 截图可用（P-002 §7.4）。
 21. **上游同步走 API**：网络约 60–100KB/s，直接 fetch 11,000+ 提交会在 ~50MB 断开；用 GitHub API 以目标 tag 的 tree 为 `base_tree` 重放新增文件，再 `PATCH main`，本地浅取后补齐 blob。
 22. **旧快照残留**：工作区 10 个核心文件差异时间戳早于基线提交，内容恰好撤销上游修复（#59493 等）；同步前必须确认并 restore，否则会把旧版回归带进新基线。
 23. **进程环境变量**：`ELECTRON_FORCE_IS_PACKAGED=true` 可能只存在于当前 Shell 进程（用户/系统环境为空）；dev 启动前在进程内清除，否则误入 `app.asar` 并误用 `Roaming\orca` 配置。
 24. **pnpm 12 配置位置**：`package.json` 的 `pnpm` 字段不再被读取（`pnpm.overrides` 被忽略并告警）；override 必须写在 `pnpm-workspace.yaml` 的 `overrides` 下。
 25. **新增测试文件要登记 runner**：`check:changed` 改到 `pnpm-workspace.yaml`/`pnpm-lock.yaml` 会触发全量检查；`worker.test.mjs` 虽由独立 workflow 执行，未登记 `TEST_RUNNERS` 仍会被 `test file runners` 判失败（`8ae9d7bc` 修复）。
+26. **structured/Bot 会话不触发 `agent.tool.after`**：子进程环境删除 `ORCA_PANE_KEY`，`claude-hook.cmd` 直接退出；需要显式 evidence 写入通道（`spec_record_evidence`），不能只依赖 hook。
+27. **便携 config 是 worker→MCP 的设置传播通道**：`strictGate` 等设置需由 worker 写入 `%APPDATA%/orca-spec-workflow/config.json`，MCP 侧 `SpecStatus` 才能反映真实值；仅存 Orca settings 会导致 Python 服务看不到。
 
 ## 遗留（更新于 12-31）
 
@@ -155,13 +158,15 @@ ORCA_BACKGROUND_LAUNCH=1 corepack pnpm check:changed --base=2aeb16b2  # 63 → �
 - PoC 插件已卸载，MCP `spec-runner` 已由 Orca 自动清理；源码保留作取证
 - dev profile `%APPDATA%\orca-dev` 已授权并配置插件；验证后 dev 实例已停止，诊断探针与 Electron 40 已清理
 - 已持久化 `ELECTRON_MIRROR` / `ELECTRON_CACHE`；`ELECTRON_FORCE_IS_PACKAGED` 仅当前执行环境存在，启动前移除
-- 开发版闪退已定位为构建 OOM；`ORCA_DEV_BUNDLED=0` + 4GB 堆 + 单实例/三段脚本复跑通过（约 10 分钟无 OOM），但隐藏窗口下 UI graph 未就绪；当前无 dev 实例运行
+- 开发版闪退已定位为构建 OOM；`ORCA_DEV_BUNDLED=0` + 4GB 堆 + 单实例/三段脚本在旧基线（v1.4.299）复跑通过（约 10 分钟无 OOM），但隐藏窗口下 UI graph 未就绪；v1.4.324 起 `ORCA_DEV_BUNDLED=0` 会触发渲染器崩溃（`agent-hook-relay.ts` 的 `node:crypto` 被 Vite 外部化），改用默认 bundled dev 模式（见 `../p002-rolldown-oom/RESEARCH.md` §7.4）；当前无 dev 实例运行
 - 12-30 任务协作派发分析：结合 Spec Workflow 插件 + Orca Bot 编排 + RPC 三机集群，形成分层派发策略。插件不自动驱动 Agent，需常驻指令显式调用 MCP 工具；Orca Bot 三层（身份/编排/派发）；RPC 铁律每站 1 并发、readonly 共享锁、分波调度；成本策略默认本地模型、仅评审 escalation 到 CodeBuddy（硬性额度上限）；证据统一回收映射为 Spec evidence。完整分析见 `../p003-task-collaboration/RESEARCH.md`
 - 12-30 回归完成：`check:changed --base=2aeb16b2` 64/64 通过；补齐 `worker.test.mjs` 的 `TEST_RUNNERS` 登记（`8ae9d7bc`，已推送，详见 `../p002-rolldown-oom/RESEARCH.md` §7.3）；剩余待办仍为 macOS 实测与 PERF-5 纯净首屏
 - 12-31 P-003 修正：§10 取代原“3 类常驻角色”提案；核心为前沿指挥 + 开源执行 + OpenCodeReview 审查臂 + 异构评审；待办新增 OCR recall 偏低、前沿跑腿风险、OCR JSON → Spec evidence 映射（详见 `../p003-task-collaboration/RESEARCH.md` §10）
 - 12-31 P-003 v1.2 追加：子代理派发（RPC `agent-cli` 任务卡）与三站异构基座评估（mistral-5-nano / qwen3.8-flash-next / glm-5.3-flash）；前置缺口为停 pair、隧道/cc-switch、ROUTE_TABLE/JUDGE_TABLE 条目（详见 `../p003-task-collaboration/RESEARCH.md` §11）
 - 12-31 P-002 v1.3 补档：上游版本更新评估细节入档（§7.1），修正 §7 未完成验证与 §0 第 5 条过期表述
-- 12-31 P-003 v1.3 补档：§12 New Agent vs New Bot 价值分析、§13 RPC 原生派发 vs Orca 编排不可替代性（此前仅对话分析，现全部落档）- 12-31 P1 单 Bot 验证：核心流程通过（`Spec Commander` 完成 5 个 MCP 工具调用，gate 记录落盘），自动 evidence 缺口待补（P-003 §14）；dev 实例验证后已停止
+- 12-31 P-003 v1.3 补档：§12 New Agent vs New Bot 价值分析、§13 RPC 原生派发 vs Orca 编排不可替代性（此前仅对话分析，现全部落档）
+- 12-31 P1 单 Bot 验证：核心流程通过（`Spec Commander` 完成 5 个 MCP 工具调用，gate 记录落盘），自动 evidence 缺口待补（P-003 §14）；dev 实例验证后已停止
+- 12-31 P1 缺口关闭：g1 新增 `spec_record_evidence`（MCP 6 工具）并复跑 Bot 写入 `ev-5780ca15248d`（evidenceCount 1→2）；g2 `strict` 读便携 config `strictGate`（真机 strict=true）；g3 P-002 §7.4/DEVLOG 旧 dev 参数标注；dev 实例已停止
 
 ## Orca API 路径与主窗口对话链路（12-10 分析）
 

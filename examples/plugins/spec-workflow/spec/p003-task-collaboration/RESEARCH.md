@@ -1,8 +1,8 @@
 ---
 id: p003-task-collaboration-RESEARCH
-type: research
-version: 1.3
-status: active
+type: design
+version: 1.4
+status: in-review
 date: 2026-12-31
 depends: [p001-orca-spec-workflow-DEVLOG, p002-rolldown-oom-RESEARCH]
 upstream: null
@@ -12,11 +12,12 @@ upstream: null
 
 > **Spec 步骤**: Step 1-2
 > 批次：`p003-task-collaboration`（诊断轻批，T3 口径）
-> 时间：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31）
+> 时间：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31）
 > 裁剪说明：纯调研/分析，零运行时与接口变更；四件套合并为本文件，后续若实施去重升级再补 DESIGN/CHECKLIST。
 > **v1.1 修正**：§10 替换原“3 类常驻角色 + 任务级临时 agent”提案，改为“前沿闭源指挥 + 开源/本地执行 + 确定性审查臂（OpenCodeReview）+ 异构评审”。§0 第 4 条与 §7 路线图已同步修订。
 > **v1.2 追加**：§11 分析如何借本地集群 RPC 框架派发子代理任务，以及把“B+C 加载 dsv41 + A 加载 qwen3.8-flash-next”转换为“三站独立加载 mistral-5-nano / qwen3.8-flash-next / glm-5.3-flash 三个异构基座”的可行性、缺口与落地步骤。
 > **v1.3 补档**：§12 补档 New Agent vs New Bot 功能价值分析；§13 补档 RPC 原生派发 vs Orca 编排的优点与不可替代性（此前仅对话分析，未落档）。
+> **v1.4 验证**：§14 记录 P1 单 Bot 全流程实测：`Spec Commander` 完成 `spec_status → spec_step → spec_gate → spec_audit → spec_evidence`，门禁记录落盘；同时发现 Bot 结构化会话不触发 `agent.tool.after`（自动 evidence 未新增）与 `spec.status.strict` 硬编码 false 两个缺口。
 
 ## 0. 结论摘要
 
@@ -29,6 +30,7 @@ upstream: null
 7. **v1.2 追加（见 §11）**：本地集群经 `agent-cli` 任务卡派发子代理（`task/split/batch/review`，readonly 锁 + `accept` 判据 + `.agent-run.json`）；当前 B+C 的 StrixFold dsv41 pair 占满两站，改为三站独立加载 mistral-5-nano（Mistral 族）/ qwen3.8-flash-next（Qwen 族）/ glm-5.3-flash（GLM 族）**内存可行、家族异构成立**，但需停 pair、重配隧道/cc-switch、补 `ROUTE_TABLE`/`JUDGE_TABLE` 条目，且 mistral-5-nano 为 Preview 仅宜作执行/初筛。
 8. **v1.3 补档（见 §12）**：**Agent 是“你操作的工具”，Bot 是“替你值班的同事”**；Bot 的不可替代价值在持续性、可委派、多入口、团队杠杆、专家协作、权限治理与注意力管理；代价是安全边界变宽、提示注入、运维复杂度、成本噪声与记忆腐化。
 9. **v1.3 补档（见 §13）**：RPC 解决“任务送到哪台机器跑”，Orca 编排解决“谁让它跑、谁批准、跑到一半怎么纠偏、结果给谁看、怎么复用”；Orca 的不可替代在**人的决策面、组织身份与多入口、代码生命周期**；Orca 吸收 RPC 应吸收协议与结果，不接管调度器与引擎。
+10. **v1.4 验证（见 §14）**：单 Bot（`Spec Commander`）已按 SOUL.md 完成 `spec_status → spec_step → spec_gate → spec_audit → spec_evidence`，门禁记录落盘、strictGate 已开启；但 Bot 结构化会话不触发 `agent.tool.after`（structured child env 删除 `ORCA_PANE_KEY`），自动 evidence 未新增，需补显式证据写入通道。
 
 ## 1. 现象与背景
 
@@ -322,13 +324,13 @@ cost_policy:
 
 ## 7. 可落地的实施路线图
 
-| 阶段             | 目标                           | 关键动作                                                                                                                                                        |
-| ---------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **P0（已完成）** | Spec Workflow 插件可用         | 插件安装、MCP 注入、面板/状态栏/命令验证                                                                                                                        |
-| **P1（进行中）** | 单 Bot 执行完整流程            | 1. 写 Bot 常驻指令（SOUL.md）<br>2. 配置 `skillProjects` + `strictGate`<br>3. 单步验证 `spec_status → spec_gate → spec_audit`                                   |
-| **P2**           | RPC 并行加速 Step 1/2/4        | 1. `inventory/projects.yaml` 注册 `orca-main`<br>2. 编写 `task-card-Step1-research.md`<br>3. `cluster.py agent runs` 监控三站<br>4. 对比串行 vs 并行 wall-clock |
-| **P3**           | Step 3/5/9 分波调度 + 证据统一 | 1. 实现 Orca 侧分波调度器（补 `needs=` 缺口）<br>2. RPC 产物 → Spec evidence 映射<br>3. `spec_evidence` 能看到并行分片                                          |
-| **P4**           | 成本治理 + 多 Bot 协作         | 1. 部署 `cost_policy` 配置（见 §10 修正）<br>2. 1 个前沿指挥/入口 Bot + 临时任务卡工人（非 4 个常驻 Bot）<br>3. OpenCodeReview 审查臂 + 异构 reviewer 接入      |
+| 阶段                             | 目标                           | 关键动作                                                                                                                                                                                                                             |
+| -------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **P0（已完成）**                 | Spec Workflow 插件可用         | 插件安装、MCP 注入、面板/状态栏/命令验证                                                                                                                                                                                             |
+| **P1（核心通过，证据链路待补）** | 单 Bot 执行完整流程            | 1. 写 Bot 常驻指令（SOUL.md）✅<br>2. 配置 `skillProjects` + `hostMcpServers` + `strictGate`✅<br>3. 实测 `spec_status → spec_step → spec_gate → spec_audit → spec_evidence`✅，门禁记录落盘；自动 evidence 未新增（§14.3 缺口待补） |
+| **P2**                           | RPC 并行加速 Step 1/2/4        | 1. `inventory/projects.yaml` 注册 `orca-main`<br>2. 编写 `task-card-Step1-research.md`<br>3. `cluster.py agent runs` 监控三站<br>4. 对比串行 vs 并行 wall-clock                                                                      |
+| **P3**                           | Step 3/5/9 分波调度 + 证据统一 | 1. 实现 Orca 侧分波调度器（补 `needs=` 缺口）<br>2. RPC 产物 → Spec evidence 映射<br>3. `spec_evidence` 能看到并行分片                                                                                                               |
+| **P4**                           | 成本治理 + 多 Bot 协作         | 1. 部署 `cost_policy` 配置（见 §10 修正）<br>2. 1 个前沿指挥/入口 Bot + 临时任务卡工人（非 4 个常驻 Bot）<br>3. OpenCodeReview 审查臂 + 异构 reviewer 接入                                                                           |
 
 ## 8. 证据索引
 
@@ -360,18 +362,19 @@ cost_policy:
 
 ## 9. 待办与风险
 
-| 项                      | 说明                                                                                     |
-| ----------------------- | ---------------------------------------------------------------------------------------- |
-| `needs=` 依赖执行未实现 | RPC 侧 draft，Orca 侧需分波调度兜底                                                      |
-| 多 Bot 群聊协作未验证   | peer request、审批 dock 需实测                                                           |
-| CodeBuddy 额度硬限制    | 需在 `cost_policy` 中配置并监控                                                          |
-| macOS CI 仍待补         | GitHub runner 不可用，非测试失败                                                         |
-| 证据映射工具缺失        | RPC `agent-out` / OCR JSON → Spec evidence 需开发转换器                                  |
-| OCR recall 偏低         | 必须配异构 reviewer / adversarial critic 补 recall（§10.4）                              |
-| 前沿模型被“跑腿”风险    | 任务卡强制 `readonly`/`accept`；指挥只做决策；每批上限（§10.6）                          |
-| 三站异构未登记          | `ROUTE_TABLE`/`JUDGE_TABLE` 缺 mistral/glm 条目；`strixfold/dsv41` station 过期（§11.3） |
-| 停 pair 影响主会话      | 三站独立需停 StrixFold dsv41 pair 并重配 cc-switch/隧道（§11.2）                         |
-| mistral-5-nano Preview  | 不进生产基线，仅宜作执行/初筛；作判官前先补评测（§11.5）                                 |
+| 项                      | 说明                                                                                            |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| `needs=` 依赖执行未实现 | RPC 侧 draft，Orca 侧需分波调度兜底                                                             |
+| 多 Bot 群聊协作未验证   | peer request、审批 dock 需实测                                                                  |
+| CodeBuddy 额度硬限制    | 需在 `cost_policy` 中配置并监控                                                                 |
+| macOS CI 仍待补         | GitHub runner 不可用，非测试失败                                                                |
+| 证据映射工具缺失        | RPC `agent-out` / OCR JSON → Spec evidence 需开发转换器                                         |
+| Bot 会话自动证据缺口    | structured session 删除 `ORCA_PANE_KEY`，`agent.tool.after` 不触发；需显式证据写入工具（§14.3） |
+| OCR recall 偏低         | 必须配异构 reviewer / adversarial critic 补 recall（§10.4）                                     |
+| 前沿模型被“跑腿”风险    | 任务卡强制 `readonly`/`accept`；指挥只做决策；每批上限（§10.6）                                 |
+| 三站异构未登记          | `ROUTE_TABLE`/`JUDGE_TABLE` 缺 mistral/glm 条目；`strixfold/dsv41` station 过期（§11.3）        |
+| 停 pair 影响主会话      | 三站独立需停 StrixFold dsv41 pair 并重配 cc-switch/隧道（§11.2）                                |
+| mistral-5-nano Preview  | 不进生产基线，仅宜作执行/初筛；作判官前先补评测（§11.5）                                        |
 
 ## 10. 修正（v1.1）：前沿指挥 + 开源执行 + 确定性审查
 
@@ -714,8 +717,52 @@ Orca：身份、入口、审批、会话、worktree/diff、团队共享、证据
 
 “Orca 吸收 RPC”正确的吸收对象是**协议与结果**（TaskContract/RunReport/Verdict → 会话/证据/审批），不是**调度器与引擎**。Orca 编排的不可替代性，归根到底是把“机器能算”变成了“组织敢用”。
 
+## 14. P1 单 Bot 全流程验证（12-31）
+
+### 14.1 环境与配置
+
+- dev 实例：默认 bundled dev 模式（`ORCA_BACKGROUND_LAUNCH=1` + `--shared-profile`，profile `%APPDATA%\orca-dev`），CDP 显式 `REMOTE_DEBUGGING_PORT=9348`（端口 sweep 曾报无空闲端口）。
+- 注意：v1.4.324 下 `ORCA_DEV_BUNDLED=0` 会触发渲染器崩溃：`agent-status-run.ts` → `agent-hook-relay.ts` 引入 `node:crypto` 被 Vite 浏览器外部化；默认 bundled dev 模式正常。P-002 的旧缓解参数仅对旧基线适用。
+- 指挥 Bot：`Spec Commander`（id `838e44be-ff88-4f01-adbf-d15cb8b95b68`，folder `spec-commander`，chatSessionId `a16b40ab-6426-435f-b7ff-926bf727ee48`）
+  - agent `claude`、model `claude-sonnet-5`、permissionMode `full-access`（经 cc-switch `127.0.0.1:15721` → RPC 集群）
+  - `skillProjects`: `["3b2932ca-2b92-4542-bd1f-1186bb501394"]`（orca-main 仓库 id；设置页显示技能 1）
+  - `hostMcpServers: true`（Tools 页可见 `Spec runner`，Bot 成功调用全部 5 个 MCP 工具）
+  - `SOUL.md`：常驻指令（每次先 `spec_status`/`spec_step`，每步 `spec_gate`→`spec_audit`→`spec_evidence`；不跳过/不绕过 strictGate/不伪造输出）；聊天 UI 显示「已应用更新后的灵魂」。
+- 插件设置：`strictGate: true`、`activeBatch: p001-orca-spec-workflow`；`spec.status` 的 `strict` 字段为 Python 硬编码 `false`（`spec_service.py:205`），不代表 worker 的 strictGate。
+
+### 14.2 流程读数（Bot 实际调用）
+
+| 步骤 | 工具                           | 真实读数                                                                                                                        |
+| ---- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | `spec_status`                  | batch P-001、step 7（CHECKLIST）、gate dc-validator passed（2026-12-09T17:13:10+08:00）、evidenceCount 1、warning gate 超过 24h |
+| 2    | `spec_step`                    | step 7、requiredDocs `CHECKLIST.md`                                                                                             |
+| 3    | `spec_gate(gate=dc-validator)` | ok=true、exitCode=0、findings「DC 契约校验通过：4 文件，0 结果，0 违规」、durationMs 1728                                       |
+| 4    | `spec_audit(phase=all)`        | ok=true、exitCode=0、findings 1、durationMs 228；Bot 指出工具参数是 `phase` 而非 `scope`                                        |
+| 5    | `spec_evidence`                | 最新记录 `ev-a45988958a2a`（2026-12-09，kind tool.after，tool read_file），evidenceCount 1                                      |
+
+- 运行后插件 `spec.status`：gate 更新为 `2026-12-31T22:16:40+08:00` passed、warnings=[]、evidenceCount 仍为 1。
+- 门禁持久记录：`F:\Spec_Workflow\tools\spec_runner\sessions\p001-orca-spec-workflow-dc-validator-20261231.jsonl`（ts `2026-12-31T22:16:40+08:00`，verdict pass，exit 0，head `13f4b8a1…`）。
+
+### 14.3 发现的缺口：Bot 结构化会话不触发 `agent.tool.after`
+
+- 现象：Bot 调用 5 个 MCP 工具后，`evidence/agent-tool.jsonl` 未新增行（仍 205 bytes / 12-28），`evidenceCount` 仍 1；插件日志也无 `spec.evidence.failed`（说明 hook 未触发，而非写入失败）。
+- 根因：Bot 聊天走 Structured Agent Session，启动时 `src/main/runtime/agent-session/environment/structured-session-child-env.ts:35-46` 主动删除 `ORCA_PANE_KEY` 与 hook 运行时环境变量（注释：“Omit pane identity: hooks and mobile status assume a live PTY leaf”）；`~/.orca/agent-hooks/claude-hook.cmd:3` / `claude-hook-impl.cmd:7` 在无 `ORCA_PANE_KEY` 时直接退出，PostToolUse 不会上报；`agent.tool.after` 仅由 `src/main/agent-hooks/tool-events/agent-tool-plugin-hooks.ts` 在 hook 请求中触发。
+- 影响：`agent.tool.after` 自动证据只覆盖 PTY 终端里的 agent；Bot/结构化会话需要显式证据写入通道，否则 P1「Bot 走完流程并留下 evidence」不成立。
+- 选项：
+  - A（推荐，插件侧小改）：新增 `spec_record_evidence`（或 `spec_evidence` 追加模式）MCP 工具，SOUL.md 要求每步结束调用；需按规范补 P-001 的 DESIGN/IMPLEMENTATION/CHECKLIST 与测试。
+  - B（Orca 核心）：让 structured session 也向插件派发 `agent.tool.after`；改动面大，宜作为上游提案。
+
+### 14.4 strictGate 复核
+
+- 插件设置 `strictGate=true`，worker `main.mjs:176` 读取并在 `agent.prompt.before` 中调用 `decidePrompt(status, true)`；当前 gate passed，不触发拒绝。
+- 拒绝路径（gate failed + 程序化 prompt → deny）由 P-001 HOOK-1 真机验证覆盖；`spec.status.strict` 字段恒为 false 属展示字段缺陷，建议后续修正为读取 strictGate。
+
+### 14.5 结论
+
+P1 核心链路通过：单 Bot 按 SOUL.md 完成 `spec_status → spec_step → spec_gate → spec_audit → spec_evidence`，真实读数一致，门禁记录持久化，`skillProjects`/`hostMcpServers`/`strictGate` 均生效。未通过项：自动 evidence 写入（缺口见 §14.3）。下一步按选项 A 补证据写入工具后再复跑，方可把 P1 标为完成。
+
 ---
 
-**落档时间**：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31）  
+**落档时间**：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31）
 **分析基座**：DeepSeek-V4.1-Flash  
 **依赖批次**：P-001（Spec Workflow 插件）、P-002（Rolldown OOM 分析）

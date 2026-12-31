@@ -1,7 +1,7 @@
 # P-001 开发日志（DEVLOG）
 
 > 批次：`p001-orca-spec-workflow`（Orca × Spec Workflow 适配层）
-> 时间跨度：2026-12-08 ~ 2026-12-30
+> 时间跨度：2026-12-08 ~ 2026-12-31
 > 会话基座：调研/设计/实施主体 = DeepSeek-V4.1-Flash；Step 4/6 独立复审与 Step 10 自评 = GLM-5.3-Flash（RULE-5 异构）
 
 ## 时间线
@@ -34,6 +34,7 @@
 | 12-28 | 去重复跑   | `pnpm-workspace.yaml` `overrides` 加 `rolldown: 1.5.1`（pnpm 12 不读 `package.json` 的 `pnpm` 字段）；lockfile 移除 1.2.16 条目；electron-vite 与 vite 均解析到 `rolldown@1.5.1`。复跑 10.4 分钟无 OOM：node ~850MB、Electron 合计 ~1.3GB（主进程 ~390MB、renderer ~519MB）；插件 running，`spec.status` = P-001/Step 7/gate passed/evidence 1；实例已停止                                                                                |
 | 12-30 | 回归验证   | `corepack pnpm check:changed --base=2aeb16b2` 触发 63 项：62 通过、1 失败（`test file runners`：`worker.test.mjs` 未被任何 runner 收集）；在 `TEST_RUNNERS` 登记 `spec-workflow-plugin.yml` 的 `node --test` runner 后复跑 64/64 通过（57.8s）；提交 `8ae9d7bc` 并推送。另：默认基线 `origin/main` 下仅检查到未跟踪的 `.codebuddy/settings.local.json`，已按 oxfmt 格式化                                                                 |
 | 12-30 | CI 回填    | 以 CI run 48285952965 回填 COMPAT-2（Linux）/COMPAT-5（Py3.10/3.13）为通过（ubuntu/windows × 3.10/3.13 四作业成功）；验收统计 95=91+0+4 → 95=93+0+2；剩余待办 macOS（COMPAT-3）与 PERF-5 纯净首屏                                                                                                                                                                                                                                         |
+| 12-31 | P-003 修正 | 替换“3 类常驻角色 + 任务级临时 agent”提案：改为前沿闭源指挥（CodeBuddy/Claude，规划/裁决/疑难）+ 开源/本地执行（RPC 任务卡）+ OpenCodeReview 确定性审查臂 + 异构评审；外部锚点 Delegent（-67%/-59%）、TokenArb（-34~65%）、Humanize、Adversarial Review、OpenCodeReview（2.17× SEM-F1、5–15× 少 token）；常驻只保留 1 个指挥/入口 Bot。详见 `../p003-task-collaboration/RESEARCH.md` §10                                                  |
 
 ## 决策依据（12-09 P0 收口与开发版排障）
 
@@ -152,6 +153,7 @@ ORCA_BACKGROUND_LAUNCH=1 corepack pnpm check:changed --base=2aeb16b2  # 63 → �
 - 开发版闪退已定位为构建 OOM；`ORCA_DEV_BUNDLED=0` + 4GB 堆 + 单实例/三段脚本复跑通过（约 10 分钟无 OOM），但隐藏窗口下 UI graph 未就绪；当前无 dev 实例运行
 - 12-30 任务协作派发分析：结合 Spec Workflow 插件 + Orca Bot 编排 + RPC 三机集群，形成分层派发策略。插件不自动驱动 Agent，需常驻指令显式调用 MCP 工具；Orca Bot 三层（身份/编排/派发）；RPC 铁律每站 1 并发、readonly 共享锁、分波调度；成本策略默认本地模型、仅评审 escalation 到 CodeBuddy（硬性额度上限）；证据统一回收映射为 Spec evidence。完整分析见 `../p003-task-collaboration/RESEARCH.md`
 - 12-30 回归完成：`check:changed --base=2aeb16b2` 64/64 通过；补齐 `worker.test.mjs` 的 `TEST_RUNNERS` 登记（`8ae9d7bc`，已推送，详见 `../p002-rolldown-oom/RESEARCH.md` §7.3）；剩余待办仍为 macOS 实测与 PERF-5 纯净首屏
+- 12-31 P-003 修正：§10 取代原“3 类常驻角色”提案；核心为前沿指挥 + 开源执行 + OpenCodeReview 审查臂 + 异构评审；待办新增 OCR recall 偏低、前沿跑腿风险、OCR JSON → Spec evidence 映射（详见 `../p003-task-collaboration/RESEARCH.md` §10）
 
 ## Orca API 路径与主窗口对话链路（12-10 分析）
 

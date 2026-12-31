@@ -1,8 +1,8 @@
 ---
 id: p004-engineering-standards-IMPLEMENTATION
 type: design
-version: 1.0
-status: draft
+version: 1.1
+status: verified
 date: 2027-01-01
 depends: [p004-engineering-standards-DESIGN v1.0, p004-engineering-standards-RESEARCH v1.0]
 upstream: null
@@ -12,7 +12,7 @@ upstream: null
 
 > **Feature**: 工程规范批次（插件项目 + 主仓集成边界）
 > **创建日期**: 2027-01-01
-> **状态**: draft（Step 5-6 实施文档）
+> **状态**: verified（Step 5-6 实施文档；RULE-5 后修正测试名/计数/命令）
 > **Spec 步骤**: Step 5-6
 > **基于设计**: [DESIGN.md](./DESIGN.md) v1.0
 > **基于调研**: [RESEARCH.md](./RESEARCH.md) v1.0
@@ -177,16 +177,16 @@ def main(argv: list[str] | None = None) -> int:
 
 ## 6. 错误处理实施
 
-| 错误场景（来自 DESIGN §7）  | 处理                               | 测试                                               |
-| --------------------------- | ---------------------------------- | -------------------------------------------------- |
-| front-matter 不可解析       | `Violation("dc1", ..., "P1", ...)` | `test_unparsable_frontmatter`                      |
-| 缺七字段 / 非法 type/status | `dc1`/`dc2` P1                     | `test_missing_fields` / `test_invalid_vocab`       |
-| 相对链接不可解析            | `m5` P2                            | `test_broken_link` / `test_code_span_link_ignored` |
-| 版本引用过期                | `dc5` P2                           | `test_version_ref_mismatch`                        |
-| §10.1 算术不符              | `m4` P1                            | `test_checklist_stats_mismatch`                    |
-| IMPLEMENTATION 复用形态缺失 | `dc6` P2                           | `test_reuse_evidence_required`                     |
-| 无 front-matter             | 跳过                               | `test_non_dc_doc_skipped`                          |
-| 路径不存在                  | stderr + exit 2                    | `test_missing_path_exit_2`                         |
+| 错误场景（来自 DESIGN §7）  | 处理                               | 测试                                                                                                                      |
+| --------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| front-matter 不可解析       | `Violation("dc1", ..., "P1", ...)` | `test_unparsable_frontmatter`                                                                                             |
+| 缺七字段 / 非法 type/status | `dc1`/`dc2` P1                     | `test_missing_fields_and_invalid_vocab`                                                                                   |
+| 相对链接不可解析            | `m5` P2                            | `test_broken_link_and_code_span_ignored`                                                                                  |
+| 版本引用过期                | `dc5` P2                           | `test_version_ref_mismatch` / `test_version_ref_target_without_version_skipped`                                           |
+| §10.1 算术不符              | `m4` P1                            | `test_checklist_stats_mismatch` / `test_checklist_stats_total_mismatch` / `test_checklist_stats_missing_category_skipped` |
+| IMPLEMENTATION 复用形态缺失 | `dc6` P2                           | `test_reuse_evidence_required`                                                                                            |
+| 无 front-matter             | 跳过                               | `test_non_dc_doc_skipped`                                                                                                 |
+| 路径不存在                  | stderr + exit 2                    | `test_cli_exit_codes`                                                                                                     |
 
 ---
 
@@ -209,23 +209,24 @@ def main(argv: list[str] | None = None) -> int:
 
 ### 8.1 单元测试
 
-| 模块              | 测试文件                           | 测试数 | 说明                                       |
-| ----------------- | ---------------------------------- | ------ | ------------------------------------------ |
-| `check_spec_docs` | `impl/mcp/tests/test_spec_docs.py` | 9      | 正例 2 + 反例 6 + 退出码 1（解析器正反例） |
+| 模块              | 测试文件                           | 测试数 | 说明                                                         |
+| ----------------- | ---------------------------------- | ------ | ------------------------------------------------------------ |
+| `check_spec_docs` | `impl/mcp/tests/test_spec_docs.py` | 13     | 正例/跳过 2 + 反例 10 + CLI 退出码 1（含 RULE-5 复审补测 3） |
 
 ### 8.2 集成验证
 
 - 全量运行：`python examples/plugins/spec-workflow/impl/scripts/check_spec_docs.py examples/plugins/spec-workflow/spec examples/plugins/spec-workflow/ENGINEERING_STANDARDS.md`。
-- F 盘全量复核：`python F:\Spec_Workflow\scripts\dc_validator.py --check-all <全量 spec md + ENGINEERING_STANDARDS.md>`。
+- F 盘全量复核（PowerShell 可原样重放）：`& 'C:\ProgramData\Anaconda3\python.exe' F:\Spec_Workflow\scripts\dc_validator.py --check-all (Get-ChildItem D:\orca-main\examples\plugins\spec-workflow\spec -Recurse -Filter *.md | ForEach-Object FullName) D:\orca-main\examples\plugins\spec-workflow\ENGINEERING_STANDARDS.md`。
 - 插件既有测试：Python `unittest` 全量、Node `node --test`；主仓 `corepack pnpm check:changed`。
 
-### 8.3 TDD 红→绿记录（Step 9）
+### 8.3 TDD 红→绿记录（Step 9，命令统一为仓根相对路径）
 
-| 阶段           | 读数                                                                                                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 红（脚本缺失） | `python -m unittest discover -s tests -p test_spec_docs.py -v` → `Ran 10 tests ... FAILED (errors=10)`；`FileNotFoundError: .../impl/scripts/check_spec_docs.py`                      |
-| 红（实现首跑） | 首版脚本因动态加载 + `from __future__ import annotations` 的 dataclass 解析 → 10 errors（`AttributeError: 'NoneType' object has no attribute '__dict__'`）；移除 future import 后修复 |
-| 绿             | `Ran 10 tests ... OK`（0.139s）；全量 `python -m unittest discover -s tests -v` → `Ran 44 tests ... OK`（2.748s）                                                                     |
+| 阶段                | 读数                                                                                                                                                                                                     |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 红（脚本缺失）      | `python -m unittest discover -s examples/plugins/spec-workflow/impl/mcp/tests -p test_spec_docs.py -v` → `Ran 10 tests ... FAILED (errors=10)`；`FileNotFoundError: .../impl/scripts/check_spec_docs.py` |
+| 红（实现首跑）      | 首版脚本因动态加载 + `from __future__ import annotations` 的 dataclass 解析 → 10 errors（`AttributeError: 'NoneType' object has no attribute '__dict__'`）；移除 future import 后修复                    |
+| 绿（初版）          | 同命令 `Ran 10 tests ... OK`（0.139s）；全量 `python -m unittest discover -s examples/plugins/spec-workflow/impl/mcp/tests -v` → `Ran 44 tests ... OK`（2.748s）                                         |
+| 绿（RULE-5 补测后） | 增补 3 个复审回归测试（M4 总计列、M4 缺类跳过、DC5 无 version 跳过）→ `Ran 13 tests ... OK`（0.144s）；全量 `Ran 47 tests ... OK`（见 ACCEPTANCE/REVIEW-R5）                                             |
 
 ---
 

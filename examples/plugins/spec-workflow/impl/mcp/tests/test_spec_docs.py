@@ -140,6 +140,47 @@ class SpecDocsCheckTest(unittest.TestCase):
             good = self.write(root, "GOOD-CHECKLIST.md", doc(front, STATS_OK))
             self.assertEqual(self.checker.check_document(good, root), [])
 
+    def test_checklist_stats_total_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            front = VALID_FRONT.replace("p999-demo-RESEARCH", "p999-demo-CHECKLIST").replace(
+                "verified", "accepting"
+            )
+            bad = self.write(
+                root,
+                "CHECKLIST.md",
+                doc(front, STATS_OK.replace("| **总计** | 8 | 8 | 0 | 0 |", "| **总计** | 9 | 8 | 0 | 0 |")),
+            )
+            self.assertIn("m4", [v.code for v in self.checker.check_document(bad, root)])
+
+    def test_checklist_stats_missing_category_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            front = VALID_FRONT.replace("p999-demo-RESEARCH", "p999-demo-CHECKLIST").replace(
+                "verified", "accepting"
+            )
+            missing = self.write(
+                root,
+                "CHECKLIST.md",
+                doc(front, STATS_OK.replace("| 功能 | 1 | 1 | 0 | 0 |\n", "")),
+            )
+            self.assertEqual(self.checker.check_document(missing, root), [])
+
+    def test_version_ref_target_without_version_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write(
+                root,
+                "DESIGN.md",
+                doc(VALID_FRONT.replace("version: 1.0\n", "")),
+            )
+            ref = self.write(
+                root,
+                "REF.md",
+                doc(VALID_FRONT, "> **基于设计**: [DESIGN.md](./DESIGN.md) v1.0\n"),
+            )
+            self.assertEqual(self.checker.check_document(ref, root), [])
+
     def test_reuse_evidence_required(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

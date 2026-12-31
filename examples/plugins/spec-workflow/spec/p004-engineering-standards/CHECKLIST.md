@@ -1,10 +1,10 @@
 ---
 id: p004-engineering-standards-CHECKLIST
 type: design
-version: 1.1
+version: 1.2
 status: accepting
 date: 2027-01-01
-depends: [p004-engineering-standards-IMPLEMENTATION v1.0, p004-engineering-standards-DESIGN v1.0]
+depends: [p004-engineering-standards-IMPLEMENTATION v1.1, p004-engineering-standards-DESIGN v1.0]
 upstream: null
 ---
 
@@ -12,9 +12,9 @@ upstream: null
 
 > **Feature**: 工程规范批次（插件项目 + 主仓集成边界）
 > **创建日期**: 2027-01-01
-> **状态**: 验收中（Step 9/10 填证）
+> **状态**: 验收中（有条件通过，等待 CI matrix；RULE-5 已完成）
 > **Spec 步骤**: Step 7-8, 10
-> **基于实施**: [IMPLEMENTATION.md](./IMPLEMENTATION.md) v1.0
+> **基于实施**: [IMPLEMENTATION.md](./IMPLEMENTATION.md) v1.1
 > **基于设计**: [DESIGN.md](./DESIGN.md) v1.0
 > **验收口径**: 每项写 DoR/DoD；缺证只能标「待验收」，禁止无证据的 ✅。
 
@@ -32,12 +32,12 @@ upstream: null
 
 ### 1.2 DESIGN.md ↔ IMPLEMENTATION.md 对齐
 
-| #    | 检查项                    | DoR                                    | DoD                                       | 测试方法     | 状态 | 证据                                                             |
-| ---- | ------------------------- | -------------------------------------- | ----------------------------------------- | ------------ | ---- | ---------------------------------------------------------------- |
-| DI-1 | DESIGN 模块均有实施       | DESIGN §3.1 / IMPLEMENTATION §2.3 可读 | 5 个组件路径一一对应                      | 表格对读     | 通过 | 规范/校验器/测试/CI/H1-H2-REAL 修复均在 IMPLEMENTATION §2.3/§3   |
-| DI-2 | 接口签名与 DESIGN §4 一致 | 同上                                   | CLI 参数/退出码/函数签名逐项一致          | 签名对读     | 通过 | `main(paths)`、`Violation`、7 个 check_* 函数与 DESIGN §4.2 一致 |
-| DI-3 | 不变式均有实施位置        | DESIGN §8 可读                         | I-1~I-8 在 IMPLEMENTATION §7 有位置与验证 | 表格对读     | 通过 | IMPLEMENTATION §7 八行对应 I-1~I-8                               |
-| DI-4 | 无设计未覆盖的实施        | 同上                                   | 新增/修改文件均能在 DESIGN §2.3 找到职责  | 文件清单对读 | 通过 | 新增 4 文件 + 修改 3 文件均在 DESIGN §2.3 职责表内               |
+| #    | 检查项                    | DoR                                    | DoD                                       | 测试方法     | 状态 | 证据                                                                                                  |
+| ---- | ------------------------- | -------------------------------------- | ----------------------------------------- | ------------ | ---- | ----------------------------------------------------------------------------------------------------- |
+| DI-1 | DESIGN 模块均有实施       | DESIGN §3.1 / IMPLEMENTATION §2.3 可读 | 5 个组件路径一一对应                      | 表格对读     | 通过 | 规范/校验器/测试/CI/H1-H2-REAL 修复均在 IMPLEMENTATION §2.3/§3                                        |
+| DI-2 | 接口签名与 DESIGN §4 一致 | 同上                                   | CLI 参数/退出码/函数签名逐项一致          | 签名对读     | 通过 | `main(paths)`、`Violation`、7 个 check_* 函数与 DESIGN §4.2 一致                                      |
+| DI-3 | 不变式均有实施位置        | DESIGN §8 可读                         | I-1~I-8 在 IMPLEMENTATION §7 有位置与验证 | 表格对读     | 通过 | IMPLEMENTATION §7 八行对应 I-1~I-8                                                                    |
+| DI-4 | 无设计未覆盖的实施        | 同上                                   | 新增/修改文件均能在 DESIGN §2.3 找到职责  | 文件清单对读 | 通过 | 新增 3 文件（规范/校验器/测试）+ 修改 3 处（CI/README/H1-H2-REAL）+ 本批文档均在 DESIGN §2.3 职责表内 |
 
 ### 1.3 IMPLEMENTATION.md ↔ CHECKLIST.md 对齐
 
@@ -76,7 +76,7 @@ upstream: null
 | CHK-6  | 无 front-matter 文档跳过 | DEVLOG/README fixture  | 不报违规                                     | `test_spec_docs` | 通过 | `test_non_dc_doc_skipped` 绿；全量扫描跳过 DEVLOG/poc README                               |
 | CHK-7  | CLI 退出码正确           | 临时目录 fixture       | 通过 0 / 违规 1 / 路径错误 2                 | `test_spec_docs` | 通过 | `test_cli_exit_codes` 绿；实跑缺失路径 exit 2                                              |
 | CI-1   | CI 接入文档契约步骤      | workflow 可读          | `spec-workflow-plugin.yml` 含校验命令        | 读文件           | 通过 | `.github/workflows/spec-workflow-plugin.yml` 新增 `Spec docs contract` step                |
-| BASE-1 | 修复 H1-H2-REAL 基线违规 | 全量 spec 文档         | 子集校验器 + F 盘 `dc_validator` 全量 0 违规 | 命令实跑         | 通过 | `H1-H2-REAL.md` 改 `discovery/resolved`；子集 22 files pass；F 盘 22 文件 0 违规（2 skip） |
+| BASE-1 | 修复 H1-H2-REAL 基线违规 | 全量 spec 文档         | 子集校验器 + F 盘 `dc_validator` 全量 0 违规 | 命令实跑         | 通过 | `H1-H2-REAL.md` 改 `discovery/resolved`；子集 25 files pass；F 盘 25 文件 0 违规（2 skip） |
 
 ---
 
@@ -87,7 +87,7 @@ upstream: null
 | API-1 | `Violation` 字段与 DESIGN §6.1 一致 | 代码可读     | `code/file/severity/message/line` 齐备             | 读码 + 单测 | 通过 | `check_spec_docs.py` dataclass 五字段；测试读取 `code/severity`                            |
 | API-2 | `parse_frontmatter` 三态            | 单测 fixture | 合法 dict / UNPARSABLE / None（无 front-matter）   | 单测        | 通过 | `test_parse_frontmatter_states` 三态断言绿                                                 |
 | API-3 | 默认路径与 cwd 无关                 | 脚本可读     | 无参数时定位 `examples/plugins/spec-workflow/spec` | 实跑        | 通过 | 默认 `Path(__file__).resolve().parents[2] / "spec"`；CI/本地显式传参均可                   |
-| API-4 | 输出格式与退出码                    | CLI 实跑     | 违规 `[P1\|P2] file: msg`；通过摘要；退出码 0/1/2  | 实跑 + 单测 | 通过 | 实跑 `[P1] .../H1-H2-REAL.md: DC2...`（修复前）；修复后 `DC subset check passed: 22 files` |
+| API-4 | 输出格式与退出码                    | CLI 实跑     | 违规 `[P1\|P2] file: msg`；通过摘要；退出码 0/1/2  | 实跑 + 单测 | 通过 | 实跑 `[P1] .../H1-H2-REAL.md: DC2...`（修复前）；修复后 `DC subset check passed: 25 files` |
 
 ---
 
@@ -97,11 +97,11 @@ upstream: null
 | ----- | ---------------------------- | --------------- | -------------------------------------------------------- | ------------------- | ---- | ----------------------------------------------------------------------- |
 | INV-1 | I-1 权威顺序                 | 文档可读        | F 盘 > 主仓 AGENTS > 工程规范；子集不替代全量            | 检索对读            | 通过 | `ENGINEERING_STANDARDS.md` §1 表 + DESIGN I-1                           |
 | INV-2 | I-2 不改核心                 | `git diff` 可查 | 无 `src/` 与根规则改动                                   | `git diff --stat`   | 通过 | 变更仅在 `examples/plugins/spec-workflow/**` 与插件 workflow            |
-| INV-3 | I-3 stdlib/只读/确定性       | 代码可读        | 仅 stdlib；无写入；两次运行输出一致                      | 读码 + 实跑         | 通过 | 导入 argparse/re/sys/dataclasses/pathlib；两次输出均 `passed: 22 files` |
+| INV-3 | I-3 stdlib/只读/确定性       | 代码可读        | 仅 stdlib；无写入；两次运行输出一致                      | 读码 + 实跑         | 通过 | 导入 argparse/re/sys/dataclasses/pathlib；两次输出均 `passed: 25 files` |
 | INV-4 | I-4 CI 无 skip 且违规 exit 1 | workflow + 单测 | step 无 `continue-on-error`/条件 skip；违规 exit 1       | 读文件 + 单测       | 通过 | workflow step 无容错；`test_cli_exit_codes` 违规返回 1                  |
-| INV-5 | I-5 全量文档 0 违规          | 全量 spec 文档  | 子集校验器与 F 盘 `dc_validator` 均 0 违规               | 实跑                | 通过 | 子集 22 files pass；F 盘 `22 文件，2 结果(skip)，0 违规`                |
+| INV-5 | I-5 全量文档 0 违规          | 全量 spec 文档  | 子集校验器与 F 盘 `dc_validator` 均 0 违规               | 实跑                | 通过 | 子集 25 files pass；F 盘 `25 文件，2 结果(skip)，0 违规`                |
 | INV-6 | I-6 不依赖 F 盘              | 脚本可读        | 无 F 盘硬编码路径；独立运行通过                          | 读码 + 实跑         | 通过 | 脚本无 F 盘路径；仅 stdlib；本地实跑通过                                |
-| INV-7 | I-7 测试范围                 | 测试清单        | 仅新增 Python unittest，未新增 Node 测试文件             | 文件清单 + 测试发现 | 通过 | 新增 `impl/mcp/tests/test_spec_docs.py`；unittest discover 44/44        |
+| INV-7 | I-7 测试范围                 | 测试清单        | 仅新增 Python unittest，未新增 Node 测试文件             | 文件清单 + 测试发现 | 通过 | 新增 `impl/mcp/tests/test_spec_docs.py`；unittest discover 47/47        |
 | INV-8 | I-8 第一公民 + RULE-4        | 规范/评审可读   | 规范含跨平台/远程/移动/文件夹工作区；评审含单 Agent 声明 | 读文件              | 通过 | 规范 §5；`REVIEWS.md` 文首 RULE-4/RULE-5 声明                           |
 
 ---
@@ -122,10 +122,10 @@ upstream: null
 
 ## 6. 性能验收
 
-| #      | 指标               | DoR      | DoD                     | 测试方法 | 状态 | 证据                                          |
-| ------ | ------------------ | -------- | ----------------------- | -------- | ---- | --------------------------------------------- |
-| PERF-1 | 全量 spec 校验耗时 | 全量文档 | <1000ms                 | 计时实跑 | 通过 | `Measure-Command` 170.7ms（22 files）         |
-| PERF-2 | 输出确定性         | 全量文档 | 连续两次输出/退出码一致 | 实跑     | 通过 | 连续两次均 `DC subset check passed: 22 files` |
+| #      | 指标               | DoR      | DoD                     | 测试方法 | 状态 | 证据                                                                  |
+| ------ | ------------------ | -------- | ----------------------- | -------- | ---- | --------------------------------------------------------------------- |
+| PERF-1 | 全量 spec 校验耗时 | 全量文档 | <1000ms                 | 计时实跑 | 通过 | `Measure-Command` 首测 264.5ms / 复测 146.6ms（25 files，均 <1000ms） |
+| PERF-2 | 输出确定性         | 全量文档 | 连续两次输出/退出码一致 | 实跑     | 通过 | 连续两次均 `DC subset check passed: 25 files`                         |
 
 ---
 
@@ -133,7 +133,7 @@ upstream: null
 
 | #        | 环境               | DoR              | DoD                                     | 测试方法       | 状态   | 证据                                                                       |
 | -------- | ------------------ | ---------------- | --------------------------------------- | -------------- | ------ | -------------------------------------------------------------------------- |
-| COMPAT-1 | Windows 本地       | 本机             | 校验器/单测/CI 配置通过                 | 实跑           | 通过   | Windows 10 + Python 3.13.5：unittest 44/44、Node 11/11、子集 22 files pass |
+| COMPAT-1 | Windows 本地       | 本机             | 校验器/单测/CI 配置通过                 | 实跑           | 通过   | Windows 10 + Python 3.13.5：unittest 47/47、Node 11/11、子集 25 files pass |
 | COMPAT-2 | Linux / macOS      | CI matrix        | `spec-workflow-plugin` 3 OS matrix 通过 | CI（推送后）   | 待验收 | 待推送后观察 GitHub Actions matrix                                         |
 | COMPAT-3 | Python 3.10 / 3.13 | CI matrix + 本地 | 仅 stdlib、语法兼容；CI 双版本通过      | 本地 3.13 + CI | 待验收 | 本地 3.13.5 通过；3.10 待 CI 推送后确认                                    |
 
@@ -154,32 +154,33 @@ upstream: null
 
 ### 8.2 ADD Iron Law 检查
 
-| #      | 检查项             | DoR       | DoD                              | 状态 | 证据                                     |
-| ------ | ------------------ | --------- | -------------------------------- | ---- | ---------------------------------------- |
-| IRON-1 | 断言恒真式         | 测试可读  | 无恒真断言                       | 通过 | 测试断言具体 code/severity/退出码/字符串 |
-| IRON-2 | 单文件检查盲区     | 测试清单  | 校验器各规则均有正反例           | 通过 | 10 测试覆盖 DC1/DC2/DC5/DC6/M4/M5/CLI    |
-| IRON-3 | 设计独有约束有测试 | DESIGN §8 | I-3/I-4/I-5/I-7 有单测或实跑证据 | 通过 | 单测 + 全量实跑 + F 盘复核               |
-| IRON-4 | 修正阻断项有测试   | 本批发现  | 基线违规修复后全量校验通过       | 通过 | H1-H2-REAL 修复后 22 files 0 违规        |
+| #      | 检查项             | DoR       | DoD                              | 状态 | 证据                                                         |
+| ------ | ------------------ | --------- | -------------------------------- | ---- | ------------------------------------------------------------ |
+| IRON-1 | 断言恒真式         | 测试可读  | 无恒真断言                       | 通过 | 测试断言具体 code/severity/退出码/字符串                     |
+| IRON-2 | 单文件检查盲区     | 测试清单  | 校验器各规则均有正反例           | 通过 | 13 测试覆盖 DC1/DC2/DC5/DC6/M4/M5/CLI（含 RULE-5 补测 3 项） |
+| IRON-3 | 设计独有约束有测试 | DESIGN §8 | I-3/I-4/I-5/I-7 有单测或实跑证据 | 通过 | 单测 + 全量实跑 + F 盘复核                                   |
+| IRON-4 | 修正阻断项有测试   | 本批发现  | 基线违规修复后全量校验通过       | 通过 | H1-H2-REAL 修复后 25 files 0 违规                            |
 
 ### 8.3 TDD 红→绿记录（Step 9）
 
-| #     | 阶段           | DoR          | DoD                             | 状态 | 证据                                                                                                                                                                                                                                                                                   |
-| ----- | -------------- | ------------ | ------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TDD-1 | 红（测试先行） | 测试文件已写 | 记录失败读数（命令 + 输出摘要） | 通过 | `python -m unittest discover -s tests -p test_spec_docs.py -v` → 10 tests / 10 errors（`FileNotFoundError: .../impl/scripts/check_spec_docs.py`）；首次实现因动态加载 dataclass + future annotations 再报 10 errors（`AttributeError: 'NoneType' object has no attribute '__dict__'`） |
-| TDD-2 | 绿（实现后）   | 实现完成     | 同命令通过；无 skip/todo        | 通过 | 修复后 `Ran 10 tests ... OK`（0.139s）；全量 `Ran 44 tests ... OK`（2.748s）                                                                                                                                                                                                           |
+| #     | 阶段           | DoR          | DoD                             | 状态 | 证据                                                                                                                                                                                                                                                                                                                           |
+| ----- | -------------- | ------------ | ------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| TDD-1 | 红（测试先行） | 测试文件已写 | 记录失败读数（命令 + 输出摘要） | 通过 | `python -m unittest discover -s examples/plugins/spec-workflow/impl/mcp/tests -p test_spec_docs.py -v` → 10 tests / 10 errors（`FileNotFoundError: .../impl/scripts/check_spec_docs.py`）；首次实现因动态加载 dataclass + future annotations 再报 10 errors（`AttributeError: 'NoneType' object has no attribute '__dict__'`） |
+| TDD-2 | 绿（实现后）   | 实现完成     | 同命令通过；无 skip/todo        | 通过 | 初版修复后 `Ran 10 tests ... OK`（0.139s）；RULE-5 补测 3 项后 `Ran 13 tests ... OK`（0.144s）；全量 `Ran 47 tests ... OK`（2.599s）                                                                                                                                                                                           |
 
 ---
 
 ## 9. 文档完整性
 
-| #     | 文档                   | DoR      | DoD                                  | 状态 | 证据                                                                |
-| ----- | ---------------------- | -------- | ------------------------------------ | ---- | ------------------------------------------------------------------- |
-| DOC-1 | RESEARCH.md            | 文件存在 | front-matter 合规；Step 2 评审       | 通过 | DC 校验通过；`REVIEWS.md` Step 2                                    |
-| DOC-2 | DESIGN.md              | 文件存在 | front-matter 合规；§9/§11 完整       | 通过 | DC 校验通过；§11.1 四元块 + §11.2 Type-2                            |
-| DOC-3 | IMPLEMENTATION.md      | 文件存在 | front-matter 合规；§11 外部复用 N/A  | 通过 | DC 校验通过；§11 `外部复用: N/A（理由）`                            |
-| DOC-4 | CHECKLIST.md（本文件） | 文件存在 | §10.1 统计自洽                       | 通过 | 子集校验器 + F 盘 `dc_validator` 均 0 违规                          |
-| DOC-5 | REVIEWS.md             | 文件存在 | Step 2/4/6/8/10 记录 + RULE-4 声明   | 通过 | 文首 RULE-4/RULE-5 声明；各步记录完整                               |
-| DOC-6 | 开发日志 + PROGRESS    | 文件存在 | DEVLOG 记录读数；PROGRESS 状态表完整 | 通过 | `../p001-orca-spec-workflow/DEVLOG.md` 01-01 行；本批 `PROGRESS.md` |
+| #     | 文档                   | DoR      | DoD                                            | 状态 | 证据                                                                                                                      |
+| ----- | ---------------------- | -------- | ---------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------- |
+| DOC-1 | RESEARCH.md            | 文件存在 | front-matter 合规；Step 2 评审                 | 通过 | DC 校验通过；`REVIEWS.md` Step 2                                                                                          |
+| DOC-2 | DESIGN.md              | 文件存在 | front-matter 合规；§9/§11 完整                 | 通过 | DC 校验通过；§11.1 四元块 + §11.2 Type-2                                                                                  |
+| DOC-3 | IMPLEMENTATION.md      | 文件存在 | front-matter 合规；§11 外部复用 N/A            | 通过 | DC 校验通过；§11 `外部复用: N/A（理由）`                                                                                  |
+| DOC-4 | CHECKLIST.md（本文件） | 文件存在 | §10.1 统计自洽                                 | 通过 | 子集校验器 + F 盘 `dc_validator` 均 0 违规                                                                                |
+| DOC-5 | REVIEWS.md             | 文件存在 | Step 2/4/6/8/10 记录 + RULE-4 声明             | 通过 | 文首 RULE-4/RULE-5 声明；各步记录完整；RULE-5 复审见 `REVIEW-R5-QWEN.md`                                                  |
+| DOC-6 | 开发日志 + PROGRESS    | 文件存在 | DEVLOG 记录读数；PROGRESS 状态表完整           | 通过 | `../p001-orca-spec-workflow/DEVLOG.md` 01-01 行；本批 `PROGRESS.md`                                                       |
+| DOC-7 | RULE-5 异基座复审报告  | 文件存在 | `REVIEW-R5-QWEN.md` 记录独立审查结论与修复回写 | 通过 | Qwen 3.8 Flash Next 三轮复审：首轮 PASS-WITH-FIXES（P2=3/P3=4）→ 第二轮 P2=0/P3=4（G-Q1~G-Q4）→ 第三轮 PASS（P1=P2=P3=0） |
 
 ---
 
@@ -189,7 +190,7 @@ upstream: null
 
 | 类别       | 总数 | 通过 | 失败 | 待办 |
 | ---------- | ---- | ---- | ---- | ---- |
-| 文档一致性 | 16   | 16   | 0    | 0    |
+| 文档一致性 | 17   | 17   | 0    | 0    |
 | 功能       | 12   | 12   | 0    | 0    |
 | 接口       | 4    | 4    | 0    | 0    |
 | 不变式     | 8    | 8    | 0    | 0    |
@@ -197,29 +198,29 @@ upstream: null
 | 性能       | 2    | 2    | 0    | 0    |
 | 兼容性     | 3    | 1    | 0    | 2    |
 | ADD 审计   | 10   | 10   | 0    | 0    |
-| **总计**   | 62   | 60   | 0    | 2    |
+| **总计**   | 63   | 61   | 0    | 2    |
 
-> **统计口径（RULE-2）**：上表来自本文件逐项核对（每项独立标记），非事后汇总推算。
+> **统计口径（RULE-2）**：上表来自本文件逐项核对（每项独立标记），非事后汇总推算；§9 文档完整性 DOC-1~7 共 7 项计入「文档一致性」类（§1 的 10 项 + §9 的 7 项 = 17），与 F 盘 P-001 口径一致。
 
 ### 10.2 验收决定
 
 - [ ] **验收通过**：所有 P1 项通过，无阻塞性问题
-- [x] **有条件通过**：60/62 通过、0 失败、2 待办；条件 = ① CI `spec-workflow-plugin` 3 OS × Python 3.10/3.13 matrix 推送后确认（COMPAT-2/3）；② RULE-5 异基座复审未执行（E5 未覆盖项，已在 REVIEWS/ACCEPTANCE 声明）。
+- [x] **有条件通过**：61/63 通过、0 失败、2 待办；条件 = CI `spec-workflow-plugin` 3 OS × Python 3.10/3.13 matrix 推送后确认（COMPAT-2/3）。RULE-5 异基座复审已由 Qwen 3.8 Flash Next 三轮完成并最终 **PASS（P1=P2=P3=0）**（`REVIEW-R5-QWEN.md`；F-Q1~F-Q7、G-Q1~G-Q4 已修复回写）。
 - [ ] **验收失败**：-
 
 ### 10.3 签字
 
-| 角色   | 签字                                             | 日期       |
-| ------ | ------------------------------------------------ | ---------- |
-| 实施者 | DeepSeek-V4.1-Flash 会话（RULE-4 单 Agent 自查） | 2027-01-01 |
-| 审查者 | 同上（RULE-5 异基座复审未执行，见 REVIEWS.md）   | 2027-01-01 |
+| 角色   | 签字                                                                              | 日期       |
+| ------ | --------------------------------------------------------------------------------- | ---------- |
+| 实施者 | DeepSeek-V4.1-Flash 会话（RULE-4 单 Agent 自查）                                  | 2027-01-01 |
+| 审查者 | Qwen 3.8 Flash Next（opencode CLI · local/qwen3.8-flash-next，RULE-5 异基座复审） | 2027-01-01 |
 
 ---
 
 ## 11. 后续行动
 
-| 行动                          | 责任人   | 期限    | 状态   |
-| ----------------------------- | -------- | ------- | ------ |
-| 更新 PROGRESS.md / DEVLOG     | 实施者   | Step 10 | 已完成 |
-| 推送后观察 CI 3 OS matrix     | 实施者   | 推送后  | 待办   |
-| RULE-5 异基座复审（如需强制） | 独立会话 | 待环境  | 待办   |
+| 行动                      | 责任人   | 期限       | 状态                                                                                            |
+| ------------------------- | -------- | ---------- | ----------------------------------------------------------------------------------------------- |
+| 更新 PROGRESS.md / DEVLOG | 实施者   | Step 10    | 已完成                                                                                          |
+| 推送后观察 CI 3 OS matrix | 实施者   | 推送后     | 待办                                                                                            |
+| RULE-5 异基座复审         | 独立会话 | 2027-01-01 | 已完成（Qwen 3.8 Flash Next 三轮复审最终 PASS；REVIEW-R5-QWEN.md；F-Q1~F-Q7、G-Q1~G-Q4 已回写） |

@@ -52,14 +52,16 @@ CI and terminal use.
 
 Engineering rules and gates: [`ENGINEERING_STANDARDS.md`](../ENGINEERING_STANDARDS.md).
 
+From the repository root:
+
 ```bash
-python -m pip install -e impl/mcp
+python -m pip install -e examples/plugins/spec-workflow/impl/mcp
 python examples/plugins/spec-workflow/impl/scripts/check_spec_docs.py \
   examples/plugins/spec-workflow/spec examples/plugins/spec-workflow/ENGINEERING_STANDARDS.md
-python -m unittest discover -s impl/mcp/tests -v
-node --test impl/plugin/test/worker.test.mjs
-orca plugin validate impl/plugin
-orca plugin check impl/plugin
+python -m unittest discover -s examples/plugins/spec-workflow/impl/mcp/tests -v
+node --test examples/plugins/spec-workflow/impl/plugin/test/worker.test.mjs
+orca plugin validate examples/plugins/spec-workflow/impl/plugin
+orca plugin check examples/plugins/spec-workflow/impl/plugin
 ```
 
 ## License

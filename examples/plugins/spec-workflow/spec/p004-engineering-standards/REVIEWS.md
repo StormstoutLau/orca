@@ -1,17 +1,17 @@
 ---
 id: p004-engineering-standards-REVIEWS
 type: discovery
-version: 1.1
+version: 1.3
 status: resolved
 date: 2027-01-01
-depends: 'p004-engineering-standards-RESEARCH v1.0, p004-engineering-standards-CHECKLIST v1.1, p004-engineering-standards-ACCEPTANCE v1.0'
+depends: 'p004-engineering-standards-RESEARCH v1.0, p004-engineering-standards-CHECKLIST v1.2, p004-engineering-standards-ACCEPTANCE v1.2, p004-engineering-standards-REVIEW-R5 v1.1'
 upstream: null
 ---
 
 # P-004 评审记录（Step 2 / 4 / 6 / 8 / 10）
 
 > **审查者**: DeepSeek-V4.1-Flash 同一会话（单 Agent 自查，RULE-4 声明）
-> **RULE-5 异质性**: 未满足——无第二模型家族独立会话；本文件**不声称**异构复审，相关项列入未覆盖/待办。
+> **RULE-5 异质性**: 已由 Qwen 3.8 Flash Next（opencode CLI · `local/qwen3.8-flash-next`，Qwen 家族）三轮独立复审完成：首轮 PASS-WITH-FIXES（F-Q1~F-Q7）→ 第二轮 P2=0/P3=4（G-Q1~G-Q4）→ 第三轮 **PASS（P1=P2=P3=0）**，见 [REVIEW-R5-QWEN.md](./REVIEW-R5-QWEN.md)。
 > **权限**: 只记录发现与处置；正文回写由实现者执行。
 
 ---
@@ -80,16 +80,27 @@ upstream: null
 
 **读数**：
 
-- Python unittest：`Ran 44 tests ... OK`（含新增 10/10；TDD 红 10 errors → 绿 10/10）。
+- Python unittest：`Ran 47 tests ... OK`（2.599s；`test_spec_docs.py` 13/13，含 RULE-5 补测 3 项；初版 TDD 红 10 errors → 绿 10/10）。
 - Node `node --test`：11/11 pass。
-- 子集文档契约：`DC subset check passed: 22 files`（170.7ms；连续两次一致）。
-- F 盘 `dc_validator --check-all`：`22 文件，2 结果(skip)，0 违规`。
-- 统计：62 项 = 60 通过 + 0 失败 + 2 待办（COMPAT-2/3 CI）。
+- 子集文档契约：`DC subset check passed: 25 files`（146.6–264.5ms；连续两次一致）。
+- F 盘 `dc_validator --check-all`：`25 文件，2 结果(skip)，0 违规`。
+- 统计：63 项 = 61 通过 + 0 失败 + 2 待办（COMPAT-2/3 CI）。
 
-| 编号 | 级别 | 发现                             | 处置                            |
-| ---- | ---- | -------------------------------- | ------------------------------- |
-| F-A1 | P3   | `H1-H2-REAL.md` 历史 DC2 违规    | 已修复并全量复核 0 违规         |
-| F-A2 | P3   | 子集校验器不覆盖 DC3/DC4/R7 全量 | 已在规范 §1 与 U-1 声明边界     |
-| F-A3 | P3   | RULE-5 异基座复审未执行          | E5 未覆盖项如实登记，不声称满足 |
+| 编号 | 级别 | 发现                             | 处置                                                                                                       |
+| ---- | ---- | -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| F-A1 | P3   | `H1-H2-REAL.md` 历史 DC2 违规    | 已修复并全量复核 0 违规                                                                                    |
+| F-A2 | P3   | 子集校验器不覆盖 DC3/DC4/R7 全量 | 已在规范 §1 与 U-1 声明边界                                                                                |
+| F-A3 | P3   | RULE-5 异基座复审未执行          | 已由 Qwen 3.8 Flash Next 三轮复审最终 PASS（P1=P2=P3=0，REVIEW-R5-QWEN.md）；F-Q1~F-Q7、G-Q1~G-Q4 全部回写 |
 
-**结论**：无 P1/P2；**有条件通过（60/62，2 项 CI 待推送后确认；RULE-5 未覆盖声明）**。
+**结论**：无 P1/P2；**有条件通过（61/63，2 项 CI 待推送后确认）**。
+
+---
+
+## RULE-5 异基座复审回写（Qwen 3.8 Flash Next，2027-01-01）
+
+- 审查输入：P-004 全部制品 + 校验器/测试/CI/规范 + 验证读数 bundle（sha256 `cc0b48fd…`）。
+- 结论：**PASS-WITH-FIXES**（P1=0；P2=3：F-Q1 文件计数 22/24 矛盾、F-Q2 测试数 9/10 矛盾、F-Q3 §6 测试名失真；P3 表列 4 项：F-Q4 状态同步、F-Q5 §10.1 归并口径、F-Q6 降级/总计列测试缺口、F-Q7 命令可重放性 + 2 条补充说明）。
+- 回写：F-Q1 以最终 25 files 重跑统一；F-Q2 改 13 测试；F-Q3 对齐测试名；F-Q4 RESEARCH/DESIGN/IMPLEMENTATION 置 `verified`、CHECKLIST 保持 `accepting`；F-Q5 注记 §9 计入文档一致性；F-Q6 增补 3 个回归测试（13/13、全量 47/47）；F-Q7 命令统一仓根可重放 + 验收命令去占位符；补充说明澄清规范 §2.1 出处。
+- 复测：子集 25 files pass（146.6–264.5ms）、F 盘 25 文件 0 违规、Python 47/47（2.599s）、Node 11/11。
+- 第二轮复核（Qwen）：F-Q1~F-Q7 全部确认修复，P2=0；新发现 G-Q1~G-Q4（P3：正文状态行/PROGRESS 笔误/DI-4 计数/README cwd）已全部修复。
+- 第三轮确认（Qwen）：G-Q1~G-Q4 全部确认修复，**最终 PASS（P1=0/P2=0/P3=0）**，无遗留发现。

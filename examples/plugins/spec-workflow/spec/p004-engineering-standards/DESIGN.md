@@ -2,7 +2,7 @@
 id: p004-engineering-standards-DESIGN
 type: design
 version: 1.0
-status: draft
+status: verified
 date: 2027-01-01
 depends: [p004-engineering-standards-RESEARCH v1.0, SPEC-PROCESS v1.8.2]
 upstream: null
@@ -12,7 +12,7 @@ upstream: null
 
 > **Feature**: 工程规范批次（覆盖 `examples/plugins/spec-workflow` 与 `D:\orca-main` 集成边界）
 > **创建日期**: 2027-01-01
-> **状态**: 草稿（Step 3-4 完成，待 Step 4 自查/复审）
+> **状态**: verified（Step 3-4 完成；RULE-5 复审已回写）
 > **Spec 步骤**: Step 3-4
 > **基于调研**: [RESEARCH.md](./RESEARCH.md) v1.0
 

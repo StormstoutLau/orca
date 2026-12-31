@@ -2,7 +2,7 @@
 id: p004-engineering-standards-RESEARCH
 type: design
 version: 1.0
-status: draft
+status: verified
 date: 2027-01-01
 depends: 'SPEC-PROCESS v1.8.2, p001-orca-spec-workflow-RESEARCH v0.6, p003-task-collaboration-RESEARCH v1.6'
 upstream: null
@@ -12,7 +12,7 @@ upstream: null
 
 > **Feature**: 工程规范批次（覆盖 `examples/plugins/spec-workflow` 插件项目与 `D:\orca-main` 主仓集成）
 > **创建日期**: 2027-01-01
-> **状态**: draft（Step 1-2 调研与 Review）
+> **状态**: verified（Step 1-2 调研与 Review；RULE-5 复审已回写）
 > **Spec 步骤**: Step 1-2
 > **批次判档**: T1 完整管线（新增工程规范契约、机械校验脚本与 CI 接入；触及契约/门禁面）
 > **规范权威**: `F:\Spec_Workflow\SPEC_PROCESS.md` v1.8.2 + `D:\orca-main\AGENTS.md` + `docs/STYLEGUIDE.md`

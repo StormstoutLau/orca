@@ -1,7 +1,7 @@
 ---
 id: p003-task-collaboration-RESEARCH
 type: design
-version: 1.7
+version: 1.8
 status: in-review
 date: 2027-01-01
 depends: [p001-orca-spec-workflow-DEVLOG, p002-rolldown-oom-RESEARCH]
@@ -12,7 +12,7 @@ upstream: null
 
 > **Spec 步骤**: Step 1-2
 > 批次：`p003-task-collaboration`（诊断轻批，T3 口径）
-> 时间：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01）
+> 时间：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01；v1.8 P3-2/3 执行 2027-01-01）
 > 裁剪说明：纯调研/分析，零运行时与接口变更；四件套合并为本文件，后续若实施去重升级再补 DESIGN/CHECKLIST。
 > **v1.1 修正**：§10 替换原“3 类常驻角色 + 任务级临时 agent”提案，改为“前沿闭源指挥 + 开源/本地执行 + 确定性审查臂（OpenCodeReview）+ 异构评审”。§0 第 4 条与 §7 路线图已同步修订。
 > **v1.2 追加**：§11 分析如何借本地集群 RPC 框架派发子代理任务，以及把“B+C 加载 dsv41 + A 加载 qwen3.8-flash-next”转换为“三站独立加载 mistral-5-nano / qwen3.8-flash-next / glm-5.3-flash 三个异构基座”的可行性、缺口与落地步骤。
@@ -21,6 +21,7 @@ upstream: null
 > **v1.5 关闭（12-31 晚）**：g1 新增 `spec_record_evidence`（MCP 第 6 个工具）、g2 `SpecStatus.strict` 读便携 config `strictGate`、g3 P-002/DEVLOG 标注旧 dev 参数；§14.6 记录 Bot 复跑：evidenceCount 1→2（`ev-5780ca15248d`）、strict=true、gate passed。
 > **v1.6 g4 评估（2027-01-01）**：§15 评估 structured/Bot 会话派发 `agent.tool.after`：对比 B1（主进程 journal 层观察 `tool-call` 终态后 `notifyPluginHook`，推荐）与 B2（保留 hook 环境+会话身份，改动面大否决）；结论作为上游提案，不先改核心，插件侧 `spec_record_evidence` 保留为兼容路径。
 > **v1.7 P2 执行（2027-01-01）**：§16 记录 P2 第 1-4 项落地：注册 `orca-main`、Step 1 调研卡与 `.agentsync`、单卡冒烟（`agent-out/202701011339241152`）、串行 vs 并行 wall-clock（108.8s vs 48.5s，2.24×）；限制：当前仅 A 站 8080 就绪，并行为 A 站路由双引擎，非 A/B/C 三站扇出。
+> **v1.8 P3-2/3 执行（2027-01-01）**：§17 记录 P-005 批次落地 RPC `agent-out/<ts>/.agent-run.json` → Spec evidence 转换器（`kind: cluster.task`，带 `station/model/runId/digest`）：MCP 第 7 工具 `spec_import_rpc_evidence` + CLI `import-rpc-evidence` + 锁内幂等 `append_unique`；7 个真实样本导入 7 条 `cluster.task`（重跑 `skipped=7`），`spec_evidence` 可见并行分片；OCR JSON 转换器留作 P-005 U-1。
 
 ## 0. 结论摘要
 
@@ -329,13 +330,13 @@ cost_policy:
 
 ## 7. 可落地的实施路线图
 
-| 阶段                             | 目标                                                  | 关键动作                                                                                                                                                                                                                             |
-| -------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **P0（已完成）**                 | Spec Workflow 插件可用                                | 插件安装、MCP 注入、面板/状态栏/命令验证                                                                                                                                                                                             |
-| **P1（核心通过，证据链路待补）** | 单 Bot 执行完整流程                                   | 1. 写 Bot 常驻指令（SOUL.md）✅<br>2. 配置 `skillProjects` + `hostMcpServers` + `strictGate`✅<br>3. 实测 `spec_status → spec_step → spec_gate → spec_audit → spec_evidence`✅，门禁记录落盘；自动 evidence 未新增（§14.3 缺口待补） |
-| **P2**                           | RPC 并行加速 Step 1/2/4（✅ 2027-01-01 完成，见 §16） | 1. `inventory/projects.yaml` 注册 `orca-main`<br>2. 编写 `task-card-Step1-research.md`<br>3. `cluster.py agent runs` 监控三站<br>4. 对比串行 vs 并行 wall-clock                                                                      |
-| **P3**                           | Step 3/5/9 分波调度 + 证据统一                        | 1. 实现 Orca 侧分波调度器（补 `needs=` 缺口）<br>2. RPC 产物 → Spec evidence 映射<br>3. `spec_evidence` 能看到并行分片                                                                                                               |
-| **P4**                           | 成本治理 + 多 Bot 协作                                | 1. 部署 `cost_policy` 配置（见 §10 修正）<br>2. 1 个前沿指挥/入口 Bot + 临时任务卡工人（非 4 个常驻 Bot）<br>3. OpenCodeReview 审查臂 + 异构 reviewer 接入                                                                           |
+| 阶段                             | 目标                                                  | 关键动作                                                                                                                                                                                                                                                      |
+| -------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **P0（已完成）**                 | Spec Workflow 插件可用                                | 插件安装、MCP 注入、面板/状态栏/命令验证                                                                                                                                                                                                                      |
+| **P1（核心通过，证据链路待补）** | 单 Bot 执行完整流程                                   | 1. 写 Bot 常驻指令（SOUL.md）✅<br>2. 配置 `skillProjects` + `hostMcpServers` + `strictGate`✅<br>3. 实测 `spec_status → spec_step → spec_gate → spec_audit → spec_evidence`✅，门禁记录落盘；自动 evidence 未新增（§14.3 缺口待补）                          |
+| **P2**                           | RPC 并行加速 Step 1/2/4（✅ 2027-01-01 完成，见 §16） | 1. `inventory/projects.yaml` 注册 `orca-main`<br>2. 编写 `task-card-Step1-research.md`<br>3. `cluster.py agent runs` 监控三站<br>4. 对比串行 vs 并行 wall-clock                                                                                               |
+| **P3**                           | Step 3/5/9 分波调度 + 证据统一                        | 1. 实现 Orca 侧分波调度器（补 `needs=` 缺口）<br>2. ✅ RPC 产物 → Spec evidence 映射（P-005：`kind: cluster.task`，`spec_import_rpc_evidence`/`import-rpc-evidence`，见 §17）<br>3. ✅ `spec_evidence` 能看到并行分片（P-005 导入 7 样本，`evidenceCount=7`） |
+| **P4**                           | 成本治理 + 多 Bot 协作                                | 1. 部署 `cost_policy` 配置（见 §10 修正）<br>2. 1 个前沿指挥/入口 Bot + 临时任务卡工人（非 4 个常驻 Bot）<br>3. OpenCodeReview 审查臂 + 异构 reviewer 接入                                                                                                    |
 
 ## 8. 证据索引
 
@@ -373,7 +374,7 @@ cost_policy:
 | 多 Bot 群聊协作未验证                      | peer request、审批 dock 需实测                                                                                                                                                                                                                                               |
 | CodeBuddy 额度硬限制                       | 需在 `cost_policy` 中配置并监控                                                                                                                                                                                                                                              |
 | macOS CI 仍待补                            | GitHub runner 不可用，非测试失败                                                                                                                                                                                                                                             |
-| 证据映射工具缺失                           | RPC `agent-out` / OCR JSON → Spec evidence 需开发转换器                                                                                                                                                                                                                      |
+| 证据映射工具缺失                           | ✅ RPC `agent-out` 已由 P-005 转换器覆盖（`kind: cluster.task`，7 样本导入，§17）；OCR JSON → Spec evidence 仍缺（P-005 U-1，E5）                                                                                                                                            |
 | Bot 会话自动证据缺口（A 已关闭，B 已评估） | ✅ A 已实现：第 6 个 MCP 工具 `spec_record_evidence`（只追加、字段白名单），SOUL.md 每步调用；Bot 复跑写入 `ev-5780ca15248d`，evidenceCount 1→2（§14.6）。✅ B 已评估（§15）：推荐 B1（主进程 journal 层派发 `agent.tool.after`），B2 否决；作为上游提案，当前 fork 不改核心 |
 | `spec.status.strict` 恒 false              | ✅ 已修正：`SpecStatus.strict` 读便携 config `strictGate`（worker activate/`spec.configure` 写入），真机 `strict=true`；单测覆盖（§14.6）                                                                                                                                    |
 | P-002 dev 参数过期                         | ✅ 已更新：P-002 v1.4 §7.4 与 DEVLOG 标注 `ORCA_DEV_BUNDLED=0` 仅适用旧基线（v1.4.299）；v1.4.324 下渲染器因 `node:crypto` 外部化崩溃，默认 bundled dev 正常（§14.1）                                                                                                        |
@@ -880,6 +881,31 @@ Bot 聊天走 Structured Agent Session：子进程环境删除 `ORCA_PANE_KEY` �
 
 ---
 
-**落档时间**：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.5 缺口关闭 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01）
+## 17. P3-2/3 执行记录（2027-01-01，P-005 批次）
+
+### 17.1 完成项
+
+| #   | 动作                                  | 结果与证据                                                                                                                                                                                                                                                                                                          |
+| --- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | 新增映射模块 `rpc_evidence.py`        | `discover_runs`（单 run/父目录/文件三入参，按名排序）+ `read_run`（`utf-8-sig` 兼容 PowerShell BOM，512KB 上限）+ `map_run`（`kind: cluster.task`，`tool: rpc.agent-cli`；station 四档 `loaded_snapshot → egress_pick.route_station → --station → unknown`；status `completed` 且 `accept.passed != false` → `ok`） |
+| 2   | 锁内幂等追加 `evidence.append_unique` | 复用 `_prepare/_write`，在 `FileLock` 内按 `runId` 判重：重复返回既有 `id/record` 且 `duplicate=true` 不写行；10 线程并发测试仅 1 行                                                                                                                                                                                |
+| 3   | 入口扩展                              | `EVIDENCE_KINDS` 加 `cluster.task`；MCP 第 7 工具 `spec_import_rpc_evidence(path, batch?, station?, root?, batches_dir?)` + `ALLOWED` 白名单；CLI `import-rpc-evidence --path ...`；`evidence-record.schema.json` 增 `runId/station/model/digest`                                                                   |
+| 4   | 真实样本导入与 `spec_evidence` 可见   | `D:\orca-main\agent-out` 7 样本 → `spec/p005-evidence-mapper/evidence/agent-tool.jsonl` 7 行 `cluster.task`（ok=5 / failed=2；station A=3 / unknown=4；run1 `imported=7, evidenceCount=7` 247ms；run2 `skipped=7` 210ms）；Python 59/59、Node 11/11 绿                                                              |
+
+### 17.2 产物位置
+
+- 批次：`examples/plugins/spec-workflow/spec/p005-evidence-mapper/`（RESEARCH/DESIGN/IMPLEMENTATION/CHECKLIST/REVIEWS/ACCEPTANCE/PROGRESS/REVIEW-R5-QWEN + `evidence/agent-tool.jsonl`）
+- 代码：`impl/mcp/spec_workflow_mcp/rpc_evidence.py`、`evidence.py`、`spec_service.py`、`tools.py`、`__main__.py`、`impl/schemas/evidence-record.schema.json`
+- 测试：`impl/mcp/tests/test_rpc_evidence.py`（7）、`test_evidence.py`（9）、`test_tools.py`（8）、`test_mcp_protocol.py`（1）
+
+### 17.3 限制与未决
+
+- `station` 仅在 `loaded_snapshot.station`（3/7 样本）或 `egress_pick.route_station`（默认出网档，本批样本未触发）出现；其余诚实记 `unknown`，可用 `--station` 显式补充（P-005 U-2）。
+- OCR JSON（`ocr review --format json`）转换器未做（P-005 U-1，E5）。
+- P3 第 1 项（Orca 侧分波调度器）仍未实现；下一步候选：P3 分波调度器设计、P4 OCR 审查臂试点（含 OCR 转换器）。
+
+---
+
+**落档时间**：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.5 缺口关闭 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01；v1.8 P3-2/3 执行 2027-01-01）
 **分析基座**：DeepSeek-V4.1-Flash  
 **依赖批次**：P-001（Spec Workflow 插件）、P-002（Rolldown OOM 分析）

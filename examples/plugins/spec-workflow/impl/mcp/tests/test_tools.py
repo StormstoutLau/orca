@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 import unittest
+from pathlib import Path
 
 from mcp.server.mcpserver.exceptions import ToolError
 
@@ -73,6 +75,51 @@ class ToolsTest(unittest.TestCase):
         with self.assertRaises(ToolError) as ctx:
             tools.spec_record_evidence(summary="   ")
         self.assertIn("MCP_INVALID_INPUT", str(ctx.exception))
+
+    def test_import_rpc_evidence_tool(self) -> None:
+        run = Path(self.tmp.name) / "agent-out" / "202701011410287554"
+        run.mkdir(parents=True)
+        (run / ".agent-run.json").write_text(
+            json.dumps(
+                {
+                    "task_id": "task-202701011410287554",
+                    "model": "local/qwen3.8-flash-next",
+                    "status": "completed",
+                    "exit_code": 0,
+                    "run_s": 53,
+                    "content_digest": "sha256:" + "b" * 64,
+                    "accept": {"cmd": [], "passed": True},
+                    "loaded_snapshot": {"station": "A"},
+                }
+            ),
+            encoding="utf-8-sig",
+        )
+        first = tools.spec_import_rpc_evidence(path=str(run))
+        second = tools.spec_import_rpc_evidence(path=str(run))
+        rows = tools.spec_evidence(limit=5)
+        self.assertTrue(first["ok"])
+        self.assertEqual(first["imported"], 1)
+        self.assertEqual(first["evidenceCount"], 1)
+        self.assertEqual(second["skipped"], 1)
+        self.assertEqual(rows[0]["kind"], "cluster.task")
+        self.assertEqual(rows[0]["runId"], "task-202701011410287554")
+        self.assertEqual(rows[0]["station"], "A")
+        self.assertEqual(rows[0]["digest"], "sha256:" + "b" * 64)
+        with self.assertRaises(ToolError) as ctx:
+            tools.spec_import_rpc_evidence(path="  ")
+        self.assertIn("MCP_INVALID_INPUT", str(ctx.exception))
+        with self.assertRaises(ToolError) as ctx:
+            tools.spec_import_rpc_evidence(path=str(run), station="  ")
+        self.assertIn("MCP_INVALID_INPUT", str(ctx.exception))
+        with self.assertRaises(ToolError) as ctx:
+            tools.spec_import_rpc_evidence(path=str(Path(self.tmp.name) / "missing"))
+        self.assertIn("RPC_RUN_NOT_FOUND", str(ctx.exception))
+
+    def test_record_evidence_accepts_cluster_task_kind(self) -> None:
+        result = tools.spec_record_evidence(summary="cluster task note", kind="cluster.task")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["record"]["kind"], "cluster.task")
+        self.assertEqual(result["evidenceCount"], 1)
 
 
 if __name__ == "__main__":

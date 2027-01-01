@@ -35,8 +35,9 @@ orca plugin dev request local.spec-workflow spec.configure \
 
 - 命令：`Spec: Refresh` / `Spec: Run Gate` / `Spec: Show Status`
 - 面板：Spec Console（只读）
-- MCP 工具：`spec_status` / `spec_step` / `spec_gate` / `spec_evidence` / `spec_audit` / `spec_record_evidence`
+- MCP 工具：`spec_status` / `spec_step` / `spec_gate` / `spec_evidence` / `spec_audit` / `spec_record_evidence` / `spec_import_rpc_evidence`
 - `spec_record_evidence`：显式追加一条 evidence（`summary` 必填；`kind`/`status`/`files` 可选）；用于 Bot/结构化会话不触发 `agent.tool.after` 的场景；`spec_status.strict` 反映便携 config 的 `strictGate`
+- `spec_import_rpc_evidence`：导入 RPC `agent-out` 运行记录（`.agent-run.json`）为 `kind: cluster.task` evidence（带 `station/model/runId/digest`；`path` 可指单 run 目录 / `agent-out` 父目录 / `.agent-run.json`；`station` 可选兜底；按 `runId` 幂等去重）；CLI 等价：`python -m spec_workflow_mcp import-rpc-evidence --path <agent-out> --batch <batch> --json`
 
 ## 排障
 

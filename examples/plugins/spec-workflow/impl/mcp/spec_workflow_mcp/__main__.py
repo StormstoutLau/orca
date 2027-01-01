@@ -54,6 +54,11 @@ def _parser() -> argparse.ArgumentParser:
     _add_common(append)
     append.add_argument("--stdin", action="store_true")
 
+    importer = sub.add_parser("import-rpc-evidence")
+    _add_common(importer)
+    importer.add_argument("--path", required=True)
+    importer.add_argument("--station", default=None)
+
     return parser
 
 
@@ -102,6 +107,10 @@ def main(argv: list[str] | None = None) -> int:
             payload = json.loads(sys.stdin.read() or "{}")
             value = spec_service.append_evidence(
                 args.root, args.batch, args.active, payload, args.batches_dir
+            )
+        elif args.command == "import-rpc-evidence":
+            value = spec_service.import_rpc_evidence(
+                args.root, args.batch, args.active, args.path, args.station, args.batches_dir
             )
         else:
             parser.error(f"unknown command: {args.command}")

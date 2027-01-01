@@ -5,7 +5,7 @@ import tempfile
 import threading
 import unittest
 
-from spec_workflow_mcp.evidence import append, read
+from spec_workflow_mcp.evidence import append, append_unique, read
 from spec_workflow_mcp.errors import SpecError
 from support import make_root
 
@@ -100,6 +100,83 @@ class EvidenceTest(unittest.TestCase):
         self.assertEqual(len(rows), 20)
         for row in rows:
             json.loads(json.dumps(row))
+
+    def test_append_unique_returns_existing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_root(tmp)
+            batch = root / "spec" / "p001-demo"
+            record = {
+                "batch": "P-001",
+                "step": 3,
+                "kind": "cluster.task",
+                "tool": "rpc.agent-cli",
+                "status": "ok",
+                "summary": "r1",
+                "runId": "run-1",
+            }
+            first = append_unique(batch, record, key="runId", value="run-1")
+            second = append_unique(batch, record, key="runId", value="run-1")
+            rows = read(batch, 10)
+        self.assertFalse(first["duplicate"])
+        self.assertTrue(second["duplicate"])
+        self.assertEqual(second["id"], first["id"])
+        self.assertEqual(len(rows), 1)
+
+    def test_append_unique_concurrent_single_row(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_root(tmp)
+            batch = root / "spec" / "p001-demo"
+            results: list[dict] = []
+            lock = threading.Lock()
+
+            def worker(index: int) -> None:
+                result = append_unique(
+                    batch,
+                    {
+                        "batch": "P-001",
+                        "step": 3,
+                        "kind": "cluster.task",
+                        "tool": "rpc.agent-cli",
+                        "status": "ok",
+                        "summary": f"x{index}",
+                        "runId": "run-1",
+                    },
+                    key="runId",
+                    value="run-1",
+                )
+                with lock:
+                    results.append(result)
+
+            threads = [threading.Thread(target=worker, args=(i,)) for i in range(10)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+            rows = read(batch, 10)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(sum(1 for item in results if not item["duplicate"]), 1)
+
+    def test_append_unique_hard_limit_raises(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_root(tmp)
+            batch = root / "spec" / "p001-demo"
+            with self.assertRaises(SpecError) as ctx:
+                append_unique(
+                    batch,
+                    {
+                        "batch": "P-001",
+                        "step": 3,
+                        "kind": "cluster.task",
+                        "tool": "rpc.agent-cli",
+                        "status": "ok",
+                        "summary": "s",
+                        "runId": "run-1",
+                        "blob": "x" * 70000,
+                    },
+                    key="runId",
+                    value="run-1",
+                )
+        self.assertEqual(ctx.exception.code, "MCP_OUTPUT_TOO_LARGE")
 
 
 if __name__ == "__main__":

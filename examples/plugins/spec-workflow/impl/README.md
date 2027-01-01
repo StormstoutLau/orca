@@ -37,7 +37,7 @@ CI and terminal use.
 - **Spec Console** panel (read-only): batch, step, gate, evidence count, warnings
 - Commands: `Spec: Refresh`, `Spec: Run Gate`, `Spec: Show Status`
 - Hooks: `agent.prompt.before` (strict gate, fail-open by default), `agent.tool.after` (evidence)
-- MCP tools: `spec_status`, `spec_step`, `spec_gate`, `spec_evidence`, `spec_audit`, `spec_record_evidence`
+- MCP tools: `spec_status`, `spec_step`, `spec_gate`, `spec_evidence`, `spec_audit`, `spec_record_evidence`, `spec_import_rpc_evidence`
 
 ## Layout
 

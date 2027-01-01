@@ -25,6 +25,13 @@ ALLOWED = {
         "root",
         "batches_dir",
     },
+    "spec_import_rpc_evidence": {
+        "path",
+        "batch",
+        "station",
+        "root",
+        "batches_dir",
+    },
 }
 
 mcp = MCPServer(
@@ -116,5 +123,25 @@ def spec_record_evidence(
         tool,
         status,
         files,
+        batches_dir,
+    )
+
+
+@mcp.tool()
+def spec_import_rpc_evidence(
+    path: str,
+    batch: str | None = None,
+    station: str | None = None,
+    root: str | None = None,
+    batches_dir: str | None = None,
+) -> dict:
+    """Import RPC agent-out runs (.agent-run.json) into batch evidence as cluster.task."""
+    return _call(
+        spec_service.import_rpc_evidence,
+        root,
+        batch,
+        None,
+        path,
+        station,
         batches_dir,
     )

@@ -1,7 +1,7 @@
 ---
 id: p003-task-collaboration-RESEARCH
 type: design
-version: 1.9
+version: 2.0
 status: in-review
 date: 2027-01-01
 depends: [p001-orca-spec-workflow-DEVLOG, p002-rolldown-oom-RESEARCH]
@@ -12,7 +12,7 @@ upstream: null
 
 > **Spec 步骤**: Step 1-2
 > 批次：`p003-task-collaboration`（诊断轻批，T3 口径）
-> 时间：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01；v1.8 P3-2/3 执行 2027-01-01；v1.9 P-006 调研支撑评估 2027-01-01）
+> 时间：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01；v1.8 P3-2/3 执行 2027-01-01；v1.9 P-006 调研支撑评估 2027-01-01；v2.0 P-007 OCR 证据映射 2027-01-01）
 > 裁剪说明：纯调研/分析，零运行时与接口变更；四件套合并为本文件，后续若实施去重升级再补 DESIGN/CHECKLIST。
 > **v1.1 修正**：§10 替换原“3 类常驻角色 + 任务级临时 agent”提案，改为“前沿闭源指挥 + 开源/本地执行 + 确定性审查臂（OpenCodeReview）+ 异构评审”。§0 第 4 条与 §7 路线图已同步修订。
 > **v1.2 追加**：§11 分析如何借本地集群 RPC 框架派发子代理任务，以及把“B+C 加载 dsv41 + A 加载 qwen3.8-flash-next”转换为“三站独立加载 mistral-5-nano / qwen3.8-flash-next / glm-5.3-flash 三个异构基座”的可行性、缺口与落地步骤。
@@ -23,6 +23,7 @@ upstream: null
 > **v1.7 P2 执行（2027-01-01）**：§16 记录 P2 第 1-4 项落地：注册 `orca-main`、Step 1 调研卡与 `.agentsync`、单卡冒烟（`agent-out/202701011339241152`）、串行 vs 并行 wall-clock（108.8s vs 48.5s，2.24×）；限制：当前仅 A 站 8080 就绪，并行为 A 站路由双引擎，非 A/B/C 三站扇出。
 > **v1.8 P3-2/3 执行（2027-01-01）**：§17 记录 P-005 批次落地 RPC `agent-out/<ts>/.agent-run.json` → Spec evidence 转换器（`kind: cluster.task`，带 `station/model/runId/digest`）：MCP 第 7 工具 `spec_import_rpc_evidence` + CLI `import-rpc-evidence` + 锁内幂等 `append_unique`；7 个真实样本导入 7 条 `cluster.task`（重跑 `skipped=7`），`spec_evidence` 可见并行分片；OCR JSON 转换器留作 P-005 U-1。
 > **v1.9 P-006 调研支撑评估（2027-01-01）**：§18 记录 P-006（T3 纯调研）对 §9 剩余未决事项的支撑评估与外部锚点补充：U-1 补 OCR JSON/SARIF 源码字段 + SARIF/SLSA/OTel + 10 篇论文锚点；U-2 补 OTel/W3C/SLSA/K8s + RouteLLM/FrugalGPT/Orca/HEFT；`needs=` 评估为设计调研充足（`D:\RPC` 2026-10-31 调研）并补 HEFT/MAST/AFlow；「OCR recall 偏低」改写为可测假设并补外部证据；多 Bot/成本治理补锚点。
+> **v2.0 P-007 OCR 证据映射（2027-01-01）**：§19 记录 P-007（T1 完整管线）落地 OCR `--format json|sarif` → Spec evidence 转换器（`kind: ocr.review`，MCP 第 8 工具 `spec_import_ocr_evidence` + CLI `import-ocr-evidence`，复用 `append_unique` 按 `runId` 幂等）；3 个合成 fixture 导入 3 条 `ocr.review`；真实 OCR 产物复核仍 E5（P-006 U-1 剩余部分）。
 
 ## 0. 结论摘要
 
@@ -30,7 +31,7 @@ upstream: null
 2. **Orca 协作三层**：Bot（持久身份/多入口） → Structured Agent Session（编排/派发） → Bot Dispatch（树状追踪/身份判定）。
 3. **RPC 框架三机集群铁律**：每站 1 并发、跨站 ≤3、readonly 共享锁、实现独占 worktree、分波调度兜底 `needs=`。
 4. **成本策略**：默认本地模型（OpenCode/llama.cpp）跑调研/设计/实现/门禁；仅“异构评审/疑难任务” escalation 到 CodeBuddy/Claude Code，设硬性额度上限（如每批次 ≤3 次）。
-5. **证据统一**：Orca `agent.tool.after` + RPC `agent-out` 双轨回收，映射为 Spec evidence（`kind: cluster.task`）。
+5. **证据统一**：Orca `agent.tool.after` + RPC `agent-out` + OCR review 三轨回收，映射为 Spec evidence（`kind: cluster.task` / `ocr.review`）。
 6. **v1.1 修正（见 §10）**：不做“3 类常驻角色 + 任务级临时 agent”；改为 **前沿闭源模型指挥（规划/裁决/疑难）+ 开源/本地模型执行（任务卡）+ OpenCodeReview 确定性审查臂 + 异构评审**；常驻只保留 1 个指挥/入口 Bot。
 7. **v1.2 追加（见 §11）**：本地集群经 `agent-cli` 任务卡派发子代理（`task/split/batch/review`，readonly 锁 + `accept` 判据 + `.agent-run.json`）；当前 B+C 的 StrixFold dsv41 pair 占满两站，改为三站独立加载 mistral-5-nano（Mistral 族）/ qwen3.8-flash-next（Qwen 族）/ glm-5.3-flash（GLM 族）**内存可行、家族异构成立**，但需停 pair、重配隧道/cc-switch、补 `ROUTE_TABLE`/`JUDGE_TABLE` 条目，且 mistral-5-nano 为 Preview 仅宜作执行/初筛。
 8. **v1.3 补档（见 §12）**：**Agent 是“你操作的工具”，Bot 是“替你值班的同事”**；Bot 的不可替代价值在持续性、可委派、多入口、团队杠杆、专家协作、权限治理与注意力管理；代价是安全边界变宽、提示注入、运维复杂度、成本噪声与记忆腐化。
@@ -369,21 +370,21 @@ cost_policy:
 
 ## 9. 待办与风险
 
-| 项                                         | 说明                                                                                                                                                                                                                                                                         |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `needs=` 依赖执行未实现                    | RPC 侧 draft，Orca 侧需分波调度兜底；P-006 §3/§4.2.3 评估：**设计调研充足**（`D:\RPC` 2026-10-31 调研 + 10 系统官方文档 + HEFT/MAST/AFlow 学术锚点），未决在用户 S1/S2 裁定 + 实施 + 真站实测                                                                                |
-| 多 Bot 群聊协作未验证                      | peer request、审批 dock 需实测；P-006 §4.2.5 补 AutoGen/ChatDev/MetaGPT/MAST 锚点（支持有协议/SOP/验证角色，不支持多常驻 Bot 自动更好）                                                                                                                                      |
-| CodeBuddy 额度硬限制                       | 需在 `cost_policy` 中配置并监控；P-006 §4.2.6 补 OTel GenAI 用量指标 + FrugalGPT/RouteLLM/AFlow/cost-of-a-bug 锚点                                                                                                                                                           |
-| macOS CI 仍待补                            | GitHub runner 不可用，非测试失败；P-006 评估：非调研缺口（运维/额度限制，P-004 已按 E3 结案）                                                                                                                                                                                |
-| 证据映射工具缺失                           | ✅ RPC `agent-out` 已由 P-005 转换器覆盖（`kind: cluster.task`，7 样本导入，§17）；OCR JSON → Spec evidence 仍缺（P-005 U-1，E5）；P-006 §4.2.1 已补 OCR JSON/SARIF 源码字段 + SARIF/SLSA/OTel + 10 篇论文锚点                                                               |
-| Bot 会话自动证据缺口（A 已关闭，B 已评估） | ✅ A 已实现：第 6 个 MCP 工具 `spec_record_evidence`（只追加、字段白名单），SOUL.md 每步调用；Bot 复跑写入 `ev-5780ca15248d`，evidenceCount 1→2（§14.6）。✅ B 已评估（§15）：推荐 B1（主进程 journal 层派发 `agent.tool.after`），B2 否决；作为上游提案，当前 fork 不改核心 |
-| `spec.status.strict` 恒 false              | ✅ 已修正：`SpecStatus.strict` 读便携 config `strictGate`（worker activate/`spec.configure` 写入），真机 `strict=true`；单测覆盖（§14.6）                                                                                                                                    |
-| P-002 dev 参数过期                         | ✅ 已更新：P-002 v1.4 §7.4 与 DEVLOG 标注 `ORCA_DEV_BUNDLED=0` 仅适用旧基线（v1.4.299）；v1.4.324 下渲染器因 `node:crypto` 外部化崩溃，默认 bundled dev 正常（§14.1）                                                                                                        |
-| OCR recall 偏低                            | 必须配异构 reviewer / adversarial critic 补 recall（§10.4）；P-006 §4.2.4：原断言无来源，改写为可测假设并补 CodeReviewBench/ICSE 2027/Roblox/Second Opinions/self-review/FlashCodeReview/cost-of-a-bug/survey 锚点；本仓实测 E5                                              |
-| 前沿模型被“跑腿”风险                       | 任务卡强制 `readonly`/`accept`；指挥只做决策；每批上限（§10.6）；P-006 §4.2.6 复核 Delegent/TokenArb 原文存在，支撑充足                                                                                                                                                      |
-| 三站异构未登记                             | `ROUTE_TABLE`/`JUDGE_TABLE` 缺 mistral/glm 条目；`strixfold/dsv41` station 过期（§11.3）；P-006 评估：本地 T1 充足，属用户裁决/运维操作                                                                                                                                      |
-| 停 pair 影响主会话                         | 三站独立需停 StrixFold dsv41 pair 并重配 cc-switch/隧道（§11.2）；P-006 评估：本地 T1 充足，属用户裁决/运维操作                                                                                                                                                              |
-| mistral-5-nano Preview                     | 不进生产基线，仅宜作执行/初筛；作判官前先补评测（§11.5）；P-006 评估：本地 T1 充足，属用户裁决/运维操作                                                                                                                                                                      |
+| 项                                         | 说明                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `needs=` 依赖执行未实现                    | RPC 侧 draft，Orca 侧需分波调度兜底；P-006 §3/§4.2.3 评估：**设计调研充足**（`D:\RPC` 2026-10-31 调研 + 10 系统官方文档 + HEFT/MAST/AFlow 学术锚点），未决在用户 S1/S2 裁定 + 实施 + 真站实测                                                                                                                                                                                               |
+| 多 Bot 群聊协作未验证                      | peer request、审批 dock 需实测；P-006 §4.2.5 补 AutoGen/ChatDev/MetaGPT/MAST 锚点（支持有协议/SOP/验证角色，不支持多常驻 Bot 自动更好）                                                                                                                                                                                                                                                     |
+| CodeBuddy 额度硬限制                       | 需在 `cost_policy` 中配置并监控；P-006 §4.2.6 补 OTel GenAI 用量指标 + FrugalGPT/RouteLLM/AFlow/cost-of-a-bug 锚点                                                                                                                                                                                                                                                                          |
+| macOS CI 仍待补                            | GitHub runner 不可用，非测试失败；P-006 评估：非调研缺口（运维/额度限制，P-004 已按 E3 结案）                                                                                                                                                                                                                                                                                               |
+| 证据映射工具缺失                           | ✅ RPC `agent-out` 已由 P-005 转换器覆盖（`kind: cluster.task`，7 样本导入，§17）；✅ OCR JSON/SARIF → Spec evidence 已由 P-007 转换器覆盖（`kind: ocr.review`，MCP 第 8 工具 `spec_import_ocr_evidence` + CLI `import-ocr-evidence`，3 合成 fixture 导入，§19）；真实 OCR 产物复核仍 E5（P-006 U-1 剩余部分）；P-006 §4.2.1 已补 OCR JSON/SARIF 源码字段 + SARIF/SLSA/OTel + 10 篇论文锚点 |
+| Bot 会话自动证据缺口（A 已关闭，B 已评估） | ✅ A 已实现：第 6 个 MCP 工具 `spec_record_evidence`（只追加、字段白名单），SOUL.md 每步调用；Bot 复跑写入 `ev-5780ca15248d`，evidenceCount 1→2（§14.6）。✅ B 已评估（§15）：推荐 B1（主进程 journal 层派发 `agent.tool.after`），B2 否决；作为上游提案，当前 fork 不改核心                                                                                                                |
+| `spec.status.strict` 恒 false              | ✅ 已修正：`SpecStatus.strict` 读便携 config `strictGate`（worker activate/`spec.configure` 写入），真机 `strict=true`；单测覆盖（§14.6）                                                                                                                                                                                                                                                   |
+| P-002 dev 参数过期                         | ✅ 已更新：P-002 v1.4 §7.4 与 DEVLOG 标注 `ORCA_DEV_BUNDLED=0` 仅适用旧基线（v1.4.299）；v1.4.324 下渲染器因 `node:crypto` 外部化崩溃，默认 bundled dev 正常（§14.1）                                                                                                                                                                                                                       |
+| OCR recall 偏低                            | 必须配异构 reviewer / adversarial critic 补 recall（§10.4）；P-006 §4.2.4：原断言无来源，改写为可测假设并补 CodeReviewBench/ICSE 2027/Roblox/Second Opinions/self-review/FlashCodeReview/cost-of-a-bug/survey 锚点；本仓实测 E5                                                                                                                                                             |
+| 前沿模型被“跑腿”风险                       | 任务卡强制 `readonly`/`accept`；指挥只做决策；每批上限（§10.6）；P-006 §4.2.6 复核 Delegent/TokenArb 原文存在，支撑充足                                                                                                                                                                                                                                                                     |
+| 三站异构未登记                             | `ROUTE_TABLE`/`JUDGE_TABLE` 缺 mistral/glm 条目；`strixfold/dsv41` station 过期（§11.3）；P-006 评估：本地 T1 充足，属用户裁决/运维操作                                                                                                                                                                                                                                                     |
+| 停 pair 影响主会话                         | 三站独立需停 StrixFold dsv41 pair 并重配 cc-switch/隧道（§11.2）；P-006 评估：本地 T1 充足，属用户裁决/运维操作                                                                                                                                                                                                                                                                             |
+| mistral-5-nano Preview                     | 不进生产基线，仅宜作执行/初筛；作判官前先补评测（§11.5）；P-006 评估：本地 T1 充足，属用户裁决/运维操作                                                                                                                                                                                                                                                                                     |
 
 ## 10. 修正（v1.1）：前沿指挥 + 开源执行 + 确定性审查
 
@@ -921,6 +922,16 @@ Bot 聊天走 Structured Agent Session：子进程环境删除 `ORCA_PANE_KEY` �
 
 ---
 
-**落档时间**：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.5 缺口关闭 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01；v1.8 P3-2/3 执行 2027-01-01；v1.9 P-006 调研支撑评估 2027-01-01）
+## 19. P-007 OCR 证据映射（2027-01-01，T1 完整管线）
+
+> 完整文档：[P-007 RESEARCH](../p007-ocr-evidence-mapper/RESEARCH.md)（RESEARCH/DESIGN/IMPLEMENTATION/CHECKLIST/REVIEWS/ACCEPTANCE/PROGRESS/REVIEW-R5-QWEN + `evidence/agent-tool.jsonl`）；RULE-5 见 [P-007 REVIEW-R5-QWEN](../p007-ocr-evidence-mapper/REVIEW-R5-QWEN.md)。
+
+- **落地**：新增 `ocr_evidence.py`（JSON/SARIF 双格式 → `kind: ocr.review`，`tool: ocr.review`；`runId=trace_id` 或 `ocr-<digest 前 16hex>`；状态 fail-closed；`findings` ≤20、`files` ≤50、`warnings` ≤10、`message` 脱敏截 200；`usage/budgetExceeded` 来自 `summary`；`disposition=unrecorded`），复用 `evidence.append_unique` 按 `runId` 幂等；`evidence._redact` 公开为 `redact`；`EVIDENCE_KINDS` 加 `ocr.review`；MCP 第 8 工具 `spec_import_ocr_evidence` + CLI `import-ocr-evidence`；schema 增 OCR 可选字段与嵌套结构。
+- **验证**：Python 70/70（基线 59→70，+11）、Node 11/11；3 个合成 fixture（`result.json`/`partial.json`/`report.sarif`，基于 OCR 源码结构体与官方 `cli-reference.md` 示例）导入 3 条 `ocr.review`（ok=2/failed=1；`partial`→failed、`budgetExceeded`、`warnings=1`；run1 244ms、重跑 `skipped=3` 230ms）；RULE-5 Qwen 3.8 Flash Next 五轮复审最终 **PASS（P1=P2=P3=0，J-Q=0）**，累计 13 项 P3 全部回写；验收 44/44 通过、0 待办（子集校验器 44 files、F 盘 `dc_validator` 44 文件 0 违规）。
+- **限制与未决**：真实 OCR 产物未取证（E5，留 P-006 U-1 复核）；SARIF `partial` 因 `executionSuccessful=true` 映射为 `ok`+warnings（状态敏感场景优先 JSON）；OCR 质量/成本 pilot 仍属 P-006 U-4；`disposition` 固定 `unrecorded` 不伪造。
+
+---
+
+**落档时间**：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.5 缺口关闭 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01；v1.8 P3-2/3 执行 2027-01-01；v1.9 P-006 调研支撑评估 2027-01-01；v2.0 P-007 OCR 证据映射 2027-01-01）
 **分析基座**：DeepSeek-V4.1-Flash  
 **依赖批次**：P-001（Spec Workflow 插件）、P-002（Rolldown OOM 分析）

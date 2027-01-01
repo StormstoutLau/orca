@@ -44,13 +44,28 @@ class McpProtocolTest(unittest.TestCase):
                 ),
                 encoding="utf-8-sig",
             )
+            ocr_dir = Path(tmp) / "ocr-out"
+            ocr_dir.mkdir(parents=True)
+            (ocr_dir / "result.json").write_text(
+                json.dumps(
+                    {
+                        "status": "success",
+                        "llm": {"provider": "anthropic", "model": "claude-opus-4-6"},
+                        "trace_id": "t-1",
+                        "comments": [],
+                    }
+                ),
+                encoding="utf-8-sig",
+            )
             params = StdioServerParameters(
                 command=sys.executable,
                 args=["-m", "spec_workflow_mcp", "serve"],
                 env=env,
                 cwd=str(PACKAGE_ROOT)
             )
-            names, result, extra_error, recorded, imported = asyncio.run(self._run(params, run_dir))
+            names, result, extra_error, recorded, imported, ocr = asyncio.run(
+                self._run(params, run_dir, ocr_dir)
+            )
         self.assertEqual(
             names,
             [
@@ -61,6 +76,7 @@ class McpProtocolTest(unittest.TestCase):
                 "spec_audit",
                 "spec_record_evidence",
                 "spec_import_rpc_evidence",
+                "spec_import_ocr_evidence",
             ],
         )
         self.assertFalse(result.is_error)
@@ -70,8 +86,10 @@ class McpProtocolTest(unittest.TestCase):
         self.assertEqual(json.loads(recorded.content[0].text)["evidenceCount"], 1)
         self.assertFalse(imported.is_error)
         self.assertEqual(json.loads(imported.content[0].text)["imported"], 1)
+        self.assertFalse(ocr.is_error)
+        self.assertEqual(json.loads(ocr.content[0].text)["imported"], 1)
 
-    async def _run(self, params: StdioServerParameters, run_dir: Path):
+    async def _run(self, params: StdioServerParameters, run_dir: Path, ocr_dir: Path):
         async with Client(stdio_client(params)) as client:
             listed = await client.list_tools()
             names = [tool.name for tool in listed.tools]
@@ -85,7 +103,10 @@ class McpProtocolTest(unittest.TestCase):
             imported = await client.call_tool(
                 "spec_import_rpc_evidence", {"path": str(run_dir)}
             )
-            return names, result, extra_error, recorded, imported
+            ocr = await client.call_tool(
+                "spec_import_ocr_evidence", {"path": str(ocr_dir)}
+            )
+            return names, result, extra_error, recorded, imported, ocr
 
 
 if __name__ == "__main__":

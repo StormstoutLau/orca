@@ -32,6 +32,12 @@ ALLOWED = {
         "root",
         "batches_dir",
     },
+    "spec_import_ocr_evidence": {
+        "path",
+        "batch",
+        "root",
+        "batches_dir",
+    },
 }
 
 mcp = MCPServer(
@@ -143,5 +149,23 @@ def spec_import_rpc_evidence(
         None,
         path,
         station,
+        batches_dir,
+    )
+
+
+@mcp.tool()
+def spec_import_ocr_evidence(
+    path: str,
+    batch: str | None = None,
+    root: str | None = None,
+    batches_dir: str | None = None,
+) -> dict:
+    """Import OCR review outputs (.json or .sarif) into batch evidence as ocr.review."""
+    return _call(
+        spec_service.import_ocr_evidence,
+        root,
+        batch,
+        None,
+        path,
         batches_dir,
     )

@@ -19,7 +19,7 @@ MAX_SUMMARY = 500
 MAX_FILES = 50
 
 
-def _redact(text: str) -> str:
+def redact(text: str) -> str:
     return SECRET_RE.sub(lambda match: f"{match.group(1)}=[REDACTED]", text)
 
 
@@ -42,7 +42,7 @@ def _prepare(record: dict[str, Any]) -> tuple[dict[str, Any], str]:
         "ts": _now(),
         **record,
     }
-    row["summary"] = _redact(str(row["summary"]))[:MAX_SUMMARY]
+    row["summary"] = redact(str(row["summary"]))[:MAX_SUMMARY]
     if isinstance(row.get("files"), list):
         row["files"] = [str(item) for item in row["files"][:MAX_FILES]]
 

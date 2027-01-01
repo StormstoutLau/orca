@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from . import evidence as evidence_store
+from . import ocr_evidence as ocr_evidence_mapper
 from . import rpc_evidence as rpc_evidence_mapper
 from . import runner
 from .errors import SpecError
@@ -48,7 +49,15 @@ REQUIRED_BY_STEP = {
 }
 HEAD_BYTES = 4096
 MAX_EVIDENCE_LINES = 100_000
-EVIDENCE_KINDS = {"agent.step", "agent.note", "gate", "audit", "tool.after", "cluster.task"}
+EVIDENCE_KINDS = {
+    "agent.step",
+    "agent.note",
+    "gate",
+    "audit",
+    "tool.after",
+    "cluster.task",
+    "ocr.review",
+}
 EVIDENCE_STATUSES = {"ok", "failed", "skipped"}
 
 
@@ -353,6 +362,63 @@ def import_rpc_evidence(
                 "id": stored.get("id"),
                 "status": record["status"],
                 "station": record["station"],
+                "duplicate": duplicate,
+            }
+        )
+    count, _, _ = _count_evidence(batch_dir)
+    return {
+        "ok": not errors,
+        "batch": label,
+        "step": current,
+        "path": str(target),
+        "imported": imported,
+        "skipped": skipped,
+        "failed": len(errors),
+        "evidenceCount": count,
+        "records": records,
+        "errors": errors,
+    }
+
+
+def import_ocr_evidence(
+    root_arg: str | None = None,
+    batch: str | None = None,
+    active: str | None = None,
+    path: str = "",
+    batches_dir: str | None = None,
+) -> dict[str, Any]:
+    _, _, batch_dir = _resolve(root_arg, batches_dir, batch, active)
+    text = path.strip() if isinstance(path, str) else ""
+    if not text:
+        raise SpecError("MCP_INVALID_INPUT", "path is required")
+    target = Path(text).expanduser().resolve()
+    outputs = ocr_evidence_mapper.discover_outputs(target)
+    current, _ = parse_step(batch_dir)
+    label = batch_display(batch_dir.name)
+    records: list[dict[str, Any]] = []
+    errors: list[dict[str, str]] = []
+    imported = 0
+    skipped = 0
+    for output in outputs:
+        try:
+            record = ocr_evidence_mapper.map_output(output, batch=label, step=current)
+            stored = evidence_store.append_unique(
+                batch_dir, record, key="runId", value=record["runId"]
+            )
+        except SpecError as exc:
+            errors.append({"file": output.name, "code": exc.code, "message": exc.message})
+            continue
+        duplicate = bool(stored.get("duplicate"))
+        if duplicate:
+            skipped += 1
+        else:
+            imported += 1
+        records.append(
+            {
+                "runId": record["runId"],
+                "id": stored.get("id"),
+                "status": record["status"],
+                "ocrStatus": record["ocrStatus"],
                 "duplicate": duplicate,
             }
         )

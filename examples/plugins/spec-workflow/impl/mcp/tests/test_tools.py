@@ -121,6 +121,44 @@ class ToolsTest(unittest.TestCase):
         self.assertEqual(result["record"]["kind"], "cluster.task")
         self.assertEqual(result["evidenceCount"], 1)
 
+    def test_record_evidence_accepts_ocr_review_kind(self) -> None:
+        result = tools.spec_record_evidence(summary="ocr review note", kind="ocr.review")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["record"]["kind"], "ocr.review")
+        self.assertEqual(result["evidenceCount"], 1)
+
+    def test_import_ocr_evidence_tool(self) -> None:
+        out = Path(self.tmp.name) / "ocr-out" / "result.json"
+        out.parent.mkdir(parents=True)
+        out.write_text(
+            json.dumps(
+                {
+                    "status": "success",
+                    "llm": {"provider": "anthropic", "model": "claude-opus-4-6"},
+                    "trace_id": "t-1",
+                    "comments": [],
+                }
+            ),
+            encoding="utf-8-sig",
+        )
+        first = tools.spec_import_ocr_evidence(path=str(out))
+        second = tools.spec_import_ocr_evidence(path=str(out))
+        rows = tools.spec_evidence(limit=5)
+        self.assertTrue(first["ok"])
+        self.assertEqual(first["imported"], 1)
+        self.assertEqual(first["evidenceCount"], 1)
+        self.assertEqual(second["skipped"], 1)
+        self.assertEqual(rows[0]["kind"], "ocr.review")
+        self.assertEqual(rows[0]["runId"], "t-1")
+        self.assertEqual(rows[0]["model"], "claude-opus-4-6")
+        self.assertEqual(rows[0]["findingCount"], 0)
+        with self.assertRaises(ToolError) as ctx:
+            tools.spec_import_ocr_evidence(path="  ")
+        self.assertIn("MCP_INVALID_INPUT", str(ctx.exception))
+        with self.assertRaises(ToolError) as ctx:
+            tools.spec_import_ocr_evidence(path=str(Path(self.tmp.name) / "missing"))
+        self.assertIn("OCR_RUN_NOT_FOUND", str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

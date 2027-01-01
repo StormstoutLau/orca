@@ -1,0 +1,103 @@
+---
+id: p007-ocr-evidence-mapper-ACCEPTANCE
+type: discovery
+version: 1.0
+status: resolved
+date: 2027-01-01
+depends: 'p007-ocr-evidence-mapper-CHECKLIST v1.0, p007-ocr-evidence-mapper-IMPLEMENTATION v1.0, p007-ocr-evidence-mapper-DESIGN v1.0'
+upstream: null
+---
+
+# P-007 Step 10 审查验收报告（ADD 四阶段 + 取证矩阵）
+
+> **执行日**: 2027-01-01（v1.0：五轮 RULE-5 复审最终 PASS（P1=P2=P3=0，J-Q=0）并完成最终状态翻转）
+> **验收结论**: **通过**（44/44 通过、0 失败、0 待办）
+> **本文件角色**: Step 10 审计报告——ADD 四阶段、Iron Law、取证矩阵（RULE-6）
+> **审查者声明**: 实施者 DeepSeek-V4.1-Flash 自查（RULE-4 已声明）；RULE-5 异基座复审由 Qwen 3.8 Flash Next（opencode CLI · `local/qwen3.8-flash-next`，Qwen 家族）执行，报告见 [REVIEW-R5-QWEN.md](./REVIEW-R5-QWEN.md)。
+
+---
+
+## 1. 取证矩阵（RULE-6）
+
+| 取证手段（等级）                      | 覆盖项                                                     | 结果                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Python `unittest`（E1）               | FUNC-1~6、API-1/3/4/5、INV-1~4、ERR-1~6、COMPAT-3/4、ADD-5 | `Ran 70 tests in 3.551s OK`（首轮 3.481s；RULE-5 R5-3 补断言后 3.551s；Qwen 各轮独立复跑 3.619s/3.139s/4.585s/3.190s/3.023s 均 OK；基线 59 → 70，+11；`test_ocr_evidence.py` 9、`test_tools.py` 10、`test_mcp_protocol.py` 1）                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Node `node --test`（E1）              | 既有插件 worker 回归（COMPAT-3）                           | `tests 11 / pass 11 / fail 0`（2233ms）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 真机 CLI 导入（E1，合成 fixture）     | FUNC-7、API-2、PERF-1/2、INV-1/4、COMPAT-2（Windows）      | run1：`imported=3, skipped=0, failed=0, evidenceCount=3`（244ms）；run2：`imported=0, skipped=3, failed=0, evidenceCount=3`（230ms）；[`evidence/agent-tool.jsonl`](./evidence/agent-tool.jsonl) 3 行（ok=2/failed=1；`ev-eb8f0a0257ac` partial→failed + budgetExceeded + warnings=1、`ev-02ea750c5e49` SARIF ok、`ev-ade6e691ce7e` JSON ok；行大小约 1KB）；**fixture 为合成（基于 OCR 源码结构体与官方 cli-reference 示例），非真实 OCR 产物（E5）**；**step=5 时点说明（R5-6）**：3 行 `step=5` 系 DESIGN/IMPLEMENTATION 落盘后、CHECKLIST 落盘前导入所得；`parse_step` 优先读 CHECKLIST（现声明 Step 7-8），今日重放同命令新记录将记 `step=7`（既有 3 行幂等不变） |
+| 文档对读（E3）                        | DOC-1~DOC-4（RESEARCH↔DESIGN↔IMPLEMENTATION↔CHECKLIST）    | 三对对读 + 术语表见 [REVIEWS.md](./REVIEWS.md) Step 8 与 CHECKLIST §1.1~§1.4；无文档间矛盾                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 子集文档契约校验（E1）                | DOC-5、DOC-6、M4 §10.1                                     | `DC subset check passed: 44 files`（含本文件与 `ENGINEERING_STANDARDS.md`）；0 违规                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| F 盘 `dc_validator --check-all`（E1） | DOC-5、DOC-6                                               | `DC 契约校验通过：44 文件，2 结果(skip 无 front-matter：DEVLOG/poc README)，0 违规`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `spec_gate` / `spec_audit`（E1）      | Step 10 门禁链                                             | `dc-validator` ok=true exit=0（4 文件 0 违规，首轮 267ms / R5 回写后 264ms）；`audit all` ok=true exit=0（首轮 274ms / 回写后 258ms）（记录落 `F:\Spec_Workflow\tools\spec_runner\sessions/p007-ocr-evidence-mapper-*`）                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `git diff --stat`（E1）               | INV-5 边界                                                 | 变更仅 `examples/plugins/spec-workflow/**`（提交前复核；无 `src/`、无 `D:\open-code-review-main` 改动）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 读码/读文件（E3）                     | API-6、INV-6/7、COMPAT-1/2、F-A2 写/读失败分支             | schema 新字段可选 + `additionalProperties:false`；`ocr_evidence.py` 仅 stdlib + 包内模块；`pathlib` + `utf-8-sig` 无平台分支；`append_unique` 的 `EVIDENCE_WRITE_FAILED`/`EVIDENCE_READ_FAILED` 包装分支未单独单测（权限注入跨平台不稳定）                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| RULE-5 异基座复审（E1/E3）            | DOC-7、ADD-2                                               | Qwen 3.8 Flash Next：首轮 **PASS-WITH-FIXES**（P1=0 / P2=0 / P3=9，R5-1~R5-9 全部回写）→ 第二轮 **PASS-WITH-FIXES**（P1=0 / P2=0 / P3=1，G-Q1 已回写）→ 第三轮 **PASS-WITH-FIXES**（P1=0 / P2=0 / P3=1，H-Q1 轮次措辞已统一并翻转最终状态）→ 第四轮 **PASS-WITH-FIXES**（P1=0 / P2=0 / P3=2，I-Q1/I-Q2 已回写）→ 第五轮 **PASS（P1=P2=P3=0，J-Q=0）**；见 [REVIEW-R5-QWEN.md](./REVIEW-R5-QWEN.md)                                                                                                                                                                                                                                                                     |
+| CI matrix（E3 降级）                  | COMPAT-1/2                                                 | fork `spec-workflow-plugin` workflow 自 2026-12-31 为 `disabled_manually`，当前提交无 CI E1；Linux/macOS 按 P-004 同口径降级 E3 读码，Windows 本机 E1 实测                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+
+> 三校验器说明：`dc_validator` 通过后回填；`repo-stats` 未在本批门禁链调用（外部批次非对账作用域）；`m7_stats` 不适用（本仓无 M7 账本）。
+> F 盘全量复核命令（可重放）：`& 'C:\ProgramData\Anaconda3\python.exe' F:\Spec_Workflow\scripts\dc_validator.py --check-all (Get-ChildItem D:\orca-main\examples\plugins\spec-workflow\spec -Recurse -Filter *.md | ForEach-Object FullName) D:\orca-main\examples\plugins\spec-workflow\ENGINEERING_STANDARDS.md`。
+
+---
+
+## 2. ADD Phase 0：Spec 质量门
+
+| 维度       | 得分（0-1） | 依据                                                           |
+| ---------- | ----------- | -------------------------------------------------------------- |
+| 可测试约束 | 0.9         | I-1~I-7 均有单测/实跑/读码对应                                 |
+| 模块映射   | 0.9         | DESIGN §3.2 ↔ IMPLEMENTATION §3 一一对应                       |
+| 接口契约   | 0.9         | MCP/CLI/service/`append_unique` 签名与 DESIGN §4 一致          |
+| 修正项     | 0.8         | 自查 F-R2/F-D1/F-I1/F-A1~F-A3 + RULE-5 首轮 R5-1~R5-9 全部处置 |
+| 跨模块契约 | 0.9         | 记录字段与 schema、`EVIDENCE_KINDS`、`ALLOWED` 同步            |
+| **总分**   | **4.4 / 5** | **档位 B**（阈值 A≥4.5 / B≥3.5）                               |
+
+---
+
+## 3. ADD Phase 1：审计发现
+
+| 编号 | 严重性 | 发现                                                                                                                       | 证据               | 处置                                                                                                                |
+| ---- | ------ | -------------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| F-A1 | P3     | 跨平台 Linux/macOS 无当前提交 E1（fork workflow 已禁用）                                                                   | CHECKLIST COMPAT-2 | 按 P-004 同口径降级 E3 读码（stdlib/pathlib/utf-8-sig/无平台分支）；Windows 本机 E1 实测；如实标注                  |
+| F-A2 | P3     | 写失败/判重读失败（`EVIDENCE_WRITE_FAILED`/`EVIDENCE_READ_FAILED`）未单独单测                                              | IMPLEMENTATION §6  | 如实标注「未单独单测（权限注入跨平台不稳定），读码 E3」；与 P-005 共用同一路径                                      |
+| F-A3 | P3     | 真实 OCR 产物未取证（E5），合成 fixture 不能替代真实样本验收                                                               | RESEARCH §3.2.3    | 显式标注「合成 fixture」；真实产物复核留 P-006 U-1；`disposition=unrecorded` 不伪造                                 |
+| R5-1 | P3     | SARIF `critical`→`error`→`high` 严重度有损未登记                                                                           | Qwen 首轮 R5-1     | DESIGN §6.4/ RESEARCH §4.3 补登记「SARIF 无法区分 critical/high，记 high；敏感场景优先 JSON」                       |
+| R5-2 | P3     | SARIF `skipped` 亦映射为 `success`/ok 未登记                                                                               | Qwen 首轮 R5-2     | DESIGN §6.4/ RESEARCH §4.3 补登记 skipped 亦 `executionSuccessful=true` → `ok`                                      |
+| R5-3 | P3     | Iron Law 勾选过度：`MAX_WARNINGS=10`/`MAX_FILES=50`/后缀大小写无测试                                                       | Qwen 首轮 R5-3     | 在既有 3 个测试补断言（11 warnings→10、55 findings→50 files、`upper.JSON`）；全量 70/70（3.551s）                   |
+| R5-4 | P3     | IMPLEMENTATION §2.1/§5.1「既有 CI ✅」与禁用事实矛盾                                                                       | Qwen 首轮 R5-4     | 改为「CI matrix 存在但已禁用（E3）；Windows 本机 E1」                                                               |
+| R5-5 | P3     | REVIEWS Step 2/4 方法行提到 Step 9 才创建的 `ocr_evidence.py`（时间倒挂）                                                  | Qwen 首轮 R5-5     | REVIEWS 头部补复盘说明；Step 2/4 方法改为当时可及对照物 + 「实现后 Step 9 复核补记」                                |
+| R5-6 | P3     | step=5 读数依赖导入时点文档状态，重放将为 step=7                                                                           | Qwen 首轮 R5-6     | ACCEPTANCE §1 注明 step=5 为 CHECKLIST 落盘前读数，重放新记录记 step=7（既有 3 行不变）                             |
+| R5-7 | P3     | FUNC-7 称 3 行都带 `usage`，SARIF 行实际无 `usage`                                                                         | Qwen 首轮 R5-7     | FUNC-7 改为「JSON 行另带 usage/budgetExceeded；SARIF 行无 usage，符合 DESIGN §6.2」                                 |
+| R5-8 | P3     | fixture「gitignore」仅 `.git/info/exclude` 本地排除                                                                        | Qwen 首轮 R5-8     | RESEARCH §2.1/PROGRESS 改口「经本地 `.git/info/exclude` 排除」（不改仓库 `.gitignore`，遵守插件边界）               |
+| R5-9 | P3     | 来源清单含未使用 `acp/internal/contract/result.go`；基线括注仅 25/59                                                       | Qwen 首轮 R5-9     | 删除未用来源锚点；基线括注列全 8 个测试文件（7+9+8+1+11+13+5+5=59）；`cli-reference` 行号改 L256-L338               |
+| G-Q1 | P3     | R5-8 口径残留：IMPLEMENTATION §10 Step 3 仍写「合成，gitignore」                                                           | Qwen 第二轮 G-Q1   | 改为「合成，经本地 `.git/info/exclude` 排除」；全仓 grep 无其他 P-007 残留                                          |
+| H-Q1 | P3     | 第二轮→第三轮轮次状态措辞残留 8 处（ACCEPTANCE §4/§5/§6、CHECKLIST §10.1 注/§10.3/§11、REVIEWS 头部、PROGRESS Step 10 行） | Qwen 第三轮 H-Q1   | 统一为「第二轮 PASS-WITH-FIXES（G-Q1 已回写）→ 第三轮（H-Q1 已回写）→ 最终状态翻转」；DOC-7/ADD-2 置通过，44/44/0/0 |
+| I-Q1 | P3     | CHECKLIST §9 文档完整性表残留「待 RULE-5」（§9 不计入 44 项）                                                              | Qwen 第四轮 I-Q1   | 改为「是（RULE-5 复审完成）」                                                                                       |
+| I-Q2 | P3     | round1~3 bundle 哈希/字节数为 LF 字符串值，与磁盘 UTF-8+CRLF 实值不符                                                      | Qwen 第四轮 I-Q2   | 按盘上实值回填 round1~4 哈希/字节数并注明口径；bundle 脚本改为按写入字节计算哈希                                    |
+
+> RULE-5 五轮复审最终 **PASS（P1=P2=P3=0，J-Q=0）**：四轮发现 R5-1~R5-9、G-Q1、H-Q1、I-Q1/I-Q2（共 13 项 P3）全部回写；见 [REVIEW-R5-QWEN.md](./REVIEW-R5-QWEN.md)。
+
+---
+
+## 4. ADD Phase 2/3：修复与 Iron Law
+
+- Phase 2：自查发现 F-A1~F-A3 已如实标注；RULE-5 五轮复审 R5-1~R5-9、G-Q1、H-Q1、I-Q1/I-Q2 已全部回写（R5-3 补断言后复测 Python 70/70、Node 11/11；其余文档/口径/轮次措辞/哈希修正）；最终状态翻转（CHECKLIST `accepted` 44/44/0/0，ACCEPTANCE/REVIEWS/REVIEW-R5/PROGRESS `resolved`）；第五轮 **PASS（P1=P2=P3=0）**。
+- Iron Law 四类盲区：
+  - [x] 断言恒真式：测试断言具体字段值/错误码/行数/摘要子串，无恒真断言
+  - [x] 单文件检查盲区：`ocr_evidence.py` 9 测试 + `evidence.py` 9 回归 + `tools.py` 10 测试 + 协议 1 测试
+  - [x] 设计独有约束有测试或取证：`MAX_FINDINGS`/`MAX_WARNINGS=10`/`MAX_FILES=50` 截断、后缀大小写不敏感（R5-3 补断言）、脱敏、runId 回退、SARIF 指纹/level、unknown/unrecorded、非法 SARIF 版本/runs 均已断言；写/读失败 E3 读码
+  - [x] 修正阻断项有测试：自查项与 R5-1~R5-9、G-Q1、H-Q1、I-Q1/I-Q2 已回写设计/实施/文档并落地测试
+- TDD 红→绿：3 模块红（模块/函数/工具缺失，协议列表不匹配）→ 全量 70/70 OK；RULE-5 R5-3 补断言后 70/70（3.551s）；Node 11/11。
+
+---
+
+## 5. 验收决定
+
+**通过**（44/44 通过、0 失败、0 待办）。RULE-5 异基座复审由 Qwen 3.8 Flash Next 五轮完成并最终 **PASS（P1=P2=P3=0，J-Q=0）**：首轮 9 P3 → 第二轮 1 P3 → 第三轮 1 P3 → 第四轮 2 P3（共 13 项全部回写并复测 70/70）→ 第五轮确认关闭；CHECKLIST 置 `accepted`，ACCEPTANCE/REVIEWS/REVIEW-R5/PROGRESS 置 `resolved`。
+
+---
+
+## 6. 签字
+
+| 角色                    | 签字                                                                                                 | 日期       |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- | ---------- |
+| 实施者（自评+修复）     | DeepSeek-V4.1-Flash 会话                                                                             | 2027-01-01 |
+| 审查者（RULE-4 自查）   | DeepSeek-V4.1-Flash 会话                                                                             | 2027-01-01 |
+| 审查者（RULE-5 异基座） | Qwen 3.8 Flash Next（opencode CLI · local/qwen3.8-flash-next；五轮复审最终 PASS，P1=P2=P3=0，J-Q=0） | 2027-01-01 |

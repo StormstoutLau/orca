@@ -18,7 +18,55 @@
     "runId": { "type": "string" },
     "station": { "type": "string" },
     "model": { "type": "string" },
+    "provider": { "type": "string" },
+    "traceId": { "type": "string" },
+    "sessionId": { "type": "string" },
+    "ocrStatus": { "type": "string" },
     "digest": { "type": "string" },
+    "findingCount": { "type": "integer", "minimum": 0 },
+    "disposition": { "type": "string" },
+    "findings": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "startLine",
+          "endLine",
+          "category",
+          "severity",
+          "message",
+          "fingerprint"
+        ],
+        "properties": {
+          "path": { "type": "string" },
+          "startLine": { "type": "integer", "minimum": 0 },
+          "endLine": { "type": "integer", "minimum": 0 },
+          "category": { "type": "string" },
+          "severity": { "type": "string" },
+          "message": { "type": "string", "maxLength": 200 },
+          "fingerprint": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "usage": {
+      "type": "object",
+      "properties": {
+        "filesReviewed": { "type": "integer" },
+        "comments": { "type": "integer" },
+        "totalTokens": { "type": "integer" },
+        "inputTokens": { "type": "integer" },
+        "outputTokens": { "type": "integer" },
+        "cacheReadTokens": { "type": "integer" },
+        "cacheWriteTokens": { "type": "integer" },
+        "elapsed": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "budgetExceeded": { "type": "boolean" },
+    "warnings": { "type": "array", "items": { "type": "string" }, "maxItems": 10 },
     "redactions": { "type": "array", "items": { "type": "string" } },
     "truncated": { "type": "boolean" }
   },

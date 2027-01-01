@@ -1,7 +1,7 @@
 ---
 id: p003-task-collaboration-RESEARCH
 type: design
-version: 1.8
+version: 1.9
 status: in-review
 date: 2027-01-01
 depends: [p001-orca-spec-workflow-DEVLOG, p002-rolldown-oom-RESEARCH]
@@ -12,7 +12,7 @@ upstream: null
 
 > **Spec 步骤**: Step 1-2
 > 批次：`p003-task-collaboration`（诊断轻批，T3 口径）
-> 时间：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01；v1.8 P3-2/3 执行 2027-01-01）
+> 时间：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01；v1.8 P3-2/3 执行 2027-01-01；v1.9 P-006 调研支撑评估 2027-01-01）
 > 裁剪说明：纯调研/分析，零运行时与接口变更；四件套合并为本文件，后续若实施去重升级再补 DESIGN/CHECKLIST。
 > **v1.1 修正**：§10 替换原“3 类常驻角色 + 任务级临时 agent”提案，改为“前沿闭源指挥 + 开源/本地执行 + 确定性审查臂（OpenCodeReview）+ 异构评审”。§0 第 4 条与 §7 路线图已同步修订。
 > **v1.2 追加**：§11 分析如何借本地集群 RPC 框架派发子代理任务，以及把“B+C 加载 dsv41 + A 加载 qwen3.8-flash-next”转换为“三站独立加载 mistral-5-nano / qwen3.8-flash-next / glm-5.3-flash 三个异构基座”的可行性、缺口与落地步骤。
@@ -22,6 +22,7 @@ upstream: null
 > **v1.6 g4 评估（2027-01-01）**：§15 评估 structured/Bot 会话派发 `agent.tool.after`：对比 B1（主进程 journal 层观察 `tool-call` 终态后 `notifyPluginHook`，推荐）与 B2（保留 hook 环境+会话身份，改动面大否决）；结论作为上游提案，不先改核心，插件侧 `spec_record_evidence` 保留为兼容路径。
 > **v1.7 P2 执行（2027-01-01）**：§16 记录 P2 第 1-4 项落地：注册 `orca-main`、Step 1 调研卡与 `.agentsync`、单卡冒烟（`agent-out/202701011339241152`）、串行 vs 并行 wall-clock（108.8s vs 48.5s，2.24×）；限制：当前仅 A 站 8080 就绪，并行为 A 站路由双引擎，非 A/B/C 三站扇出。
 > **v1.8 P3-2/3 执行（2027-01-01）**：§17 记录 P-005 批次落地 RPC `agent-out/<ts>/.agent-run.json` → Spec evidence 转换器（`kind: cluster.task`，带 `station/model/runId/digest`）：MCP 第 7 工具 `spec_import_rpc_evidence` + CLI `import-rpc-evidence` + 锁内幂等 `append_unique`；7 个真实样本导入 7 条 `cluster.task`（重跑 `skipped=7`），`spec_evidence` 可见并行分片；OCR JSON 转换器留作 P-005 U-1。
+> **v1.9 P-006 调研支撑评估（2027-01-01）**：§18 记录 P-006（T3 纯调研）对 §9 剩余未决事项的支撑评估与外部锚点补充：U-1 补 OCR JSON/SARIF 源码字段 + SARIF/SLSA/OTel + 10 篇论文锚点；U-2 补 OTel/W3C/SLSA/K8s + RouteLLM/FrugalGPT/Orca/HEFT；`needs=` 评估为设计调研充足（`D:\RPC` 2026-10-31 调研）并补 HEFT/MAST/AFlow；「OCR recall 偏低」改写为可测假设并补外部证据；多 Bot/成本治理补锚点。
 
 ## 0. 结论摘要
 
@@ -370,19 +371,19 @@ cost_policy:
 
 | 项                                         | 说明                                                                                                                                                                                                                                                                         |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `needs=` 依赖执行未实现                    | RPC 侧 draft，Orca 侧需分波调度兜底                                                                                                                                                                                                                                          |
-| 多 Bot 群聊协作未验证                      | peer request、审批 dock 需实测                                                                                                                                                                                                                                               |
-| CodeBuddy 额度硬限制                       | 需在 `cost_policy` 中配置并监控                                                                                                                                                                                                                                              |
-| macOS CI 仍待补                            | GitHub runner 不可用，非测试失败                                                                                                                                                                                                                                             |
-| 证据映射工具缺失                           | ✅ RPC `agent-out` 已由 P-005 转换器覆盖（`kind: cluster.task`，7 样本导入，§17）；OCR JSON → Spec evidence 仍缺（P-005 U-1，E5）                                                                                                                                            |
+| `needs=` 依赖执行未实现                    | RPC 侧 draft，Orca 侧需分波调度兜底；P-006 §3/§4.2.3 评估：**设计调研充足**（`D:\RPC` 2026-10-31 调研 + 10 系统官方文档 + HEFT/MAST/AFlow 学术锚点），未决在用户 S1/S2 裁定 + 实施 + 真站实测                                                                                |
+| 多 Bot 群聊协作未验证                      | peer request、审批 dock 需实测；P-006 §4.2.5 补 AutoGen/ChatDev/MetaGPT/MAST 锚点（支持有协议/SOP/验证角色，不支持多常驻 Bot 自动更好）                                                                                                                                      |
+| CodeBuddy 额度硬限制                       | 需在 `cost_policy` 中配置并监控；P-006 §4.2.6 补 OTel GenAI 用量指标 + FrugalGPT/RouteLLM/AFlow/cost-of-a-bug 锚点                                                                                                                                                           |
+| macOS CI 仍待补                            | GitHub runner 不可用，非测试失败；P-006 评估：非调研缺口（运维/额度限制，P-004 已按 E3 结案）                                                                                                                                                                                |
+| 证据映射工具缺失                           | ✅ RPC `agent-out` 已由 P-005 转换器覆盖（`kind: cluster.task`，7 样本导入，§17）；OCR JSON → Spec evidence 仍缺（P-005 U-1，E5）；P-006 §4.2.1 已补 OCR JSON/SARIF 源码字段 + SARIF/SLSA/OTel + 10 篇论文锚点                                                               |
 | Bot 会话自动证据缺口（A 已关闭，B 已评估） | ✅ A 已实现：第 6 个 MCP 工具 `spec_record_evidence`（只追加、字段白名单），SOUL.md 每步调用；Bot 复跑写入 `ev-5780ca15248d`，evidenceCount 1→2（§14.6）。✅ B 已评估（§15）：推荐 B1（主进程 journal 层派发 `agent.tool.after`），B2 否决；作为上游提案，当前 fork 不改核心 |
 | `spec.status.strict` 恒 false              | ✅ 已修正：`SpecStatus.strict` 读便携 config `strictGate`（worker activate/`spec.configure` 写入），真机 `strict=true`；单测覆盖（§14.6）                                                                                                                                    |
 | P-002 dev 参数过期                         | ✅ 已更新：P-002 v1.4 §7.4 与 DEVLOG 标注 `ORCA_DEV_BUNDLED=0` 仅适用旧基线（v1.4.299）；v1.4.324 下渲染器因 `node:crypto` 外部化崩溃，默认 bundled dev 正常（§14.1）                                                                                                        |
-| OCR recall 偏低                            | 必须配异构 reviewer / adversarial critic 补 recall（§10.4）                                                                                                                                                                                                                  |
-| 前沿模型被“跑腿”风险                       | 任务卡强制 `readonly`/`accept`；指挥只做决策；每批上限（§10.6）                                                                                                                                                                                                              |
-| 三站异构未登记                             | `ROUTE_TABLE`/`JUDGE_TABLE` 缺 mistral/glm 条目；`strixfold/dsv41` station 过期（§11.3）                                                                                                                                                                                     |
-| 停 pair 影响主会话                         | 三站独立需停 StrixFold dsv41 pair 并重配 cc-switch/隧道（§11.2）                                                                                                                                                                                                             |
-| mistral-5-nano Preview                     | 不进生产基线，仅宜作执行/初筛；作判官前先补评测（§11.5）                                                                                                                                                                                                                     |
+| OCR recall 偏低                            | 必须配异构 reviewer / adversarial critic 补 recall（§10.4）；P-006 §4.2.4：原断言无来源，改写为可测假设并补 CodeReviewBench/ICSE 2027/Roblox/Second Opinions/self-review/FlashCodeReview/cost-of-a-bug/survey 锚点；本仓实测 E5                                              |
+| 前沿模型被“跑腿”风险                       | 任务卡强制 `readonly`/`accept`；指挥只做决策；每批上限（§10.6）；P-006 §4.2.6 复核 Delegent/TokenArb 原文存在，支撑充足                                                                                                                                                      |
+| 三站异构未登记                             | `ROUTE_TABLE`/`JUDGE_TABLE` 缺 mistral/glm 条目；`strixfold/dsv41` station 过期（§11.3）；P-006 评估：本地 T1 充足，属用户裁决/运维操作                                                                                                                                      |
+| 停 pair 影响主会话                         | 三站独立需停 StrixFold dsv41 pair 并重配 cc-switch/隧道（§11.2）；P-006 评估：本地 T1 充足，属用户裁决/运维操作                                                                                                                                                              |
+| mistral-5-nano Preview                     | 不进生产基线，仅宜作执行/初筛；作判官前先补评测（§11.5）；P-006 评估：本地 T1 充足，属用户裁决/运维操作                                                                                                                                                                      |
 
 ## 10. 修正（v1.1）：前沿指挥 + 开源执行 + 确定性审查
 
@@ -476,7 +477,7 @@ cost_policy:
 
 - Step 6/9/10 的“审查臂”：输入当前 diff / 分支范围 / 路径；输出 `.build/ocr-<batch>-<step>.json`；映射为 Spec evidence（`kind: ocr.review`，带文件/行号/规则/摘要）。
 - 在 `rule.json` 写入 Spec Workflow 项目规则（文档头格式、门禁命令、禁止修改已通过门禁的文档、证据字段要求）。
-- **必须配异构 reviewer 补 recall**：OCR precision 高但 recall 低，不能作为唯一审查；按 RULE-5 用另一厂商前沿模型做需求对齐/回归评审，必要时加 Adversarial critic。
+- **必须配异构 reviewer 补 recall**：OCR precision 高但 recall 低，不能作为唯一审查；按 RULE-5 用另一厂商前沿模型做需求对齐/回归评审，必要时加 Adversarial critic。（P-006 §4.2.4：该断言原无来源，已改写为可测假设并补外部锚点；异构 reviewer 必要但不充分，见 P-006）
 - 成本：OCR 同模型 token 约为通用 agent 的 1/5–1/15，先跑；OCR 报问题或异构 reviewer 需深挖时才升级前沿模型。
 
 ### 10.5 10 步映射（修正版）
@@ -906,6 +907,20 @@ Bot 聊天走 Structured Agent Session：子进程环境删除 `ORCA_PANE_KEY` �
 
 ---
 
-**落档时间**：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.5 缺口关闭 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01；v1.8 P3-2/3 执行 2027-01-01）
+## 18. P-006 调研支撑评估（2027-01-01，T3 纯调研）
+
+> 完整文档：[P-006 RESEARCH](../p006-unresolved-research/RESEARCH.md) v1.0（T3 轻批，零代码/零门禁改动；回退点=删除 p006 目录 + 还原本文件与 DEVLOG 回写）；RULE-5 异基座复审由 Qwen 3.8 Flash Next 四轮完成并最终 **PASS（P1=P2=P3=0）**，见 [P-006 REVIEW-R5-QWEN](../p006-unresolved-research/REVIEW-R5-QWEN.md)。
+
+- **评估结论**：P-003 §9 剩余未决事项与 P-005 §6.4 U-1/U-2 合并为 9 行评估（底层 12 项）：2 项明显缺调研支撑（U-1 OCR JSON 转换器字段/标准锚点；OCR recall 断言无来源）、2 项部分不足（U-2 station 归属标准；多 Bot 群聊锚点）、1 项设计调研充足并补学术锚点（`needs=` 已有 `D:\RPC` 2026-10-31 强调研，补 HEFT/MAST/AFlow）、1 项基本充足并补标准/学术锚点（成本治理补 OTel GenAI/FrugalGPT/RouteLLM/AFlow/cost-of-a-bug）、3 项充足/非调研缺口/待用户裁决（前沿被跑腿风险、macOS CI、三站异构/停 pair/mistral Preview）。
+- **关键补充**：
+  - U-1：OCR 源码 `LlmComment`/`jsonOutput`/SARIF v2.1.0 字段锚点 + OASIS SARIF v2.1.0、SLSA Build Provenance v1.2、OTel GenAI semconv、W3C Trace Context + CodeReviewBench/ICSE 2027/Roblox/Second Opinions/self-review/Review Beats Planning/FlashCodeReview/cost-of-a-bug/CodeReviewer 论文锚点；建议 `ocr.review` 字段含 `tool/model/traceId/digest/files/findings/disposition`，按 `runId` 幂等。
+  - U-2：OTel `service.instance.id`/`host.name`、W3C Trace Context、SLSA `builder.id`、K8s Downward API `spec.nodeName` + RouteLLM/FrugalGPT/Orca OSDI'22/HEFT；建议记录 `station + host/instance + route source + trace`，缺失保持 `unknown`。
+  - `needs=`：评估为**设计调研充足**（`D:\RPC` 2026-10-31 调研 10 系统官方文档 + S1/S2 结论 + 未实测项 §6；spec DESIGN §1.3 待用户确认），补 HEFT（DOI 10.1109/71.993206）/MAST/AFlow 学术锚点；未决在用户裁定 + 实施 + 真站实测，非调研缺口。
+  - OCR recall：原断言无来源 → 改写为可测假设（本仓 precision/recall/actionability/cost per confirmed bug 待 pilot 实测 E5）；异构 reviewer 必要但不充分（Second Opinions 最多 8 个不同家族 reviewer 仍漏 33–47% 人类弱点、误差相关 2–4×）。
+- **后续建议**：P-007（T1）OCR evidence mapper → P-008（T1/待裁定）分波调度 → P-009（T1）station 归属增强 → OCR 审查臂 pilot + 质量度量。
+
+---
+
+**落档时间**：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.5 缺口关闭 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01；v1.8 P3-2/3 执行 2027-01-01；v1.9 P-006 调研支撑评估 2027-01-01）
 **分析基座**：DeepSeek-V4.1-Flash  
 **依赖批次**：P-001（Spec Workflow 插件）、P-002（Rolldown OOM 分析）

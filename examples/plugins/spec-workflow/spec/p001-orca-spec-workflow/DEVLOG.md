@@ -175,6 +175,8 @@ ORCA_BACKGROUND_LAUNCH=1 corepack pnpm check:changed --base=2aeb16b2  # 63 → �
 
 - 01-01 P-005 RPC 证据映射（P3-2/3）：T1 完整管线（`spec/p005-evidence-mapper/`）；新增 `rpc_evidence.py`（`discover_runs/read_run/map_run`：`utf-8-sig` 兼容 PowerShell BOM、512KB 上限、station 四档 `loaded_snapshot → egress_pick.route_station → --station → unknown`）、`evidence.append_unique`（FileLock 内按 `runId` 幂等，复用既有 `_prepare/_write`）、MCP 第 7 工具 `spec_import_rpc_evidence` 与 CLI `import-rpc-evidence`；`EVIDENCE_KINDS` 加 `cluster.task`、schema 增 `runId/station/model/digest`；TDD 红 4 模块 → 绿 57/57 → Qwen 首轮补测 59/59；Node 11/11；7 个真实 `agent-out` 样本导入 `spec/p005-evidence-mapper/evidence/agent-tool.jsonl`（7 条 `cluster.task`：ok=5/failed=2、station A=3/unknown=4；run1 247ms、重跑 skipped=7 210ms）；RULE-5 Qwen 3.8 Flash Next 三轮复审：首轮 PASS-WITH-FIXES（P1=0/P2=1/P3=6，F-Q1~F-Q7 全部回写）→ 第二轮 PASS-WITH-FIXES（P1=0/P2=0/P3=4，G-Q1~G-Q4 全部回写）→ 第三轮 **PASS（P1=P2=P3=0，H-Q=0）**；验收 44/44 通过、0 待办，CHECKLIST 置 `accepted`
 
+- 01-01 P-006 剩余未决事项调研支撑评估（T3 纯调研，`spec/p006-unresolved-research/RESEARCH.md`）：评估 P-005 U-1/U-2 + P-003 §9 共 9 项；补 OCR JSON/SARIF 源码字段（`LlmComment`/`jsonOutput`/SARIF v2.1.0）与 OASIS SARIF/SLSA/OTel GenAI/W3C Trace Context 标准锚点 + CodeReviewBench/ICSE 2027/Roblox/Second Opinions/self-review/Review Beats Planning/FlashCodeReview/cost-of-a-bug/CodeReviewer 论文锚点；U-2 补 OTel Resource/W3C/SLSA/K8s Downward API + RouteLLM/FrugalGPT/Orca OSDI'22/HEFT；`needs=` 评估为设计调研充足（`D:\RPC` 2026-10-31 调研）并补 HEFT/MAST/AFlow；「OCR recall 偏低」改写为可测假设；P-003 RESEARCH v1.9 加 §18 回写；RULE-5 Qwen 3.8 Flash Next 四轮复审最终 PASS（P1=P2=P3=0，累计 11 项发现全部闭环）；子集校验器 36 files、F 盘 dc_validator 36 文件 2 skip 0 违规
+
 ## Orca API 路径与主窗口对话链路（12-10 分析）
 
 ### 自有 API 配置

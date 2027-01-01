@@ -1,0 +1,15 @@
+# orca-main RPC workspace sync excludes (keep sync tar under 200MB cap)
+node_modules/
+out/
+mobile/
+.cache/
+.build/
+.tmp/
+.screenshots/
+native/
+src/
+resources/
+dist/
+dist-electron/
+coverage/
+*.log

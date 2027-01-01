@@ -1,7 +1,7 @@
 ---
 id: p003-task-collaboration-RESEARCH
 type: design
-version: 1.6
+version: 1.7
 status: in-review
 date: 2027-01-01
 depends: [p001-orca-spec-workflow-DEVLOG, p002-rolldown-oom-RESEARCH]
@@ -12,7 +12,7 @@ upstream: null
 
 > **Spec 步骤**: Step 1-2
 > 批次：`p003-task-collaboration`（诊断轻批，T3 口径）
-> 时间：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31）
+> 时间：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01）
 > 裁剪说明：纯调研/分析，零运行时与接口变更；四件套合并为本文件，后续若实施去重升级再补 DESIGN/CHECKLIST。
 > **v1.1 修正**：§10 替换原“3 类常驻角色 + 任务级临时 agent”提案，改为“前沿闭源指挥 + 开源/本地执行 + 确定性审查臂（OpenCodeReview）+ 异构评审”。§0 第 4 条与 §7 路线图已同步修订。
 > **v1.2 追加**：§11 分析如何借本地集群 RPC 框架派发子代理任务，以及把“B+C 加载 dsv41 + A 加载 qwen3.8-flash-next”转换为“三站独立加载 mistral-5-nano / qwen3.8-flash-next / glm-5.3-flash 三个异构基座”的可行性、缺口与落地步骤。
@@ -20,6 +20,7 @@ upstream: null
 > **v1.4 验证**：§14 记录 P1 单 Bot 全流程实测：`Spec Commander` 完成 `spec_status → spec_step → spec_gate → spec_audit → spec_evidence`，门禁记录落盘；同时发现 Bot 结构化会话不触发 `agent.tool.after`（自动 evidence 未新增）与 `spec.status.strict` 硬编码 false 两个缺口。
 > **v1.5 关闭（12-31 晚）**：g1 新增 `spec_record_evidence`（MCP 第 6 个工具）、g2 `SpecStatus.strict` 读便携 config `strictGate`、g3 P-002/DEVLOG 标注旧 dev 参数；§14.6 记录 Bot 复跑：evidenceCount 1→2（`ev-5780ca15248d`）、strict=true、gate passed。
 > **v1.6 g4 评估（2027-01-01）**：§15 评估 structured/Bot 会话派发 `agent.tool.after`：对比 B1（主进程 journal 层观察 `tool-call` 终态后 `notifyPluginHook`，推荐）与 B2（保留 hook 环境+会话身份，改动面大否决）；结论作为上游提案，不先改核心，插件侧 `spec_record_evidence` 保留为兼容路径。
+> **v1.7 P2 执行（2027-01-01）**：§16 记录 P2 第 1-4 项落地：注册 `orca-main`、Step 1 调研卡与 `.agentsync`、单卡冒烟（`agent-out/202701011339241152`）、串行 vs 并行 wall-clock（108.8s vs 48.5s，2.24×）；限制：当前仅 A 站 8080 就绪，并行为 A 站路由双引擎，非 A/B/C 三站扇出。
 
 ## 0. 结论摘要
 
@@ -328,13 +329,13 @@ cost_policy:
 
 ## 7. 可落地的实施路线图
 
-| 阶段                             | 目标                           | 关键动作                                                                                                                                                                                                                             |
-| -------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **P0（已完成）**                 | Spec Workflow 插件可用         | 插件安装、MCP 注入、面板/状态栏/命令验证                                                                                                                                                                                             |
-| **P1（核心通过，证据链路待补）** | 单 Bot 执行完整流程            | 1. 写 Bot 常驻指令（SOUL.md）✅<br>2. 配置 `skillProjects` + `hostMcpServers` + `strictGate`✅<br>3. 实测 `spec_status → spec_step → spec_gate → spec_audit → spec_evidence`✅，门禁记录落盘；自动 evidence 未新增（§14.3 缺口待补） |
-| **P2**                           | RPC 并行加速 Step 1/2/4        | 1. `inventory/projects.yaml` 注册 `orca-main`<br>2. 编写 `task-card-Step1-research.md`<br>3. `cluster.py agent runs` 监控三站<br>4. 对比串行 vs 并行 wall-clock                                                                      |
-| **P3**                           | Step 3/5/9 分波调度 + 证据统一 | 1. 实现 Orca 侧分波调度器（补 `needs=` 缺口）<br>2. RPC 产物 → Spec evidence 映射<br>3. `spec_evidence` 能看到并行分片                                                                                                               |
-| **P4**                           | 成本治理 + 多 Bot 协作         | 1. 部署 `cost_policy` 配置（见 §10 修正）<br>2. 1 个前沿指挥/入口 Bot + 临时任务卡工人（非 4 个常驻 Bot）<br>3. OpenCodeReview 审查臂 + 异构 reviewer 接入                                                                           |
+| 阶段                             | 目标                                                  | 关键动作                                                                                                                                                                                                                             |
+| -------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **P0（已完成）**                 | Spec Workflow 插件可用                                | 插件安装、MCP 注入、面板/状态栏/命令验证                                                                                                                                                                                             |
+| **P1（核心通过，证据链路待补）** | 单 Bot 执行完整流程                                   | 1. 写 Bot 常驻指令（SOUL.md）✅<br>2. 配置 `skillProjects` + `hostMcpServers` + `strictGate`✅<br>3. 实测 `spec_status → spec_step → spec_gate → spec_audit → spec_evidence`✅，门禁记录落盘；自动 evidence 未新增（§14.3 缺口待补） |
+| **P2**                           | RPC 并行加速 Step 1/2/4（✅ 2027-01-01 完成，见 §16） | 1. `inventory/projects.yaml` 注册 `orca-main`<br>2. 编写 `task-card-Step1-research.md`<br>3. `cluster.py agent runs` 监控三站<br>4. 对比串行 vs 并行 wall-clock                                                                      |
+| **P3**                           | Step 3/5/9 分波调度 + 证据统一                        | 1. 实现 Orca 侧分波调度器（补 `needs=` 缺口）<br>2. RPC 产物 → Spec evidence 映射<br>3. `spec_evidence` 能看到并行分片                                                                                                               |
+| **P4**                           | 成本治理 + 多 Bot 协作                                | 1. 部署 `cost_policy` 配置（见 §10 修正）<br>2. 1 个前沿指挥/入口 Bot + 临时任务卡工人（非 4 个常驻 Bot）<br>3. OpenCodeReview 审查臂 + 异构 reviewer 接入                                                                           |
 
 ## 8. 证据索引
 
@@ -852,6 +853,33 @@ Bot 聊天走 Structured Agent Session：子进程环境删除 `ORCA_PANE_KEY` �
 
 ---
 
-**落档时间**：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.5 缺口关闭 2026-12-31；v1.6 g4 评估 2027-01-01）
+## 16. P2 执行记录（2027-01-01）
+
+### 16.1 完成项
+
+| #   | 动作                                       | 结果与证据                                                                                                                                                                                                                                                                            |
+| --- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `inventory/projects.yaml` 注册 `orca-main` | 追加 `{id: orca-main, label: Orca, root: 'D:\orca-main', status: active, since: 2027-01-01}`；`rpc_check --only projects` PASS（6 条 active / 6 字符串位点）；`--list-projects` 含 `orca-main`                                                                                        |
+| 2   | 编写 `task-card-Step1-research.md`         | `examples/plugins/spec-workflow/cards/task-card-Step1-research.md`（`flash-next-a`、`readonly: true`、`local-only`、`timeout_s: 600`、`accept` 6 项 + `evidence-manifest`）；另建无附件分片卡 `-s1.md` / `-s2.md` 用于共享锁并行对比；新增 `.agentsync`（同步包 40–41MB）             |
+| 3   | `cluster.py agent runs` 监控三站           | 单卡冒烟 `agent-out/202701011339241152`：exit 0、accept 1、collect ok、run_s 210；`cluster.py agent runs` 台账可读 `orca-main` 终态（含 `accept=true`、`collect=ok`）                                                                                                                 |
+| 4   | 串行 vs 并行 wall-clock                    | 串行：s1（`flash-next-a`→A 站 qwen）wall 67.6s/run_s 53 + s2（`strixfold/dsv41`→18084 B+C pair）wall 41.2s/run_s 26 = **108.8s**；并行：两卡同时派发（无附件 readonly 共享锁 `mode=shared`）wall **48.5s**（run_s 33+29，均 exit 0/accept 1）→ **2.24×**、省 **55.4%**（ratio 0.446） |
+
+### 16.2 产物位置
+
+- 任务卡：`examples/plugins/spec-workflow/cards/task-card-Step1-research.md`、`-s1.md`、`-s2.md`
+- 同步排除：`.agentsync`（排除 `node_modules/out/mobile/.cache/.build/.tmp/.screenshots/native/src/resources/dist/...`）
+- 运行证据：`agent-out/202701011339241152`（单卡冒烟）、`202701011410287554`（串行 s1）、`202701011411413013`（串行 s2）、`202701011412324675`（并行 s2）/`202701011412340298`（并行 s1）
+- 台账：`D:\RPC\ops\station-bin\agent-runs.log`（`cluster.py agent runs` 可读）；DEVLOG 01-01 P2 行
+
+### 16.3 限制与未决
+
+- 当前拓扑仅 A 站有 8080 就绪引擎（`_station_ready.sh` 固定探测 8080）；B/C 站仅 18084（dsv41 pair）→ 本次并行是「A 站路由 + 双引擎（A qwen / B+C pair）」，**不是** A/B/C 三站各 1 卡扇出。
+- 三站异构切换（停 StrixFold pair、重配隧道/cc-switch、补 `ROUTE_TABLE`/`JUDGE_TABLE`）仍未做，需用户裁决（见 §11.2/§11.4）。
+- 串行/并行各只跑 1 轮且每次 wall 含约 40MB 工作区同步与调度开销；并行时 s1 `run_s` 33 比串行 53 快属单次噪声，但并行 wall 48.5s < 串行 run_s 之和 79s < 串行 wall 108.8s，方向明确。
+- 下一步候选：P3 证据映射转换器（`agent-out/<ts>/.agent-run.json` → Spec evidence，`kind: cluster.task`）、P3 分波调度器设计、P4 OCR 审查臂试点。
+
+---
+
+**落档时间**：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.5 缺口关闭 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01）
 **分析基座**：DeepSeek-V4.1-Flash  
 **依赖批次**：P-001（Spec Workflow 插件）、P-002（Rolldown OOM 分析）

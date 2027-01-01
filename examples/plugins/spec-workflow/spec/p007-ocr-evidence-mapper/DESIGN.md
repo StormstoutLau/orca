@@ -313,7 +313,7 @@ python -m spec_workflow_mcp import-ocr-evidence --path <file.json|file.sarif|dir
 1. SARIF 状态有损：`partial` 与 `skipped` 均 `executionSuccessful=true`（`sarif.go` L314-L332）→ 分别映射为 `ok` + warnings 与 `ok`（`ocrStatus=success`）；状态敏感场景优先导入 JSON（P-006 §4.2.1 已建议）。
 2. SARIF 严重度有损：`level=error` 合并 critical/high（`sarif.go` L174-L185），映射为 `high` 会丢失 critical 区分；严重度敏感场景优先导入 JSON。
 3. `disposition` 固定 `unrecorded`：OCR 产物不含采纳/忽略信号，不伪造 acted/ignored。
-4. 真实 OCR JSON 产物已于 2027-01-02 取证并导入（[`ACCEPTANCE.md`](./ACCEPTANCE.md) §7）；真实 SARIF 产物仍未取证（E5），SARIF 映射以源码结构体、SARIF 2.1.0 与合成 fixture 为准。
+4. 真实 OCR JSON 与 SARIF 产物已于 2027-01-02 取证并导入（[`ACCEPTANCE.md`](./ACCEPTANCE.md) §7）；剩余真实 SARIF `partial` 场景未复核（E5）；真实 SARIF findings 指出 2 项 low 未修：`level` 缺省默认 `warning`（当前 `unknown`）、`region.startLine` 缺省默认 1（当前 0）。
 
 ---
 
@@ -398,7 +398,7 @@ python -m spec_workflow_mcp import-ocr-evidence --path <file.json|file.sarif|dir
 
 ### 11.1 未决项（四元块）
 
-本批无阻塞未决项；跨批未决项 U-1（真实 OCR 产物复核：JSON 已于 2027-01-02 取证，SARIF 仍 E5）见 [RESEARCH.md](./RESEARCH.md) §6.4。
+本批无阻塞未决项；跨批未决项 U-1（真实 OCR 产物复核：JSON 与 SARIF 已于 2027-01-02 取证，仅 SARIF partial 真实场景仍 E5）见 [RESEARCH.md](./RESEARCH.md) §6.4。
 
 ### 11.2 决策矩阵
 

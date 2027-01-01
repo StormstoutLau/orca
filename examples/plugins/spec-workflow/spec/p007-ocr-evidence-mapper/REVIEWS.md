@@ -125,4 +125,5 @@ upstream: null
 - 真实 OCR 运行（OCR v1.15.7 / A 站 halogen Qwen / `fe1312f4`）产出 `status=complete`、5 findings（均落在 `ocr_evidence.py`）：2 medium + 3 low；真实 JSON 产物经 `import-ocr-evidence` 导入为第 4 行 `ev-90d109115c3e`（`runId=ocr-dc918bb79b4d5825`, step=7, 2,826 bytes），E5（JSON）关闭，详见 [ACCEPTANCE.md](./ACCEPTANCE.md) §7。
 - F-A3 更新：真实 JSON 产物已取证；真实 SARIF 产物仍留 P-006 U-1。
 - 修复 2 个 medium：① SARIF `region.endLine` 缺省回退 `startLine`（SARIF 2.1.0 §3.30.6）；② `runs[1:]` findings 不再丢弃，全部 run 的 `invocations[0].executionSuccessful is True` 才 `ok`（fail-closed）。既有 `test_sarif_invocation_status_fail_closed` 补断言，Python 70/70、Node 11/11 绿。
-- 未修（low，留后续）：`iterdir()` OSError 未包装、SARIF 外部指纹未脱敏、`level` 缺失默认 `unknown` 而非 `warning`。
+- 真实 SARIF 取证（2027-01-02）：2 次运行（`e3f389ab` 空 results 1 文件 112s；`fe1312f4` 2 findings）→ 导入第 5/6 行 `ev-b75da6b55330`/`ev-f0ecc59f7fe8`，`evidenceCount=6`；真实 SARIF 验证 `results→findings`、`level→severity`、`ocrFinding/v1` 指纹、空 results、invocation→ok；剩余真实 SARIF `partial` 场景未复核，见 [ACCEPTANCE.md](./ACCEPTANCE.md) §7.3。
+- 未修（low，留后续）：`iterdir()` OSError 未包装、SARIF 外部指纹未脱敏、`level` 缺失默认 `unknown` 而非 `warning`、`region.startLine` 缺省未按 SARIF §3.30.6 默认 1。

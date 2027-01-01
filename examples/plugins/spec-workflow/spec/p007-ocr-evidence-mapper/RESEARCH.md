@@ -104,7 +104,8 @@ upstream: null
 
 - 本批开工时未运行 `ocr review`（需 LLM 凭据/外部调用）；当时本机无真实 `result.json`/`.sarif` 产物，验收用**合成 fixture**：`result.json`（照 `cli-reference.md` 示例 + `output.go` 结构体，含 2 findings、summary tokens、manifest complete）、`partial.json`（`status=partial` + `budget_exceeded` + warnings）、`report.sarif`（照 `sarif.go` 结构体，2 results + `ocrFinding/v1` 指纹 + invocation）。
 - **2027-01-02 后续取证（E1）**：OCR v1.15.7 经 A 站 halogen Qwen（`127.0.0.1:18083`，`protocol=openai`）对 `fe1312f4` 真实运行 `ocr review --commit HEAD --format json`，取得 `status=complete` 成功产物（5 findings、6/6 文件、10m7s、1,032,916 tokens）；经 `import-ocr-evidence` 导入为第 4 行 `ev-90d109115c3e`（`runId=ocr-dc918bb79b4d5825`、`ocrStatus=complete`、`findingCount=5`、2,826 bytes）。另取得 1 份 `status=failed` 失败产物（超时/隧道中断，`comments=null`）本地留存未导入。详见 [`ACCEPTANCE.md`](./ACCEPTANCE.md) §7。
-- 剩余 E5：真实 **SARIF** 产物仍未单独取证（SARIF 映射依据 `sarif.go` 源码 + SARIF 2.1.0 + 合成 fixture；真实运行暴露的 `endLine` 缺省与多 run 两处问题已在后续修复，见 ACCEPTANCE §7.2）。
+- **2027-01-02 真实 SARIF 取证（E1）**：2 次真实 SARIF 运行——`e3f389ab`（修复后，1 文件 112s，空 `results=[]`，导入第 5 行 `ev-b75da6b55330`）与 `fe1312f4`（原始 6 文件 diff，2 findings：`warning→medium`/`note→low` + `ocrFinding/v1` 64hex 指纹，导入第 6 行 `ev-f0ecc59f7fe8`）；详见 ACCEPTANCE §7.3。
+- 剩余 E5：真实 SARIF `partial` 场景（`executionSuccessful=true` 但 status partial）未复核；另真实 SARIF findings 指出 2 项 low 未修（`level` 缺省默认 `warning`、`region.startLine` 缺省默认 1）。
 
 ### 3.3 缺口对照（P-006 §4.2.1 建议 → 现状 → 本批缺口）
 
@@ -143,7 +144,7 @@ upstream: null
 
 ### 4.3 研究空白与限制
 
-- 真实 OCR JSON 产物已于 2027-01-02 取证并导入（E1，见 §3.2.3 / ACCEPTANCE §7）；真实 SARIF 产物仍未单独取证（E5）：SARIF 映射以源码结构体 + SARIF 2.1.0 + 合成 fixture 为准（后续已按 OCR 真实运行 findings 修复 `endLine` 缺省与多 run 两处）。
+- 真实 OCR JSON 产物与真实 SARIF 产物（空 results + 2 findings）已于 2027-01-02 取证并导入（E1，见 §3.2.3 / ACCEPTANCE §7）；剩余真实 SARIF `partial` 场景未复核（E5）。
 - SARIF 状态/严重度有损（见 §3.2.2）：`partial` 与 `skipped` 均 `executionSuccessful=true`（分别记 `ok`+warnings / `ok`），`level=error` 合并 critical/high（映射为 `high`，丢失 critical 区分）；状态/严重度保真优先 JSON。
 - OCR 质量/成本基线（precision/recall/actionability/cost per confirmed bug）未测（P-006 U-4）。
 
@@ -153,14 +154,14 @@ upstream: null
 
 ### 5.1 来源验证
 
-| 引用/声明                                                           | 验证方式                                                                             | 状态                       |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------- |
-| `jsonOutput`/`jsonSummary`/`LlmComment`/`AgentWarning` 字段名与类型 | 读 `output.go` L288-L356、`review.go` L6-L21、`pool.go` L28-L32                      | ✅                         |
-| 状态语义（manifest terminal_state / warnings / budget_exceeded）    | 读 `output.go` L379-L431、`manifest.go` L159-L170、`cli-reference.md` L302-L313      | ✅                         |
-| SARIF 结构、level 映射、指纹规则、invocation 语义                   | 读 `sarif.go` L19-L347                                                               | ✅                         |
-| 证据链路字段/上限/`append_unique` 语义                              | 读 `evidence.py`、`spec_service.py`、`tools.py`、schema                              | ✅                         |
-| 基线 59/59 Python 与 11/11 Node                                     | 本批开工实跑（E1）                                                                   | ✅                         |
-| 真实 OCR 产物字段                                                   | 2027-01-02 真实 JSON 产物（v1.15.7 / A 站 Qwen）导入核对；SARIF 仍合成 fixture（E5） | ✅（JSON）/ ⚠️ E5（SARIF） |
+| 引用/声明                                                           | 验证方式                                                                                                               | 状态                                      |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `jsonOutput`/`jsonSummary`/`LlmComment`/`AgentWarning` 字段名与类型 | 读 `output.go` L288-L356、`review.go` L6-L21、`pool.go` L28-L32                                                        | ✅                                        |
+| 状态语义（manifest terminal_state / warnings / budget_exceeded）    | 读 `output.go` L379-L431、`manifest.go` L159-L170、`cli-reference.md` L302-L313                                        | ✅                                        |
+| SARIF 结构、level 映射、指纹规则、invocation 语义                   | 读 `sarif.go` L19-L347                                                                                                 | ✅                                        |
+| 证据链路字段/上限/`append_unique` 语义                              | 读 `evidence.py`、`spec_service.py`、`tools.py`、schema                                                                | ✅                                        |
+| 基线 59/59 Python 与 11/11 Node                                     | 本批开工实跑（E1）                                                                                                     | ✅                                        |
+| 真实 OCR 产物字段                                                   | 2027-01-02 真实 JSON 产物（v1.15.7 / A 站 Qwen）导入核对；真实 SARIF 产物（空 results + 2 findings）已导入核对（§7.3） | ✅（JSON + SARIF；partial 真实场景仍 E5） |
 
 ### 5.2 技术声明验证
 
@@ -193,21 +194,21 @@ upstream: null
 
 ### 6.3 风险
 
-| 风险                                | 缓解                                                                                                                                       |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| 真实 OCR 产物字段与源码/文档有差异  | 只依赖 `status`/`comments`（JSON）与 `version/runs`（SARIF）必需面；其余容错读取；真实 JSON 样本已复核（2027-01-02），SARIF 真实样本留 U-1 |
-| findings 过多导致记录超 64KB        | `findings` 截 20 条、`message` 截 200、`warnings` 截 10 条；`findingCount` 记总数                                                          |
-| SARIF partial 被误报为 ok           | 文档显式登记限制，建议状态敏感场景用 JSON；`warnings` 保留 notification                                                                    |
-| 同 `trace_id` 多份文件（重试/重跑） | `append_unique` 按 `runId` 只留首条，汇总 `skipped` 明示                                                                                   |
-| 敏感信息随 finding message 落盘     | `message`/`warnings` 复用 `evidence.redact` 脱敏                                                                                           |
+| 风险                                | 缓解                                                                                                                                                        |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 真实 OCR 产物字段与源码/文档有差异  | 只依赖 `status`/`comments`（JSON）与 `version/runs`（SARIF）必需面；其余容错读取；真实 JSON 与 SARIF 样本已复核（2027-01-02），SARIF partial 真实场景留 U-1 |
+| findings 过多导致记录超 64KB        | `findings` 截 20 条、`message` 截 200、`warnings` 截 10 条；`findingCount` 记总数                                                                           |
+| SARIF partial 被误报为 ok           | 文档显式登记限制，建议状态敏感场景用 JSON；`warnings` 保留 notification                                                                                     |
+| 同 `trace_id` 多份文件（重试/重跑） | `append_unique` 按 `runId` 只留首条，汇总 `skipped` 明示                                                                                                    |
+| 敏感信息随 finding message 落盘     | `message`/`warnings` 复用 `evidence.redact` 脱敏                                                                                                            |
 
 ### 6.4 未决项登记（四元块）
 
 - **U-1 真实 OCR 产物复核（P-006 U-1 剩余部分）**
   - **判据**：取得 ≥1 份真实 `ocr review --format json`（或 `--format sarif`）产物，导入产出 `ocr.review` 证据且字段/状态与源码预期一致；对 SARIF partial 行为复核
   - **触发条件**：OCR 审查臂 pilot 启动或首次拿到真实 `result.json`
-  - **当前倾向**：转换器已按源码结构体与官方示例实现；2027-01-02 已取得真实 JSON 产物（`complete`/5 findings）导入验证并修复其暴露的 2 处 SARIF 映射问题（ACCEPTANCE §7）；真实 SARIF 样本与 SARIF partial 行为仍待复核；已知限制（SARIF partial/skipped 与 critical/high 有损）见 §4.3
-  - **证据等级**：E1（源码/官方文档锚点 + 合成 fixture 测试 + 2027-01-02 真实 JSON 产物导入）；真实 SARIF 产物 E5
+  - **当前倾向**：转换器已按源码结构体与官方示例实现；2027-01-02 已取得真实 JSON 产物（`complete`/5 findings）与真实 SARIF 产物（空 results + 2 findings）导入验证并修复其暴露的 2 处 SARIF 映射问题（ACCEPTANCE §7）；SARIF `partial` 真实行为仍待复核；已知限制（SARIF partial/skipped 与 critical/high 有损）见 §4.3
+  - **证据等级**：E1（源码/官方文档锚点 + 合成 fixture 测试 + 2027-01-02 真实 JSON 与 SARIF 产物导入）；真实 SARIF partial 场景 E5
 
 ---
 

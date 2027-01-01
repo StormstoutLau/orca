@@ -313,6 +313,7 @@ python -m spec_workflow_mcp import-ocr-evidence --path D:\orca-main\.build\p007-
 - 真实 OCR 产物：OCR v1.15.7 经 A 站 halogen Qwen（`127.0.0.1:18083`，`protocol=openai`，`model=qwen3.8-flash-next`，`timeout_sec=900`，`OCR_NO_UPDATE=1`）对 `fe1312f4` 运行 `ocr review --commit HEAD --format json --audience agent --concurrency 4 --timeout 30` → `status=complete`、5 findings、10m7s、1,032,916 tokens；产物 `.build/p007-real-ocr/result-qwen2.json`（本地 `.git/info/exclude` 排除）。
 - 导入：`import-ocr-evidence` 追加第 4 行 `ev-90d109115c3e`（step=7，2,826 bytes），重跑 `skipped=1` 幂等，`evidenceCount=4`。
 - 修复 OCR 指出的 2 个 medium：`_finding_sarif` `endLine` 缺省回退 `startLine`；`_map_sarif` 遍历全部 runs 且全 run invocation 成功才 `ok`；既有测试补断言，70/70 绿；文档同步（RESEARCH/DESIGN/CHECKLIST/ACCEPTANCE §7/PROGRESS/REVIEWS/P-003/P-006）。
+- 真实 SARIF 取证（2 次运行）：`--commit HEAD`（`e3f389ab`，1 文件 112s，空 `results=[]`）→ 导入第 5 行 `ev-b75da6b55330`；`--commit fe1312f4`（2 findings：`warning→medium`/`note→low` + `ocrFinding/v1` 指纹）→ 导入第 6 行 `ev-f0ecc59f7fe8`；`evidenceCount=6`；详见 ACCEPTANCE §7.3。
 
 ---
 

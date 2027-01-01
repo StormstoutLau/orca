@@ -117,3 +117,12 @@ upstream: null
 - 第三轮复核（Qwen，bundle `.build/p007-review-bundle-round3.md` sha256 `194c9dabc7b7970eea39598fc714d008522e7a3d6bd20c6c651c1ebdb4014a90`，297018 bytes）：G-Q1 确认修复、R5-1~R5-9 全部关闭（Qwen 独立实跑 70/70、Node 11/11、digest/指纹/算术/校验器复算命中）；新发现 H-Q1（P3：轮次状态措辞残留 8 处）→ 已统一轮次口径并翻转最终状态（CHECKLIST `accepted` 44/44/0/0，其余 `resolved`）。
 - 第四轮复核（Qwen，bundle `.build/p007-review-bundle-round4.md` sha256 `5594fd178934a04038c765c0125b66334dc47147183d2b79702b0300c9b88ca4`，301808 bytes）：H-Q1 的 8 处确认修复、R5-1~R5-9/G-Q1 保持关闭（Qwen 独立实跑 70/70、digest/指纹/算术/校验器/边界复算命中）；新发现 I-Q1（CHECKLIST §9 残留「待 RULE-5」）与 I-Q2（bundle 哈希为 LF 字符串值）→ 均已回写（§9 改「RULE-5 复审完成」；round1~4 哈希/字节数按磁盘实值回填并注明口径）。
 - 第五轮复核（Qwen，bundle `.build/p007-review-bundle-round5.md` sha256 `e73ea679dbc514aab6fca28ace934c0e4a760064ce9af8c67577dde76fc12c30`，301902 bytes）：I-Q1/I-Q2 确认修复（盘上实值哈希逐枚核对）、H-Q1 8 处与 R5-1~R5-9/G-Q1 保持关闭；独立复算测试 70、证据 3 行、digest/指纹、算术 44=44+0+0、校验器 44 files 全命中；无新发现（J-Q=0）；**最终 PASS（P1=P2=P3=0）**。
+
+---
+
+## 后续变更（2027-01-02）：真实产物复核与修复
+
+- 真实 OCR 运行（OCR v1.15.7 / A 站 halogen Qwen / `fe1312f4`）产出 `status=complete`、5 findings（均落在 `ocr_evidence.py`）：2 medium + 3 low；真实 JSON 产物经 `import-ocr-evidence` 导入为第 4 行 `ev-90d109115c3e`（`runId=ocr-dc918bb79b4d5825`, step=7, 2,826 bytes），E5（JSON）关闭，详见 [ACCEPTANCE.md](./ACCEPTANCE.md) §7。
+- F-A3 更新：真实 JSON 产物已取证；真实 SARIF 产物仍留 P-006 U-1。
+- 修复 2 个 medium：① SARIF `region.endLine` 缺省回退 `startLine`（SARIF 2.1.0 §3.30.6）；② `runs[1:]` findings 不再丢弃，全部 run 的 `invocations[0].executionSuccessful is True` 才 `ok`（fail-closed）。既有 `test_sarif_invocation_status_fail_closed` 补断言，Python 70/70、Node 11/11 绿。
+- 未修（low，留后续）：`iterdir()` OSError 未包装、SARIF 外部指纹未脱敏、`level` 缺失默认 `unknown` 而非 `warning`。

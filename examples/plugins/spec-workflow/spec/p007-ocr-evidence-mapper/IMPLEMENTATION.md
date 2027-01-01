@@ -101,7 +101,7 @@ def map_output(path: Path, *, batch: str, step: int) -> dict[str, Any]: ...
 - `read_output`：`stat().st_size > 512KB` 先抛 `OCR_RUN_INVALID`（`exceeds`）；`utf-8-sig` 解码（兼容 BOM）；非法 JSON/非对象 → `OCR_RUN_INVALID`；缺文件 → `OCR_RUN_NOT_FOUND`。
 - `map_output`：`digest="sha256:" + sha256(raw)`；含 `runs` → `_map_sarif`；含 `status`/`manifest`/`comments` → `_map_json`；否则 `OCR_RUN_INVALID`。
 - `_map_json`：`ocrStatus = status or manifest.terminal_state`（空 → `OCR_RUN_INVALID`）；`comments` 缺失/null 视为 `[]`，非 list → `OCR_RUN_INVALID`；`status ∈ OK_STATUSES → ok` 否则 `failed`；`llm.model/provider`、`trace_id`、`session_id` 缺失记 `unknown`；`runId = trace_id or ocr-<digest[7:23]>`；`findings` 由 `comments[]` 映射（非对象忽略）；`files` 去重保序截 50；`summary` 映射 `usage`（仅非 bool int + elapsed）与 `budgetExceeded`（仅 true）；`warnings[]` 格式化为 `file: message` 或纯 message 并脱敏截 200；`findingCount` 为映射后总数，`findings` 截 20。
-- `_map_sarif`：`version == "2.1.0"` 否则 `OCR_RUN_INVALID`；`runs` 非空且 `runs[0]` 为对象；`results` 非 list → `OCR_RUN_INVALID`；`executionSuccessful is True` → `success/ok`，否则 `failed/failed`；`ruleId` → `category`；`level` 映射 `error/warning/note → high/medium/low`，其余 `unknown`；`partialFingerprints["ocrFinding/v1"]`（截 80）否则自算 16hex；`toolExecutionNotifications[].message.text` → `warnings[]`；`model/provider/traceId/sessionId` 恒 `unknown`；`runId=ocr-<digest[7:23]>`。
+- `_map_sarif`：`version == "2.1.0"` 否则 `OCR_RUN_INVALID`；`runs` 非空且元素均为对象；遍历全部 runs 汇总 `results`（某 run `results` 非 list → `OCR_RUN_INVALID`）；全部 run 的 `invocations[0].executionSuccessful is True` → `success/ok`，任一缺失/false → `failed/failed`；`region.endLine` 缺省回退 `startLine`；`ruleId` → `category`；`level` 映射 `error/warning/note → high/medium/low`，其余 `unknown`；`partialFingerprints["ocrFinding/v1"]`（截 80）否则自算 16hex；`toolExecutionNotifications[].message.text` → `warnings[]`；`model/provider/traceId/sessionId` 恒 `unknown`；`runId=ocr-<digest[7:23]>`。
 - `_build`：`disposition` 恒 `"unrecorded"`；`summary` 为 `OCR <ocrStatus> <runId>, findings=<n>, max=<sev|none>, files=<n>, model=<model>, provider=<provider>` + 可选 `, warnings=<总数>` + 可选 `, budget=exceeded`；最高严重度按 `critical > high > medium > low`。
 - 脱敏：`message`/`warnings` 文本经 `evidence.redact`（`SECRET_RE` → `[REDACTED]`）。
 
@@ -260,6 +260,7 @@ python -m spec_workflow_mcp import-ocr-evidence --path D:\orca-main\.build\p007-
 | 红（实现前）          | `test_ocr_evidence.py` → `Ran 1 test in 0.000s FAILED (errors=1)`（`ImportError: cannot import name 'ocr_evidence'`）；`test_tools.py` → `Ran 10 tests in 0.116s FAILED (errors=2)`（`invalid kind: ocr.review` + `AttributeError: ... spec_import_ocr_evidence`）；`test_mcp_protocol.py` → `Ran 1 test in 1.479s FAILED (failures=1)`（工具列表缺 `spec_import_ocr_evidence`） |
 | 绿（初版）            | `test_ocr_evidence.py` → `Ran 9 tests in 0.075s OK`；`test_tools.py` → `Ran 10 tests in 0.129s OK`；`test_mcp_protocol.py` → `Ran 1 test in 1.660s OK`；全量 → `Ran 70 tests in 3.481s OK`；Node → `tests 11 / pass 11 / fail 0`                                                                                                                                                 |
 | 绿（RULE-5 补断言后） | 首轮 R5-3：在既有 3 个测试中补 `MAX_WARNINGS=10`（11 条 warnings → 10 条 + `warnings=11`）、`MAX_FILES=50`（55 findings → 50 files）、后缀大小写不敏感（`upper.JSON`）断言 → `test_ocr_evidence.py` `Ran 9 tests in 0.196s OK`；全量 `Ran 70 tests in 3.551s OK`；Node `tests 11 / pass 11 / fail 0`                                                                             |
+| 后续（2027-01-02）    | 真实 OCR 运行 findings 修复两处 SARIF 映射（`endLine` 缺省回退 `startLine`；多 run 汇总 + 全 run invocation fail-closed）；在既有 `test_sarif_invocation_status_fail_closed` 补断言（`endLine=7`、双 run `findingCount=3`/`files` 含第二 run、第二 run false → failed）→ `test_ocr_evidence.py` `Ran 9 tests in 0.100s OK`；全量 `Ran 70 tests in 3.299s OK`；Node 11/11         |
 
 ---
 
@@ -306,6 +307,12 @@ python -m spec_workflow_mcp import-ocr-evidence --path D:\orca-main\.build\p007-
 ### Step 4: 门禁与复审
 
 - 子集校验器 + F 盘 `dc_validator` + oxfmt + `check:changed` + Qwen RULE-5 复审。
+
+### Step 5: 后续变更（2027-01-02，真实产物导入 + SARIF 修复）
+
+- 真实 OCR 产物：OCR v1.15.7 经 A 站 halogen Qwen（`127.0.0.1:18083`，`protocol=openai`，`model=qwen3.8-flash-next`，`timeout_sec=900`，`OCR_NO_UPDATE=1`）对 `fe1312f4` 运行 `ocr review --commit HEAD --format json --audience agent --concurrency 4 --timeout 30` → `status=complete`、5 findings、10m7s、1,032,916 tokens；产物 `.build/p007-real-ocr/result-qwen2.json`（本地 `.git/info/exclude` 排除）。
+- 导入：`import-ocr-evidence` 追加第 4 行 `ev-90d109115c3e`（step=7，2,826 bytes），重跑 `skipped=1` 幂等，`evidenceCount=4`。
+- 修复 OCR 指出的 2 个 medium：`_finding_sarif` `endLine` 缺省回退 `startLine`；`_map_sarif` 遍历全部 runs 且全 run invocation 成功才 `ok`；既有测试补断言，70/70 绿；文档同步（RESEARCH/DESIGN/CHECKLIST/ACCEPTANCE §7/PROGRESS/REVIEWS/P-003/P-006）。
 
 ---
 

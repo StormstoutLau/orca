@@ -31,15 +31,15 @@ upstream: null
 
 ### 2.1 调研结论
 
-| 调研发现                                                                                | 设计决策                                                                                                                                                        | 引用                 |
-| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| JSON/SARIF 字段锚点齐备；P-006 §4.2.1 字段表可逐项落地                                  | 新增 `ocr_evidence.py` 解析 JSON 与 SARIF 双格式，映射到统一 `ocr.review` 记录                                                                                  | RESEARCH §3.2/§3.3   |
-| 状态语义：manifest terminal_state 或 warnings 派生；budget 不覆盖 status                | 归一化 `status`：`success/complete/skipped/completed_with_warnings`→`ok`；`partial/completed_with_errors/failed/未知`→`failed`（fail-closed）；保留 `ocrStatus` | RESEARCH §3.2.1/§4.1 |
-| `sarif.go` 中 partial/skipped 仍 `executionSuccessful=true`；`error` 合并 critical/high | SARIF 状态由 `invocations[0].executionSuccessful is True` 推导（缺失/false→failed）；partial/skipped 与严重度有损登记                                           | RESEARCH §3.2.2/§4.3 |
-| JSON `comments[]` 无指纹，SARIF 有 `ocrFinding/v1`                                      | JSON 自算 `sha256(path                                                                                                                                          | startLine            | endLine | category | content)[:16]`；SARIF 取 `ocrFinding/v1` 缺失自算 | RESEARCH §3.2.2/§4.1 |
-| OCR 产物无采纳信号；P-006 论文锚点要求 disposition 字段                                 | `disposition` 固定 `"unrecorded"`（诚实不伪造）                                                                                                                 | RESEARCH §3.3/§4.1   |
-| `append_unique` 已按任意行 `runId` 锁内判重                                             | 复用 `append_unique(key="runId")`；`runId=trace_id` 否则 `ocr-<digest 前 16hex>`                                                                                | RESEARCH §3.1/§4.1   |
-| PowerShell/多来源文件可能带 UTF-8 BOM；无真实产物（E5）                                 | `utf-8-sig` 解码、512KB 上限、坏文件进 `errors`；合成 fixture 验收并在文档标注 E5                                                                               | RESEARCH §3.2.3/§6.2 |
+| 调研发现                                                                                | 设计决策                                                                                                                                                                                                    | 引用                 |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| JSON/SARIF 字段锚点齐备；P-006 §4.2.1 字段表可逐项落地                                  | 新增 `ocr_evidence.py` 解析 JSON 与 SARIF 双格式，映射到统一 `ocr.review` 记录                                                                                                                              | RESEARCH §3.2/§3.3   |
+| 状态语义：manifest terminal_state 或 warnings 派生；budget 不覆盖 status                | 归一化 `status`：`success/complete/skipped/completed_with_warnings`→`ok`；`partial/completed_with_errors/failed/未知`→`failed`（fail-closed）；保留 `ocrStatus`                                             | RESEARCH §3.2.1/§4.1 |
+| `sarif.go` 中 partial/skipped 仍 `executionSuccessful=true`；`error` 合并 critical/high | SARIF 状态由全部 runs 的 `invocations[0].executionSuccessful is True` 推导（任一缺失/false→failed）；`runs[]` 全量汇总、`endLine` 缺省回退 `startLine`（2027-01-02 修复）；partial/skipped 与严重度有损登记 | RESEARCH §3.2.2/§4.3 |
+| JSON `comments[]` 无指纹，SARIF 有 `ocrFinding/v1`                                      | JSON 自算 `sha256(path                                                                                                                                                                                      | startLine            | endLine | category | content)[:16]`；SARIF 取 `ocrFinding/v1` 缺失自算 | RESEARCH §3.2.2/§4.1 |
+| OCR 产物无采纳信号；P-006 论文锚点要求 disposition 字段                                 | `disposition` 固定 `"unrecorded"`（诚实不伪造）                                                                                                                                                             | RESEARCH §3.3/§4.1   |
+| `append_unique` 已按任意行 `runId` 锁内判重                                             | 复用 `append_unique(key="runId")`；`runId=trace_id` 否则 `ocr-<digest 前 16hex>`                                                                                                                            | RESEARCH §3.1/§4.1   |
+| PowerShell/多来源文件可能带 UTF-8 BOM；无真实产物（E5）                                 | `utf-8-sig` 解码、512KB 上限、坏文件进 `errors`；合成 fixture 验收并在文档标注 E5                                                                                                                           | RESEARCH §3.2.3/§6.2 |
 
 ### 2.2 相关 ADR
 
@@ -82,7 +82,7 @@ ocr_evidence.discover_outputs(path) ──► [file, ...]（按文件名排序�
         ▼
 ocr_evidence.map_output(file, batch, step) ──► record(ocr.review)
         │  JSON: status/comments/llm/summary/warnings/manifest
-        │  SARIF: version/runs[0].results/invocations
+        │  SARIF: version/runs[].results/invocations
         ▼
 spec_service.import_ocr_evidence(...)
         │  evidence.append_unique(batch_dir, record, key="runId", value=runId)
@@ -107,7 +107,7 @@ spec_service.import_ocr_evidence(...)
 2. `discover_outputs(path)` 解析为文件列表：单文件仅接受 `.json`/`.sarif`（大小写不敏感）；目录取直接子文件中后缀为 `.json`/`.sarif` 且非 `.` 开头者并按文件名排序；无结果抛 `OCR_RUN_NOT_FOUND`。
 3. 对每个文件：`map_output` 读取原始字节（≤512KB、`utf-8-sig` 解码），计算 `digest=sha256:<64hex>`；按顶层键识别格式：含 `runs` → SARIF；含 `status`/`manifest`/`comments` → JSON；否则 `OCR_RUN_INVALID`。
 4. JSON 映射：`status`（或回退 `manifest.terminal_state`）→ `ocrStatus` 与归一化 `status`；`llm` → `model/provider`；`trace_id`/`session_id` → `traceId/sessionId`；`comments` → `findings`/`files`/`findingCount`；`summary` → `usage` + `budgetExceeded`；`warnings` → `warnings[]`；`runId=trace_id` 否则 `ocr-<digest 前 16hex>`。
-5. SARIF 映射：校验 `version=="2.1.0"` 与 `runs` 非空；取 `runs[0].results` → `findings`/`files`；`invocations[0].executionSuccessful is True` → `ok`/`success`，否则 `failed`/`failed`；`toolExecutionNotifications[].message.text` → `warnings[]`；`model/provider/traceId/sessionId` 记 `unknown`；`runId=ocr-<digest 前 16hex>`。
+5. SARIF 映射：校验 `version=="2.1.0"` 与 `runs` 为非空对象列表；遍历全部 runs 汇总 `results` → `findings`/`files`（某 run 的 `results` 非 list → `OCR_RUN_INVALID`）；全部 run 的 `invocations[0].executionSuccessful is True` → `ok`/`success`，任一缺失/false → `failed`/`failed`（fail-closed）；各 run 的 `toolExecutionNotifications[].message.text` → `warnings[]`；`region.endLine` 缺省回退 `startLine`；`model/provider/traceId/sessionId` 记 `unknown`；`runId=ocr-<digest 前 16hex>`。
 6. `append_unique` 以 `runId` 为键在锁内判重：已存在 → `duplicate: true`（不写行）；不存在 → 追加一行。汇总返回 `imported/skipped/failed/evidenceCount/records/errors`；单文件 `SpecError` 记入 `errors` 并继续后续文件。
 
 ### 3.4 控制流
@@ -284,14 +284,14 @@ python -m spec_workflow_mcp import-ocr-evidence --path <file.json|file.sarif|dir
 
 | 目标字段              | JSON 来源/规则                                                                                                                                                                                                                                                                                          | SARIF 来源/规则                                                                                                             |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| 格式识别              | 顶层无 `runs` 且含 `status`/`manifest`/`comments`                                                                                                                                                                                                                                                       | 顶层含 `runs`；`version` 必须 `"2.1.0"`；`runs` 非空且 `runs[0]` 为对象                                                     |
-| `ocrStatus`           | 顶层 `status`（trim）；缺失时回退 `manifest.terminal_state`；仍空 → `OCR_RUN_INVALID`                                                                                                                                                                                                                   | `executionSuccessful is True` → `"success"`；否则 `"failed"`（缺失/false fail-closed）                                      |
-| `status`              | `ocrStatus ∈ {success, complete, skipped, completed_with_warnings}` → `ok`；其余（`partial`/`completed_with_errors`/`failed`/未知）→ `failed`                                                                                                                                                           | `executionSuccessful is True` → `ok`；否则 `failed`                                                                         |
+| 格式识别              | 顶层无 `runs` 且含 `status`/`manifest`/`comments`                                                                                                                                                                                                                                                       | 顶层含 `runs`；`version` 必须 `"2.1.0"`；`runs` 非空且元素均为对象                                                          |
+| `ocrStatus`           | 顶层 `status`（trim）；缺失时回退 `manifest.terminal_state`；仍空 → `OCR_RUN_INVALID`                                                                                                                                                                                                                   | 全部 run 的 `invocations[0].executionSuccessful is True` → `"success"`；任一缺失/false → `"failed"`（fail-closed）          |
+| `status`              | `ocrStatus ∈ {success, complete, skipped, completed_with_warnings}` → `ok`；其余（`partial`/`completed_with_errors`/`failed`/未知）→ `failed`                                                                                                                                                           | 全部 run 成功 → `ok`；否则 `failed`                                                                                         |
 | `runId`               | `trace_id`（非空）否则 `ocr-<digest 去掉 "sha256:" 后前 16hex>`                                                                                                                                                                                                                                         | `ocr-<digest 去掉 "sha256:" 后前 16hex>`                                                                                    |
 | `digest`              | 原始文件字节 sha256：`sha256:<64hex>`                                                                                                                                                                                                                                                                   | 同左                                                                                                                        |
 | `model`/`provider`    | `llm.model`/`llm.provider`（trim，截 128/64）；缺失 → `unknown`                                                                                                                                                                                                                                         | 恒 `unknown`                                                                                                                |
 | `traceId`/`sessionId` | `trace_id`/`session_id`（trim，截 128）；缺失 → `unknown`                                                                                                                                                                                                                                               | 恒 `unknown`                                                                                                                |
-| `findings[]`          | `comments[]` 中对象项（非对象忽略）：`path`(截 260)、`startLine/endLine`(非负 int 否则 0)、`category`(默认 `other`，截 128)、`severity`(小写，默认 `unknown`)、`message`=`content` 脱敏截 200、`fingerprint`=`sha256(path                                                                               | start                                                                                                                       | end                                   | category | content)[:16]` | `results[]` 对象项：`ruleId`→`category`；`level` 映射 `error→high`/`warning→medium`/`note→low`/其余 `unknown`；`message.text`→`message`；`locations[0].physicalLocation.artifactLocation.uri` + `region`→路径/行；`fingerprint`=`partialFingerprints["ocrFinding/v1"]`（截 80）否则同 JSON 规则自算 |
+| `findings[]`          | `comments[]` 中对象项（非对象忽略）：`path`(截 260)、`startLine/endLine`(非负 int 否则 0)、`category`(默认 `other`，截 128)、`severity`(小写，默认 `unknown`)、`message`=`content` 脱敏截 200、`fingerprint`=`sha256(path                                                                               | start                                                                                                                       | end                                   | category | content)[:16]` | `results[]` 对象项：`ruleId`→`category`；`level` 映射 `error→high`/`warning→medium`/`note→low`/其余 `unknown`；`message.text`→`message`；`locations[0].physicalLocation.artifactLocation.uri` + `region`→路径/行（`endLine` 缺省回退 `startLine`）；`fingerprint`=`partialFingerprints["ocrFinding/v1"]`（截 80）否则同 JSON 规则自算 |
 | `findingCount`        | 映射后 findings 总数（含被截断者）                                                                                                                                                                                                                                                                      | 同左                                                                                                                        |
 | `findings` 上限       | 最多 20 条；`findingCount` 保留总数；不置 `truncated`                                                                                                                                                                                                                                                   | 同左                                                                                                                        |
 | `files`               | findings 的 `path` 去重保序（忽略空），上限 50                                                                                                                                                                                                                                                          | 同左                                                                                                                        |
@@ -313,7 +313,7 @@ python -m spec_workflow_mcp import-ocr-evidence --path <file.json|file.sarif|dir
 1. SARIF 状态有损：`partial` 与 `skipped` 均 `executionSuccessful=true`（`sarif.go` L314-L332）→ 分别映射为 `ok` + warnings 与 `ok`（`ocrStatus=success`）；状态敏感场景优先导入 JSON（P-006 §4.2.1 已建议）。
 2. SARIF 严重度有损：`level=error` 合并 critical/high（`sarif.go` L174-L185），映射为 `high` 会丢失 critical 区分；严重度敏感场景优先导入 JSON。
 3. `disposition` 固定 `unrecorded`：OCR 产物不含采纳/忽略信号，不伪造 acted/ignored。
-4. 真实 OCR 产物未取证（E5）：字段以源码结构体与官方 `cli-reference.md` 示例为准。
+4. 真实 OCR JSON 产物已于 2027-01-02 取证并导入（[`ACCEPTANCE.md`](./ACCEPTANCE.md) §7）；真实 SARIF 产物仍未取证（E5），SARIF 映射以源码结构体、SARIF 2.1.0 与合成 fixture 为准。
 
 ---
 
@@ -324,7 +324,7 @@ python -m spec_workflow_mcp import-ocr-evidence --path <file.json|file.sarif|dir
 | `path` 为空/空白                                                                       | `MCP_INVALID_INPUT`                        | `path is required`            |
 | `path` 不存在、目录无 `.json`/`.sarif`、单文件后缀非 `.json`/`.sarif`                  | `OCR_RUN_NOT_FOUND`                        | 对应路径信息                  |
 | 文件非法 JSON / 非 UTF-8 / 非对象 / 未识别结构 / JSON 缺 `status` / `comments` 非 list | `OCR_RUN_INVALID`                          | 解析错误摘要或缺键名          |
-| SARIF `version != "2.1.0"` / `runs` 非非空 list / `results` 非 list                    | `OCR_RUN_INVALID`                          | 版本或结构错误摘要            |
+| SARIF `version != "2.1.0"` / `runs` 非非空对象 list / 某 run `results` 非 list         | `OCR_RUN_INVALID`                          | 版本或结构错误摘要            |
 | 文件超 512KB                                                                           | `OCR_RUN_INVALID`                          | `<name> exceeds 524288 bytes` |
 | 批量中单个文件失败                                                                     | 记入 `errors`，继续其余文件，`ok=false`    | `errors[].file/code/message`  |
 | 写入失败/锁超时                                                                        | `EVIDENCE_WRITE_FAILED`                    | 底层异常信息                  |
@@ -384,13 +384,13 @@ python -m spec_workflow_mcp import-ocr-evidence --path <file.json|file.sarif|dir
 
 ### 10.2 风险与缓解
 
-| 风险                            | 缓解                                                                                            |
-| ------------------------------- | ----------------------------------------------------------------------------------------------- |
-| 真实 OCR 产物字段与预期不一致   | 只依赖必需面（JSON `status`/`comments`；SARIF `version`/`runs`），其余容错；真实样本留 U-1 复核 |
-| 工具漏登记 `ALLOWED`            | 协议测试调用新工具并断言 `imported=1`                                                           |
-| findings 过大导致 64KB 超限     | 截断策略（§6.2）+ 合成样本实测记录大小                                                          |
-| 旧记录无新字段影响读取          | schema 新字段全部可选；`read_report` 不校验字段                                                 |
-| 敏感信息经 finding message 落盘 | 复用 `evidence.redact` 脱敏 message/warnings                                                    |
+| 风险                            | 缓解                                                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 真实 OCR 产物字段与预期不一致   | 只依赖必需面（JSON `status`/`comments`；SARIF `version`/`runs`），其余容错；真实 JSON 样本已复核（2027-01-02），SARIF 真实样本留 U-1 |
+| 工具漏登记 `ALLOWED`            | 协议测试调用新工具并断言 `imported=1`                                                                                                |
+| findings 过大导致 64KB 超限     | 截断策略（§6.2）+ 合成样本实测记录大小                                                                                               |
+| 旧记录无新字段影响读取          | schema 新字段全部可选；`read_report` 不校验字段                                                                                      |
+| 敏感信息经 finding message 落盘 | 复用 `evidence.redact` 脱敏 message/warnings                                                                                         |
 
 ---
 
@@ -398,7 +398,7 @@ python -m spec_workflow_mcp import-ocr-evidence --path <file.json|file.sarif|dir
 
 ### 11.1 未决项（四元块）
 
-本批无阻塞未决项；跨批未决项 U-1（真实 OCR 产物复核，E5）见 [RESEARCH.md](./RESEARCH.md) §6.4。
+本批无阻塞未决项；跨批未决项 U-1（真实 OCR 产物复核：JSON 已于 2027-01-02 取证，SARIF 仍 E5）见 [RESEARCH.md](./RESEARCH.md) §6.4。
 
 ### 11.2 决策矩阵
 

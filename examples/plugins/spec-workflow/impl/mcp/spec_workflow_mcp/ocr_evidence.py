@@ -118,7 +118,7 @@ def _finding_sarif(result: Any) -> dict[str, Any] | None:
             region = physical.get("region")
             if isinstance(region, dict):
                 start = _int(region.get("startLine"))
-                end = _int(region.get("endLine"))
+                end = _int(region.get("endLine")) or start
     category = _text(result.get("ruleId"), MAX_TEXT) or "other"
     level = _text(result.get("level"), MAX_TEXT).lower()
     severity = SARIF_SEVERITY.get(level, "unknown")
@@ -294,21 +294,31 @@ def _map_sarif(data: dict[str, Any], *, batch: str, step: int, digest: str) -> d
     if version != "2.1.0":
         raise SpecError("OCR_RUN_INVALID", f"unsupported SARIF version: {version or 'missing'}")
     runs = data.get("runs")
-    if not isinstance(runs, list) or not runs or not isinstance(runs[0], dict):
-        raise SpecError("OCR_RUN_INVALID", "SARIF runs must be a non-empty list")
-    run = runs[0]
-    results = run.get("results")
-    if results is None:
-        results = []
-    if not isinstance(results, list):
-        raise SpecError("OCR_RUN_INVALID", "SARIF results must be a list")
-    findings = [item for item in (_finding_sarif(result) for result in results) if item is not None]
-    successful = False
+    if not isinstance(runs, list) or not runs or not all(isinstance(run, dict) for run in runs):
+        raise SpecError("OCR_RUN_INVALID", "SARIF runs must be a non-empty list of objects")
+    findings: list[dict[str, Any]] = []
+    successful = True
     warnings: list[str] = []
-    invocations = run.get("invocations")
-    if isinstance(invocations, list) and invocations and isinstance(invocations[0], dict):
-        invocation = invocations[0]
-        successful = invocation.get("executionSuccessful") is True
+    for run in runs:
+        results = run.get("results")
+        if results is None:
+            results = []
+        if not isinstance(results, list):
+            raise SpecError("OCR_RUN_INVALID", "SARIF results must be a list")
+        findings.extend(
+            item for item in (_finding_sarif(result) for result in results) if item is not None
+        )
+        invocations = run.get("invocations")
+        invocation = (
+            invocations[0]
+            if isinstance(invocations, list) and invocations and isinstance(invocations[0], dict)
+            else None
+        )
+        if invocation is None:
+            successful = False
+            continue
+        if invocation.get("executionSuccessful") is not True:
+            successful = False
         notifications = invocation.get("toolExecutionNotifications")
         if isinstance(notifications, list):
             for notification in notifications:

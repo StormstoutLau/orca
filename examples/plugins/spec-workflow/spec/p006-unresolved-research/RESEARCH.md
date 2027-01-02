@@ -4,7 +4,7 @@ type: design
 version: 1.0
 status: verified
 date: 2027-01-01
-depends: 'SPEC-PROCESS v1.8.2, p005-evidence-mapper-RESEARCH v1.0, p003-task-collaboration-RESEARCH v1.9'
+depends: 'SPEC-PROCESS v1.8.2, p005-evidence-mapper-RESEARCH v1.0, p003-task-collaboration-RESEARCH v2.4'
 upstream: null
 ---
 
@@ -13,6 +13,7 @@ upstream: null
 > **Feature**: P-005 U-1/U-2 与 P-003 §9 剩余未决事项
 > **创建日期**: 2027-01-01
 > **状态**: verified（Step 1-2 调研与 Review；RULE-5 四轮复审最终 PASS，P1=P2=P3=0，见 [REVIEW-R5-QWEN.md](./REVIEW-R5-QWEN.md)）
+> **补登记（2027-01-02）**: §6.1 更新 U-3/U-4/U-5/U-6 当前倾向并新增 U-7（RPC 归属注入）/U-8（OCR `disposition`）；§6.2 改为候选批次登记表（B-01～B-10）；`p008-wave-scheduler` 已立项（[RESEARCH](../p008-wave-scheduler/RESEARCH.md) / [PROGRESS](../p008-wave-scheduler/PROGRESS.md)）
 > **Spec 步骤**: Step 1-2
 > **批次判档**: **T3 轻批**（Layer-0 纯调研文档；零代码/零接口/零门禁/零真值源改动；裁剪理由：只做支撑评估与外部锚点补充，产出 1 份 RESEARCH.md + 评审记录，不产四文档）
 > **规范权威**: `F:\Spec_Workflow\SPEC_PROCESS.md` v1.8.2 + `D:\orca-main\AGENTS.md` + [`ENGINEERING_STANDARDS.md`](../../ENGINEERING_STANDARDS.md)
@@ -359,41 +360,65 @@ upstream: null
 - **U-2 三站 station 覆盖**（P-005 U-2 更新）
   - **判据**：B/C 站派发的 `.agent-run.json` 带可提取 station（`loaded_snapshot` 或 `egress_pick`）≥1 例；或记录 `stationSource` + `host`/`instance` + `traceId`；缺失仍诚实 `unknown`
   - **触发条件**：三站异构切换完成或下一次多站派发
-  - **当前倾向**：P-009（T1）已实现第二分支：`cluster.task` 记录补 `stationSource`（`loaded_snapshot`/`egress_pick`/`explicit`/`unknown`）+ `host`（`exec_host`）+ `instance`（`instance_id`→`session_id`→`unknown`）+ `traceId`（`trace_id`→`unknown`），缺失诚实 `unknown`；`egress_pick` 取实际派发站 `chosen`（回退 `route_station`）；`--station` 仅显式兜底且重复导入不改写既有归属；2027-01-02 导入 10 行证据（7 真实 A 站样本：host 7/7=`scott-lau-NEX.local`、instance/traceId 7/7=`unknown`、stationSource loaded_snapshot 3/unknown 4；3 行合成 fixture：egress_pick→C、explicit C、instance_id/trace_id，**非真实 B/C 站派发**）；真实 B/C 站覆盖仍待派发（E5）；RPC 侧注入 `trace_id`/`instance_id` 属后续 RPC 批次
+  - **当前倾向**：P-009（T1）已实现第二分支：`cluster.task` 记录补 `stationSource`（`loaded_snapshot`/`egress_pick`/`explicit`/`unknown`）+ `host`（`exec_host`）+ `instance`（`instance_id`→`session_id`→`unknown`）+ `traceId`（`trace_id`→`unknown`），缺失诚实 `unknown`；`egress_pick` 取实际派发站 `chosen`（回退 `route_station`）；`--station` 仅显式兜底且重复导入不改写既有归属；2027-01-02 导入 10 行证据（7 真实 A 站样本：host 7/7=`scott-lau-NEX.local`、instance/traceId 7/7=`unknown`、stationSource loaded_snapshot 3/unknown 4；3 行合成 fixture：egress_pick→C、explicit C、instance_id/trace_id，**非真实 B/C 站派发**）；真实 B/C 站覆盖仍待派发（E5）；RPC 侧注入 `trace_id`/`instance_id` 属后续 RPC 批次（已登记为 U-7）
   - **证据等级**：E1（本地源码锚点 + 7 真实 A 站样本 + 合成 fixture + 单测）；三站真实 B/C 覆盖 E5
 
 - **U-3 `needs=` 分波调度器**（P3 第 1 项更新）
   - **判据**：用户确认 S1/S2；按 `D:\RPC` 调研「乙→甲1→甲2」实施且每期门禁绿；真站验证依赖片读到上游产物且摘要校验生效
   - **触发条件**：用户在 `O-184` 批复 `spec/graph-shard-dependency/DESIGN.md` §1.3 两条语义裁定
-  - **当前倾向**：采纳 `needs=` = 数据依赖、固定 `all_success`、先 fail-closed 再波次再产物搬运；Orca 侧调度器复用该结论，不重复造轮子
+  - **当前倾向**：**P-008 已立项**（2027-01-02，[RESEARCH](../p008-wave-scheduler/RESEARCH.md) / [PROGRESS](../p008-wave-scheduler/PROGRESS.md)）：整合 `D:\RPC` 2026-10-31 调研与 §4.2.3 锚点，按「乙（fail-closed 拒执行）→甲1（Kahn 波次+层宽+失败跳过）→甲2（片产物回收/注入+digest 校验）」分期；阻塞在 O-184 S1/S2 裁定与实施边界（U-3-B）；未批复不进入 Step 3 设计
   - **证据等级**：E1（本地调研 + 官方文档 + 学术锚点）；实施/真站实测 E5
 
 - **U-4 OCR 审查质量度量**（原「OCR recall 偏低」更新）
   - **判据**：在真实 PR/diff 上测出 OCR 的 precision/recall/actionability 与 cost per confirmed serious bug，并与异构 reviewer/人工确认对比
   - **触发条件**：OCR 审查臂 pilot（可与 U-1 同批或紧随）
-  - **当前倾向**：首轮 pilot 已执行（2027-01-02，[U4-QUALITY-PILOT.md](./U4-QUALITY-PILOT.md)）：1 diff（`fe1312f4`，6 文件）+ R1/R2/R3 + R4；JSON 全量 precision 5/5、serious 2/2、actionability 5/5、cost 516,458 tokens/303.3s per confirmed serious bug；跨运行并集 precision 5/6（serious 2/3，唯一未确认项 U6 为刻意 fail-closed）、cost 1,210,739 tokens/666.9s；单跑 recall 相对并集 0–100% 波动（R1 5/5、R2 2/5、R3 2/5、R4 0/3）；异构 reviewer 对比与独立人工真值 recall 未做（E5）；工具化：`spec_workflow_mcp ocr-quality` 可复算并输出 `u4-pilot/report.json`（跨运行聚类 + 指标，见 U4-QUALITY-PILOT §7）
+  - **当前倾向**：首轮 pilot 已执行（2027-01-02，[U4-QUALITY-PILOT.md](./U4-QUALITY-PILOT.md)）：1 diff（`fe1312f4`，6 文件）+ R1/R2/R3 + R4；JSON 全量 precision 5/5、serious 2/2、actionability 5/5、cost 516,458 tokens/303.3s per confirmed serious bug；跨运行并集 precision 5/6（serious 2/3，唯一未确认项 U6 为刻意 fail-closed）、cost 1,210,739 tokens/666.9s；单跑 recall 相对并集 0–100% 波动（R1 5/5、R2 2/5、R3 2/5、R4 0/3）；异构 reviewer 对比与独立人工真值 recall 未做（E5）；工具化：`spec_workflow_mcp ocr-quality` 可复算并输出 `u4-pilot/report.json`（跨运行聚类 + 指标，见 U4-QUALITY-PILOT §7）；续轮 pilot 已登记为候选 B-03（≥3 独立 diff、异构 reviewer、独立人工真值、`commentLimit`/`--analysis`/`--no-filter`）；`disposition` 采集已登记为 U-8
   - **证据等级**：E1（首轮 pilot 实测 + 实施者确认/修复）；真 recall 与异构对比 E5
 
 - **U-5 多 Bot 群聊协作**
   - **判据**：完成一次真实群聊/多 Bot 协作试点并记录 peer request/审批结果；按 MAST 失败分类检查无阻塞项
   - **触发条件**：出现需要多 Bot 群聊的真实需求（当前仅 1 常驻指挥 Bot）
-  - **当前倾向**：保持「1 常驻指挥 + 临时任务卡工人」；若试点，先定结构化消息/SOP/验证角色与失败检查
+  - **当前倾向**：保持「1 常驻指挥 + 临时任务卡工人」；若试点，先定结构化消息/SOP/验证角色与失败检查；已登记为候选 B-06（触发未到）
   - **证据等级**：E1（外部框架/失败分类锚点）；本仓 E5
 
 - **U-6 成本治理（CodeBuddy 额度硬限制）**
   - **判据**：`cost_policy` 配置生效，记录每任务 `routeDecision`/`usage`/`cost`/`commentLimit`/`confirmedBugs` 并按模型/站聚合
   - **触发条件**：进入 P4 成本治理批次或首次触发额度告警
-  - **当前倾向**：沿用 Delegent/TokenArb/FrugalGPT/RouteLLM 结论 + OTel GenAI 用量字段；按 cost per confirmed bug 度量
+  - **当前倾向**：沿用 Delegent/TokenArb/FrugalGPT/RouteLLM 结论 + OTel GenAI 用量字段；按 cost per confirmed bug 度量；已登记为候选 B-05
   - **证据等级**：E1（外部锚点）；本仓配置 E5
 
-### 6.2 建议后续批次与顺序
+- **U-7 RPC 侧归属注入（`trace_id`/`instance_id`）**（2027-01-02 补登记）
+  - **判据**：`D:\RPC\ops\station-bin\agent-cli.ps1` 写盘 `.agent-run.json` 含 `trace_id` 与 `instance_id`（或等价字段）≥1 例；P-009 映射器导入后 `traceId`/`instance` 非 `unknown`
+  - **触发条件**：`D:\RPC` 仓启动归属注入批次并获用户授权
+  - **当前倾向**：RPC 侧在 run 写盘时注入（K8s Downward API 模式 + W3C Trace Context）；P-009 映射器已预留读取位（`trace_id`→`traceId`、`instance_id`→`instance`）；本仓不改 `D:\RPC` 直至立项（候选 B-02）
+  - **证据等级**：E1（P-009 DESIGN §10.2 + `agent-cli.ps1` grep 0 命中）；真实注入样本 E5
 
-| 顺序 | 批次候选                                           | 档位    | 目标                                                                             | 输入                                                   | 触发                            |
-| ---- | -------------------------------------------------- | ------- | -------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------- |
-| 1    | `p007-ocr-evidence-mapper`（建议名）               | T1      | 新增 `kind: ocr.review` 转换器（JSON/SARIF → evidence，含 disposition/成本字段） | 本批 §4.2.1 字段表 + OCR 源码锚点 + 真实 `result.json` | OCR 审查臂试点/取得首份真实产物 |
-| 2    | `p008-wave-scheduler`（建议名，RPC/Orca 边界待定） | T1      | 按 `D:\RPC` 结论落 `needs=` 乙→甲1→甲2，或 Orca 侧分波调度兜底                   | 本批 §4.2.3 + `D:\RPC` spec                            | 用户批复 O-184 S1/S2            |
-| 3    | `p009-station-attribution`（建议名）               | T1      | 补 `stationSource`/`host`/`instance`/`traceId` 与 `--station` 语义，完善三站覆盖 | 本批 §4.2.2 + P-005 现有 `cluster.task`                | 三站异构切换或下一次多站派发    |
-| 4    | OCR 审查臂 pilot + 质量度量                        | T1/实验 | 实测 precision/recall/actionability/cost；验证 U-4 假设                          | 本批 §4.2.4 + U-1 转换器                               | U-1 落地后                      |
+- **U-8 OCR `disposition`/`actioned` 处置信号**（2027-01-02 补登记）
+  - **判据**：`kind: ocr.review` 证据的 `disposition` 非恒 `unrecorded`（记录 acted/ignored/unknown 及来源），且有 ≥1 真实处置样本
+  - **触发条件**：U-4 续轮 pilot 或成本治理批次启动（首次采集真实采纳/忽略信号）
+  - **当前倾向**：P-007 固定 `unrecorded` 不伪造；schema 扩展 `disposition` 来源字段（人工/IDE 反馈/PR 评论），并入候选 B-04
+  - **证据等级**：E1（本文件 §4.2.1 建议 + CodeReviewBench/ICSE 2027 锚点）；真实处置样本 E5
+
+### 6.2 候选批次登记表（2027-01-02 补立项登记）
+
+> 状态口径：**已立项** = 有批次目录与 PROGRESS；**已登记未立项** = 有锚点与触发条件、无批次目录（触发驱动，不排队）；**非独立批次** = 随事件/裁决自然关闭；**上游提案** = 属主仓/上游，本 fork 不改核心。
+> 批次号：`p008-wave-scheduler` 已占用；其余候选未编号，立项时取下一个可用号（当前下一个为 P-010）。
+
+| 编号 | 候选批次                                                    | 状态                             | 档位         | 目标                                                                                    | 输入/锚点                                             | 触发条件                                    |
+| ---- | ----------------------------------------------------------- | -------------------------------- | ------------ | --------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------- |
+| B-01 | [`p008-wave-scheduler`](../p008-wave-scheduler/RESEARCH.md) | **已立项**（RESEARCH；待 S1/S2） | T1           | 按 `D:\RPC` 结论落 `needs=` 乙→甲1→甲2，或 Orca 侧分波调度兜底                          | §4.2.3 + `D:\RPC` 调研/spec + P-008 RESEARCH          | 用户批复 O-184 S1/S2（未批复不进入 Step 3） |
+| B-02 | RPC 归属注入（`trace_id`/`instance_id`，`D:\RPC` 仓）       | 已登记未立项（跨仓）             | T1（RPC 仓） | run 写盘注入 trace/instance，闭合 P-009 映射器读取位                                    | U-7 + P-009 DESIGN §10.2                              | `D:\RPC` 授权立项                           |
+| B-03 | OCR 质量度量续轮 pilot                                      | 已登记未立项                     | T1/实验      | ≥3 独立 diff、异构 reviewer、独立人工真值、`commentLimit`/`--analysis`/`--no-filter`    | U-4 + [U4-QUALITY-PILOT.md](./U4-QUALITY-PILOT.md) §5 | 异构基座可用 + 独立人工评审                 |
+| B-04 | OCR `disposition`/`actioned` 记录                           | 已登记未立项（可并入 B-03/B-05） | T1           | `ocr.review` 记录真实处置信号与来源                                                     | U-8 + §4.2.1                                          | 首次采集真实采纳/忽略信号                   |
+| B-05 | 成本治理 `cost_policy`                                      | 已登记未立项                     | T1           | 配置 `cost_policy` 并记录 `routeDecision`/`usage`/`cost`/`commentLimit`/`confirmedBugs` | U-6 + §4.2.6                                          | P4 成本治理批次或首次额度告警               |
+| B-06 | U-5 多 Bot 群聊试点                                         | 已登记未立项（触发未到）         | T1/实验      | 真实群聊/多 Bot 协作试点并记录 peer request/审批结果                                    | U-5 + §4.2.5                                          | 出现多 Bot 群聊真实需求                     |
+| B-07 | g4/B1 上游提案（structured 会话派发 `agent.tool.after`）    | 已登记未立项（上游提案）         | 上游提案     | 主进程 journal 层派发 hook（B1；B2 已否决）                                             | P-003 §15                                             | 上游受理或本 fork 决定原型                  |
+| B-08 | U-2 真实 B/C 站覆盖（E5）                                   | 已登记（非独立批次）             | —            | 真实 B/C 派发样本关闭 E5                                                                | U-2 + P-009                                           | 三站异构切换或下一次多站派发                |
+| B-09 | 三站异构未登记 / 停 pair / mistral-5-nano Preview           | 已登记（用户裁决/运维）          | —            | `ROUTE_TABLE`/`JUDGE_TABLE` 补条目、三站切换评估                                        | P-003 §9/§11、本文件 §6.3                             | 用户裁决                                    |
+| B-10 | P-002 §8 可选/上游（MIMALLOC 对比、Rolldown 上游复现）      | 已登记未立项（低优先）           | —            | `MIMALLOC_PURGE_DELAY` 对比；Rolldown panic 最小复现                                    | P-002 §8                                              | 出现回退或复现                              |
+
+> **计数口径**：10 项 = 已立项 1（B-01）+ 已登记未立项 6（B-02～B-06、B-10）+ 上游提案 1（B-07）+ 非独立批次 1（B-08）+ 用户裁决/运维 1（B-09）。
+> **已完成对照**：原表第 1 项 `p007-ocr-evidence-mapper`（已验收）、第 3 项 `p009-station-attribution`（已验收）、第 4 项 OCR 首轮 pilot（已执行并工具化，续轮见 B-03）；U-1 已关闭。
 
 ### 6.3 不改项说明
 

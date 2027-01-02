@@ -142,3 +142,5 @@ upstream: null
 **最终结论**: Step 5-10 实施复审两轮（第五轮 F-006/F-001/F-002/F-003/F-004/F-005 → 修复后第六轮 **PASS，P1=P2=P3=0，无新发现**）收敛关闭；第五轮 6 项中 5 项修复、1 项（F-005）复核为误报不采纳。P-008 累计 6 轮 RULE-5 复审（Step 2 / Step 4 / Step 5-10）全部收敛。
 
 **推送状态更新（2027-01-02）**: `D:\RPC` 三提交已推送 `origin/main`（`5bd3d009..74eb5726 main -> main`；推送前 `rpc_check` 全量门禁 PASS 54 绿/4 黄/0 红）。第五/六轮中「未推送」为当时状态的历史记录；F-006 关闭。验收「有条件通过」剩余条件：真站实测 E5（PERF-1）与 T9 台账/索引回写。
+
+**T9/ERR-7 关闭更新（2027-01-02）**: 收尾提交 `b32157f5`（已推送 `origin/main`，范围 `5bd3d009..b32157f5`）关闭 T9 与 ERR-7：夹具 `XPORT⑦a`（日志缺 `TASK_DONE dir=`）/`XPORT⑦b`（回收不全 pulled=1 expected=2）补测 `SPLIT_TRANSFER_FAIL` 路径绿，`FM_GOLDEN_TEST pass=863 fail=0`；`O-184` 转 ✅、`graph-shard-dependency` DESIGN/IMPLEMENTATION `verified`、CHECKLIST `accepted`（48 项 44/0/4）、`docs/research/README.md` C 节补实施状态、`docs/INDEX.md` 重生成（345 篇）；`rpc_check --quick` PASS（45 绿/2 黄/0 红）。第五/六轮及「推送状态更新」中登记的 T9 待办与「未推送」为当时状态的历史记录；P-008 验收「有条件通过」剩余条件仅余真站实测 E5（PERF-1）。本更新为已登记待办的关闭、`D:\RPC` gate 已绿，未改生产代码，不重跑全量复审。

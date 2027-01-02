@@ -12,7 +12,7 @@ upstream: null
 
 > **Feature**: 按 DESIGN 乙 → 甲1 → 甲2 三期在 `D:\RPC` 落地 `needs=` 执行面（`8aee7616`/`1c848948`/`74eb5726`）
 > **创建日期**: 2027-01-02
-> **状态**: 已验收（**有条件通过**：41 项 = 39 通过、0 失败、2 待办；条件 = 真站实测 E5 与 T9 台账/索引回写完成后转正式通过；`SPLIT_TRANSFER_FAIL` 未单测记 E3 待办）
+> **状态**: 已验收（**有条件通过**：41 项 = 40 通过、0 失败、1 待办；条件 = 真站实测 E5 完成后转正式通过）
 > **Spec 步骤**: Step 7-8, 10
 > **基于实施**: [IMPLEMENTATION.md](./IMPLEMENTATION.md) v1.0
 > **基于设计**: [DESIGN.md](./DESIGN.md) v1.0
@@ -50,12 +50,12 @@ upstream: null
 
 ## 3. 接口验收
 
-| 编号  | 验收项                                                                                                                        | 状态 | 证据                                                          |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------- |
-| API-1 | `Get-SplitWaves` 参数 `-Edges`/`-ShardCount`，返回 `ok/waves/width_max/reasons`                                               | 通过 | `agent-cli.ps1` 函数定义；WAVES①–⑩ 真调用                     |
-| API-2 | `Get-SplitDispatchPlan` 参数 `-Width`，`-ShardCount` 已删除，夹具同步                                                         | 通过 | `agent-cli.ps1` 函数定义；O141-split①–⑧ 改 `-Width` 全 PASS   |
-| API-3 | `join.json` 含 `waves/width_max/skipped/skipped_count`，`needs_graph` 标注保留                                                | 通过 | NEEDS-甲1 join.json 断言；结构断言 O141-split⑫                |
-| API-4 | 日志行固定（`SPLIT_NEEDS_UNSUPPORTED`/`SPLIT_SKIPPED`/`SPLIT_PRODUCT_MISSING`/`SPLIT_DIGEST_MISMATCH`/`SPLIT_TRANSFER_FAIL`） | 通过 | 夹具断言命中前四类；`SPLIT_TRANSFER_FAIL` 读码 E3（见 ERR-7） |
+| 编号  | 验收项                                                                                                                        | 状态 | 证据                                                        |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------- | ---- | ----------------------------------------------------------- |
+| API-1 | `Get-SplitWaves` 参数 `-Edges`/`-ShardCount`，返回 `ok/waves/width_max/reasons`                                               | 通过 | `agent-cli.ps1` 函数定义；WAVES①–⑩ 真调用                   |
+| API-2 | `Get-SplitDispatchPlan` 参数 `-Width`，`-ShardCount` 已删除，夹具同步                                                         | 通过 | `agent-cli.ps1` 函数定义；O141-split①–⑧ 改 `-Width` 全 PASS |
+| API-3 | `join.json` 含 `waves/width_max/skipped/skipped_count`，`needs_graph` 标注保留                                                | 通过 | NEEDS-甲1 join.json 断言；结构断言 O141-split⑫              |
+| API-4 | 日志行固定（`SPLIT_NEEDS_UNSUPPORTED`/`SPLIT_SKIPPED`/`SPLIT_PRODUCT_MISSING`/`SPLIT_DIGEST_MISMATCH`/`SPLIT_TRANSFER_FAIL`） | 通过 | 夹具断言命中五类（NEEDS-乙①②/NEEDS-甲1/XPORT①②/XPORT⑦a/⑦b） |
 
 ---
 
@@ -76,15 +76,15 @@ upstream: null
 
 ## 5. 错误处理验收
 
-| 编号  | 场景                                                   | 状态 | 证据                                                      |
-| ----- | ------------------------------------------------------ | ---- | --------------------------------------------------------- |
-| ERR-1 | 悬空/歧义/自指/环 ⇒ `SPLIT_NEEDS_FAIL` exit 2 零子进程 | 通过 | NEEDS-乙④；既有 NEEDS⑧–⑪                                  |
-| ERR-2 | 乙期带 `needs` ⇒ `SPLIT_NEEDS_UNSUPPORTED` exit 2      | 通过 | NEEDS-乙①②（`8aee7616` 读数）                             |
-| ERR-3 | 宽度超容量 ⇒ exit 18                                   | 通过 | O141-split⑪                                               |
-| ERR-4 | 上游失败 ⇒ `SPLIT_SKIPPED` + 整体 rc=1                 | 通过 | NEEDS-甲1                                                 |
-| ERR-5 | 上游零产物 ⇒ `SPLIT_PRODUCT_MISSING`                   | 通过 | XPORT①                                                    |
-| ERR-6 | 摘要不符 ⇒ `SPLIT_DIGEST_MISMATCH`                     | 通过 | XPORT②                                                    |
-| ERR-7 | 回收/注入通道失败 ⇒ `SPLIT_TRANSFER_FAIL`              | 待办 | 未单测（日志缺 `TASK_DONE dir=` 或回收不全路径），读码 E3 |
+| 编号  | 场景                                                   | 状态 | 证据                                                                                  |
+| ----- | ------------------------------------------------------ | ---- | ------------------------------------------------------------------------------------- |
+| ERR-1 | 悬空/歧义/自指/环 ⇒ `SPLIT_NEEDS_FAIL` exit 2 零子进程 | 通过 | NEEDS-乙④；既有 NEEDS⑧–⑪                                                              |
+| ERR-2 | 乙期带 `needs` ⇒ `SPLIT_NEEDS_UNSUPPORTED` exit 2      | 通过 | NEEDS-乙①②（`8aee7616` 读数）                                                         |
+| ERR-3 | 宽度超容量 ⇒ exit 18                                   | 通过 | O141-split⑪                                                                           |
+| ERR-4 | 上游失败 ⇒ `SPLIT_SKIPPED` + 整体 rc=1                 | 通过 | NEEDS-甲1                                                                             |
+| ERR-5 | 上游零产物 ⇒ `SPLIT_PRODUCT_MISSING`                   | 通过 | XPORT①                                                                                |
+| ERR-6 | 摘要不符 ⇒ `SPLIT_DIGEST_MISMATCH`                     | 通过 | XPORT②                                                                                |
+| ERR-7 | 回收/注入通道失败 ⇒ `SPLIT_TRANSFER_FAIL`              | 通过 | XPORT⑦a（日志缺 `TASK_DONE dir=`）/⑦b（回收不全 pulled=1 expected=2）绿（`b32157f5`） |
 
 ---
 
@@ -100,7 +100,7 @@ upstream: null
 
 | 编号     | 项                              | 状态 | 证据                                                                 |
 | -------- | ------------------------------- | ---- | -------------------------------------------------------------------- |
-| COMPAT-1 | Windows PowerShell 5.1 夹具真跑 | 通过 | `FM_GOLDEN_TEST pass=861 fail=0`                                     |
+| COMPAT-1 | Windows PowerShell 5.1 夹具真跑 | 通过 | `FM_GOLDEN_TEST pass=863 fail=0`                                     |
 | COMPAT-2 | UTF-8 BOM（`ps1-bom` 门禁）     | 通过 | `agent-cli.ps1` 头三字节 `EF BB BF`；`rpc_check --quick` syntax PASS |
 | COMPAT-3 | 无新增依赖 / 不改 Orca 运行时   | 通过 | 仅 `D:\RPC` 三文件；未改 `src/` 与插件 `impl/`                       |
 
@@ -119,9 +119,8 @@ upstream: null
 
 ## 9. 未覆盖 / 待办
 
-- **真站实测（E5）**：甲1 三波真跑、甲2 两片依赖链真跑、波次间开销只记数（PERF-1）。
-- **`SPLIT_TRANSFER_FAIL` 未单测（E3）**：ERR-7。
-- **T9 未做**：`D:\RPC` `O-184` 台账状态、`docs/research/README.md` C 节、`graph-shard-dependency` 三文档状态回写；`D:\RPC` 三提交已推送 origin/main（`5bd3d009..74eb5726`）。
+- **真站实测（E5）**：甲1 三波真跑、甲2 两片依赖链真跑、波次间开销只记数（PERF-1）——唯一待办。
+- 已关闭：`SPLIT_TRANSFER_FAIL` 已补测（ERR-7，XPORT⑦a/⑦b，`b32157f5`）；T9 已落（`D:\RPC` `O-184` ✅、三文档 `verified`/`accepted`、`docs/research/README.md` C 节、`docs/INDEX.md` 重生成，`b32157f5`；已推送 origin/main）。
 - **甲1 起 `NEEDS-乙①②` 期望已改为波次派发**（乙读数保留在 `8aee7616`）。
 
 ---
@@ -136,16 +135,16 @@ upstream: null
 | 功能       | 10   | 10   | 0    | 0    |
 | 接口       | 4    | 4    | 0    | 0    |
 | 不变式     | 8    | 8    | 0    | 0    |
-| 错误处理   | 7    | 6    | 0    | 1    |
+| 错误处理   | 7    | 7    | 0    | 0    |
 | 性能       | 1    | 0    | 0    | 1    |
 | 兼容性     | 3    | 3    | 0    | 0    |
 | ADD 审计   | 4    | 4    | 0    | 0    |
-| **总计**   | 41   | 39   | 0    | 2    |
+| **总计**   | 41   | 40   | 0    | 1    |
 
 ### 10.2 验收决定
 
 - [ ] 验收通过
-- [x] 有条件通过：离线夹具/门禁/文档全绿（39/0/2）；条件 = 真站实测 E5（PERF-1）与 T9 台账/索引回写完成后转正式通过（`D:\RPC` 推送已于 2027-01-02 完成）
+- [x] 有条件通过：离线夹具/门禁/文档全绿（40/0/1）；条件 = 真站实测 E5（PERF-1）完成后转正式通过（T9 回写与 `D:\RPC` 推送已于 2027-01-02 完成）
 - [ ] 验收失败
 
 ### 10.3 签字

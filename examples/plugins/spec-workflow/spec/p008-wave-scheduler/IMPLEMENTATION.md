@@ -31,17 +31,17 @@ upstream: null
 
 ## 1. 实施范围（交付物，映射 DESIGN §3）
 
-| 编号 | 交付                                                                      | 落点                                                      | 期      | 状态                                     |
-| ---- | ------------------------------------------------------------------------- | --------------------------------------------------------- | ------- | ---------------------------------------- |
-| T1   | `SPLIT_NEEDS_UNSUPPORTED` 闸（有 `needs` ⇒ exit 2，零子进程）             | `D:\RPC\ops\station-bin\agent-cli.ps1` `Invoke-SplitTask` | 乙      | 已落（`8aee7616`；甲1 起由波次派发取代） |
-| T2   | `Get-SplitWaves`（Kahn 分层 + `width_max` + `ok/reasons`）                | 同上                                                      | 甲1     | 已落（`1c848948`）                       |
-| T3   | `Get-SplitDispatchPlan` 参数 `-ShardCount` → `-Width`                     | 同上                                                      | 甲1     | 已落（`1c848948`）                       |
-| T4   | `Invoke-SplitTask` 逐波派发 + `SPLIT_SKIPPED` 失败传播                    | 同上                                                      | 甲1     | 已落（`1c848948`）                       |
-| T5   | 子卡 front-matter 派生 `evidence-manifest`（仅主卡声明且该片带 `needs`）  | 同上（子卡生成段）                                        | 甲2     | 已落（`74eb5726`）                       |
-| T6   | 波末回收（`Invoke-EvmStatePull`）+ 依赖片 `--Attach` 注入 + digest 比对   | 同上                                                      | 甲2     | 已落（`74eb5726`）                       |
-| T7   | `join.json` 增 `waves`/`width_max`/`skipped[]`/`skipped_count`            | 同上（合并段）                                            | 甲1/甲2 | 已落（`1c848948`/`74eb5726`）            |
-| T8   | 夹具：`O141-split⑩–⑫`、`NEEDS-乙①–④`、`WAVES①–⑩`、`NEEDS-甲1`、`XPORT①–⑥` | `D:\RPC\ops\station-bin\_fm_golden_test.ps1`              | 三期    | 已落（三提交内）                         |
-| T9   | `D:\RPC` 台账与索引回写（`O-184` 状态、`docs/research/README.md` C 节）   | `D:\RPC`                                                  | 收尾    | **未做（待办，见 CHECKLIST 待办）**      |
+| 编号 | 交付                                                                      | 落点                                                      | 期      | 状态                                                                                            |
+| ---- | ------------------------------------------------------------------------- | --------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| T1   | `SPLIT_NEEDS_UNSUPPORTED` 闸（有 `needs` ⇒ exit 2，零子进程）             | `D:\RPC\ops\station-bin\agent-cli.ps1` `Invoke-SplitTask` | 乙      | 已落（`8aee7616`；甲1 起由波次派发取代）                                                        |
+| T2   | `Get-SplitWaves`（Kahn 分层 + `width_max` + `ok/reasons`）                | 同上                                                      | 甲1     | 已落（`1c848948`）                                                                              |
+| T3   | `Get-SplitDispatchPlan` 参数 `-ShardCount` → `-Width`                     | 同上                                                      | 甲1     | 已落（`1c848948`）                                                                              |
+| T4   | `Invoke-SplitTask` 逐波派发 + `SPLIT_SKIPPED` 失败传播                    | 同上                                                      | 甲1     | 已落（`1c848948`）                                                                              |
+| T5   | 子卡 front-matter 派生 `evidence-manifest`（仅主卡声明且该片带 `needs`）  | 同上（子卡生成段）                                        | 甲2     | 已落（`74eb5726`）                                                                              |
+| T6   | 波末回收（`Invoke-EvmStatePull`）+ 依赖片 `--Attach` 注入 + digest 比对   | 同上                                                      | 甲2     | 已落（`74eb5726`）                                                                              |
+| T7   | `join.json` 增 `waves`/`width_max`/`skipped[]`/`skipped_count`            | 同上（合并段）                                            | 甲1/甲2 | 已落（`1c848948`/`74eb5726`）                                                                   |
+| T8   | 夹具：`O141-split⑩–⑫`、`NEEDS-乙①–④`、`WAVES①–⑩`、`NEEDS-甲1`、`XPORT①–⑥` | `D:\RPC\ops\station-bin\_fm_golden_test.ps1`              | 三期    | 已落（三提交内）                                                                                |
+| T9   | `D:\RPC` 台账与索引回写（`O-184` 状态、`docs/research/README.md` C 节）   | `D:\RPC`                                                  | 收尾    | 已落（`b32157f5`：O-184 ✅、三文档 `verified`/`accepted`、README 索引、`docs/INDEX.md` 重生成） |
 
 ---
 
@@ -87,19 +87,20 @@ upstream: null
 | 上游 rc≠0                   | `SPLIT_SKIPPED shard=j needs=<subject> upstream=shard=i rc=<n>` | 下游不派发，整体 rc=1 | NEEDS-甲1                                     |
 | 上游零产物                  | `SPLIT_PRODUCT_MISSING: shard=i 声明 <subject> 但回收 0 件`     | 中止后续波次，rc=1    | XPORT①                                        |
 | 摘要不符                    | `SPLIT_DIGEST_MISMATCH: shard=i <path> expected=… actual=…`     | 中止后续波次，rc=1    | XPORT②                                        |
-| 回收/注入通道失败           | `SPLIT_TRANSFER_FAIL: …`                                        | 中止后续波次，rc=1    | 未单测（读码 E3）                             |
+| 回收/注入通道失败           | `SPLIT_TRANSFER_FAIL: …`                                        | 中止后续波次，rc=1    | XPORT⑦a/⑦b（`b32157f5`）                      |
 
 ---
 
 ## 4. 测试与 TDD 读数（先验红 → 绿，E1）
 
-| 期  | 提交       | 先验红（旧实现）                                                                                       | 绿（新实现）      | 门禁                                        |
-| --- | ---------- | ------------------------------------------------------------------------------------------------------ | ----------------- | ------------------------------------------- |
-| 乙  | `8aee7616` | `FM_GOLDEN_TEST pass=836 fail=2`（NEEDS-乙①/②：旧实现 rc=0 派发 2/3 片，无 `SPLIT_NEEDS_UNSUPPORTED`） | `pass=838 fail=0` | `rpc_check --quick` PASS（45 绿/2 黄/0 红） |
-| 甲1 | `1c848948` | `pass=834 fail=20`（WAVES②③④⑤⑥⑦⑧⑨、O141-split⑩⑪⑫、NEEDS-甲1×3、NEEDS-乙①②）                            | `pass=854 fail=0` | `rpc_check --quick` PASS                    |
-| 甲2 | `74eb5726` | `pass=856 fail=5`（XPORT①②③⑥ + T5 派生）                                                               | `pass=861 fail=0` | `rpc_check --quick` PASS                    |
+| 期               | 提交       | 先验红（旧实现）                                                                                       | 绿（新实现）                       | 门禁                                        |
+| ---------------- | ---------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------- | ------------------------------------------- |
+| 乙               | `8aee7616` | `FM_GOLDEN_TEST pass=836 fail=2`（NEEDS-乙①/②：旧实现 rc=0 派发 2/3 片，无 `SPLIT_NEEDS_UNSUPPORTED`） | `pass=838 fail=0`                  | `rpc_check --quick` PASS（45 绿/2 黄/0 红） |
+| 甲1              | `1c848948` | `pass=834 fail=20`（WAVES②③④⑤⑥⑦⑧⑨、O141-split⑩⑪⑫、NEEDS-甲1×3、NEEDS-乙①②）                            | `pass=854 fail=0`                  | `rpc_check --quick` PASS                    |
+| 甲2              | `74eb5726` | `pass=856 fail=5`（XPORT①②③⑥ + T5 派生）                                                               | `pass=861 fail=0`                  | `rpc_check --quick` PASS                    |
+| 收尾（T9+ERR-7） | `b32157f5` | —（补测既有 `SPLIT_TRANSFER_FAIL` 路径，无生产代码改动）                                               | `pass=863 fail=0`（XPORT⑦a/⑦b 绿） | `rpc_check --quick` PASS（45/2/0）          |
 
-- 夹具组：`NEEDS-乙①–④`（乙：拒/空/坏声明；甲1 起①②改为波次派发期望）、`WAVES①–⑩`（含 ⑧ 恒桩先验红同源对照）、`O141-split①–⑧`（改 `-Width`）、`O141-split⑩–⑫`、`NEEDS-甲1`（失败传播 + join.json + merged 占位）、`XPORT①–⑥`（含 T5 派生、跨站路径）。
+- 夹具组：`NEEDS-乙①–④`（乙：拒/空/坏声明；甲1 起①②改为波次派发期望）、`WAVES①–⑩`（含 ⑧ 恒桩先验红同源对照）、`O141-split①–⑧`（改 `-Width`）、`O141-split⑩–⑫`、`NEEDS-甲1`（失败传播 + join.json + merged 占位）、`XPORT①–⑥`（含 T5 派生、跨站路径）、`XPORT⑦a/⑦b`（`SPLIT_TRANSFER_FAIL` 补测，`b32157f5`）。
 - 夹具实现方式：真调用 `Invoke-SplitTask` + 最小桩（`Start-Process` 记录调用并可控 rc、`Resolve-Model`/`Get-BackendEgress`/`Get-SensitivityBackendReject`、`Invoke-EvmStatePull`）；纯函数 `Get-SplitWaves`/`Get-SplitDispatchPlan`/`Resolve-SplitNeeds` 真调用。
 - 阶段注记：乙提交的 `NEEDS-乙①②`（rc=2 + `SPLIT_NEEDS_UNSUPPORTED`）读数在 `8aee7616` 成立；甲1 提交按「带 needs 按波次派发」更新其期望并记录先验红（旧 乙实现返回 2 ⇒ 红）。
 
@@ -116,6 +117,6 @@ upstream: null
 ## 6. 风险与已知限制
 
 - **真站实测未做（E5）**：跨站搬运时延/失败形态、波次墙钟收益、层宽上界未实测；离线夹具只证明判据与接线顺序。
-- **`SPLIT_TRANSFER_FAIL` 未单测**：读码 E3（日志缺 `TASK_DONE dir=` 或回收不全路径）。
-- **T9 未做**：`D:\RPC` `O-184` 台账状态、`docs/research/README.md` C 节与 `graph-shard-dependency` 三文档状态回写未做，登记为待办。
-- `D:\RPC` 三次提交已推送 `origin/main`（`5bd3d009..74eb5726 main -> main`，2027-01-02；推送前 `rpc_check` 全量门禁 PASS 54 绿/4 黄/0 红）。
+- **`SPLIT_TRANSFER_FAIL` 已补测**：XPORT⑦a（日志缺 `TASK_DONE dir=`）/⑦b（回收不全 pulled=1 expected=2）绿（`b32157f5`；补测既有路径，无生产代码改动）。
+- **T9 已落**：`D:\RPC` `O-184` 转 ✅、`docs/research/README.md` C 节补实施状态、`graph-shard-dependency` DESIGN/IMPLEMENTATION `verified` / CHECKLIST `accepted`（48 项 44/0/4 有条件通过）、`docs/INDEX.md` 重生成（`b32157f5`）。
+- `D:\RPC` 提交已推送 `origin/main`（`5bd3d009..74eb5726` 三提交 + `b32157f5` T9/ERR-7；`rpc_check --quick` PASS 45 绿/2 黄/0 红；`FM_GOLDEN_TEST pass=863 fail=0`）。

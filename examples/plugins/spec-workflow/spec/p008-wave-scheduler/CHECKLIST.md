@@ -121,7 +121,7 @@ upstream: null
 
 - **真站实测（E5）**：甲1 三波真跑、甲2 两片依赖链真跑、波次间开销只记数（PERF-1）。
 - **`SPLIT_TRANSFER_FAIL` 未单测（E3）**：ERR-7。
-- **T9 未做**：`D:\RPC` `O-184` 台账状态、`docs/research/README.md` C 节、`graph-shard-dependency` 三文档状态回写；`D:\RPC` 三提交未推送。
+- **T9 未做**：`D:\RPC` `O-184` 台账状态、`docs/research/README.md` C 节、`graph-shard-dependency` 三文档状态回写；`D:\RPC` 三提交已推送 origin/main（`5bd3d009..74eb5726`）。
 - **甲1 起 `NEEDS-乙①②` 期望已改为波次派发**（乙读数保留在 `8aee7616`）。
 
 ---
@@ -145,7 +145,7 @@ upstream: null
 ### 10.2 验收决定
 
 - [ ] 验收通过
-- [x] 有条件通过：离线夹具/门禁/文档全绿（39/0/2）；条件 = 真站实测 E5（PERF-1）与 T9 台账/索引回写 + `D:\RPC` 推送完成后转正式通过
+- [x] 有条件通过：离线夹具/门禁/文档全绿（39/0/2）；条件 = 真站实测 E5（PERF-1）与 T9 台账/索引回写完成后转正式通过（`D:\RPC` 推送已于 2027-01-02 完成）
 - [ ] 验收失败
 
 ### 10.3 签字

@@ -11,7 +11,7 @@ upstream: null
 # P-008 批次 PROGRESS（`needs=` 分波调度器）
 
 > 批次级进度登记于本文件；规范权威 `F:\Spec_Workflow\SPEC_PROCESS.md` v1.8.2。
-> **状态口径**：Step 1-10 已走完（RESEARCH/DESIGN/IMPLEMENTATION `verified`、CHECKLIST `accepted` 41 项 39/0/2、ACCEPTANCE/REVIEWS/REVIEW-R5 `resolved`）；**验收结论 = 有条件通过**（条件：真站实测 E5 与 T9 台账/索引回写 + `D:\RPC` 推送完成后转正式通过）；批次仍 `open`：真站实测（U-3-T，E5）、T9 回写、`SPLIT_TRANSFER_FAIL` 未单测（E3）待办。
+> **状态口径**：Step 1-10 已走完（RESEARCH/DESIGN/IMPLEMENTATION `verified`、CHECKLIST `accepted` 41 项 39/0/2、ACCEPTANCE/REVIEWS/REVIEW-R5 `resolved`）；**验收结论 = 有条件通过**（条件：真站实测 E5 与 T9 台账/索引回写完成后转正式通过；`D:\RPC` 推送已于 2027-01-02 完成）；批次仍 `open`：真站实测（U-3-T，E5）、T9 回写、`SPLIT_TRANSFER_FAIL` 未单测（E3）待办。
 
 ## 步骤状态
 
@@ -34,7 +34,7 @@ upstream: null
 - 真值源：本目录五文档 + `D:\RPC\ops\station-bin\agent-cli.ps1`（提交 `8aee7616`/`1c848948`/`74eb5726`）+ `D:\RPC\ops\station-bin\_fm_golden_test.ps1` + `D:\RPC\spec\graph-shard-dependency\{DESIGN,IMPLEMENTATION,CHECKLIST}.md`。
 - 待办：
   1. **U-3-T（E5）**：真站甲1 三波真跑、甲2 两片依赖链真跑、波次间主控开销只记数（PERF-1）；
-  2. **T9**：`D:\RPC` `O-184` 台账状态、`docs/research/README.md` C 节、`graph-shard-dependency` 三文档状态回写；`D:\RPC` 三提交未推送；
+  2. **T9**：`D:\RPC` `O-184` 台账状态、`docs/research/README.md` C 节、`graph-shard-dependency` 三文档状态回写；`D:\RPC` 三提交已推送 origin/main（`5bd3d009..74eb5726`）；
   3. `SPLIT_TRANSFER_FAIL` 未单测（读码 E3，ERR-7）。
 - 已关闭：U-3-S1/S2/B（2027-01-02 用户批复）；U-3-W（`D:\RPC` 工作树已提交干净 HEAD `5bd3d009`，策略 = 等待干净后单线提交）。
 - 已知限制：离线夹具只证明判据与接线顺序，不证明跨站搬运（调研 §5 尾注）。

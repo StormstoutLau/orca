@@ -56,11 +56,11 @@ upstream: null
 
 1. **真站实测（E5）**：甲1 三波真跑、甲2 两片依赖链真跑、波次间主控开销只记数（PERF-1）——需真站派发，离线夹具不判可行。
 2. **`SPLIT_TRANSFER_FAIL` 未单测（E3）**：读码确认路径（日志缺 `TASK_DONE dir=` 或回收不全）。
-3. **T9 未做**：`D:\RPC` `O-184` 台账状态、`docs/research/README.md` C 节、`graph-shard-dependency` 三文档状态回写；`D:\RPC` 三提交为本地 `main`（未推送）。
+3. **T9 未做**：`D:\RPC` `O-184` 台账状态、`docs/research/README.md` C 节、`graph-shard-dependency` 三文档状态回写；`D:\RPC` 三提交已推送 origin/main（`5bd3d009..74eb5726`）。
 4. 乙提交的 `NEEDS-乙①②` 在甲1 提交后改为波次派发期望；乙期读数保留在 `8aee7616`。
 
 ---
 
 ## 5. 验收结论
 
-**有条件通过**：本批离线夹具/门禁/结构护栏/文档全绿（41 项 = 39 通过 + 0 失败 + 2 待办）；真站实测（E5）与 T9 台账回写登记为待办，不伪装为已完成；条件满足后（真站 E5 实测 + T9 回写 + `D:\RPC` 推送）转正式通过。`D:\RPC` 改动仅 `ops/station-bin/agent-cli.ps1`、`ops/station-bin/_fm_golden_test.ps1`、`spec/d6-agent-standard/dogfood-cards/needs-decl-probe.md` 三文件（本地三次提交：`8aee7616`/`1c848948`/`74eb5726`，**未推送 origin/main**）；未改 Orca 核心/插件运行时。
+**有条件通过**：本批离线夹具/门禁/结构护栏/文档全绿（41 项 = 39 通过 + 0 失败 + 2 待办）；真站实测（E5）与 T9 台账回写登记为待办，不伪装为已完成；条件满足后（真站 E5 实测 + T9 回写）转正式通过。`D:\RPC` 改动仅 `ops/station-bin/agent-cli.ps1`、`ops/station-bin/_fm_golden_test.ps1`、`spec/d6-agent-standard/dogfood-cards/needs-decl-probe.md` 三文件（三次提交 `8aee7616`/`1c848948`/`74eb5726`，已推送 origin/main `5bd3d009..74eb5726`）；未改 Orca 核心/插件运行时。

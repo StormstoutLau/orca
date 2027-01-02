@@ -118,4 +118,4 @@ upstream: null
 - **真站实测未做（E5）**：跨站搬运时延/失败形态、波次墙钟收益、层宽上界未实测；离线夹具只证明判据与接线顺序。
 - **`SPLIT_TRANSFER_FAIL` 未单测**：读码 E3（日志缺 `TASK_DONE dir=` 或回收不全路径）。
 - **T9 未做**：`D:\RPC` `O-184` 台账状态、`docs/research/README.md` C 节与 `graph-shard-dependency` 三文档状态回写未做，登记为待办。
-- `D:\RPC` 三次提交为**本地 `main`（未推送 origin/main，待确认）**；`git status` 显示 ahead 3。
+- `D:\RPC` 三次提交已推送 `origin/main`（`5bd3d009..74eb5726 main -> main`，2027-01-02；推送前 `rpc_check` 全量门禁 PASS 54 绿/4 黄/0 红）。

@@ -291,7 +291,7 @@ python -m spec_workflow_mcp import-ocr-evidence --path <file.json|file.sarif|dir
 | `digest`              | 原始文件字节 sha256：`sha256:<64hex>`                                                                                                                                                                                                                                                                   | 同左                                                                                                                        |
 | `model`/`provider`    | `llm.model`/`llm.provider`（trim，截 128/64）；缺失 → `unknown`                                                                                                                                                                                                                                         | 恒 `unknown`                                                                                                                |
 | `traceId`/`sessionId` | `trace_id`/`session_id`（trim，截 128）；缺失 → `unknown`                                                                                                                                                                                                                                               | 恒 `unknown`                                                                                                                |
-| `findings[]`          | `comments[]` 中对象项（非对象忽略）：`path`(截 260)、`startLine/endLine`(非负 int 否则 0)、`category`(默认 `other`，截 128)、`severity`(小写，默认 `unknown`)、`message`=`content` 脱敏截 200、`fingerprint`=`sha256(path                                                                               | start                                                                                                                       | end                                   | category | content)[:16]` | `results[]` 对象项：`ruleId`→`category`；`level` 映射 `error→high`/`warning→medium`/`note→low`/其余 `unknown`；`message.text`→`message`；`locations[0].physicalLocation.artifactLocation.uri` + `region`→路径/行（`endLine` 缺省回退 `startLine`）；`fingerprint`=`partialFingerprints["ocrFinding/v1"]`（截 80）否则同 JSON 规则自算 |
+| `findings[]`          | `comments[]` 中对象项（非对象忽略）：`path`(截 260)、`startLine/endLine`(非负 int 否则 0)、`category`(默认 `other`，截 128)、`severity`(小写，默认 `unknown`)、`message`=`content` 脱敏截 200、`fingerprint`=`sha256(path                                                                               | start                                                                                                                       | end                                   | category | content)[:16]` | `results[]` 对象项：`ruleId`→`category`；`level` 映射 `error→high`/`warning→medium`/`note→low`，缺省/空默认 `warning`（→`medium`），存在但未识别 `unknown`；`message.text`→`message`；`locations[0].physicalLocation.artifactLocation.uri` + `region`→路径/行（`startLine` 缺省默认 1、`endLine` 缺省回退 `startLine`）；`fingerprint`=`partialFingerprints["ocrFinding/v1"]` 经 `_clean` 脱敏截 80，否则同 JSON 规则自算 |
 | `findingCount`        | 映射后 findings 总数（含被截断者）                                                                                                                                                                                                                                                                      | 同左                                                                                                                        |
 | `findings` 上限       | 最多 20 条；`findingCount` 保留总数；不置 `truncated`                                                                                                                                                                                                                                                   | 同左                                                                                                                        |
 | `files`               | findings 的 `path` 去重保序（忽略空），上限 50                                                                                                                                                                                                                                                          | 同左                                                                                                                        |
@@ -313,24 +313,25 @@ python -m spec_workflow_mcp import-ocr-evidence --path <file.json|file.sarif|dir
 1. SARIF 状态有损：`partial` 与 `skipped` 均 `executionSuccessful=true`（`sarif.go` L314-L332）→ 分别映射为 `ok` + warnings 与 `ok`（`ocrStatus=success`）；状态敏感场景优先导入 JSON（P-006 §4.2.1 已建议）。
 2. SARIF 严重度有损：`level=error` 合并 critical/high（`sarif.go` L174-L185），映射为 `high` 会丢失 critical 区分；严重度敏感场景优先导入 JSON。
 3. `disposition` 固定 `unrecorded`：OCR 产物不含采纳/忽略信号，不伪造 acted/ignored。
-4. 真实 OCR JSON 与 SARIF 产物已于 2027-01-02 取证并导入（[`ACCEPTANCE.md`](./ACCEPTANCE.md) §7）；剩余真实 SARIF `partial` 场景未复核（E5）；真实 SARIF findings 指出 2 项 low 未修：`level` 缺省默认 `warning`（当前 `unknown`）、`region.startLine` 缺省默认 1（当前 0）。
+4. 真实 OCR JSON 与 SARIF 产物已于 2027-01-02 取证并导入（[`ACCEPTANCE.md`](./ACCEPTANCE.md) §7）；剩余真实 SARIF `partial` 场景未复核（E5）；4 个 low（`iterdir` OSError、SARIF 外部指纹脱敏、`level` 缺省 `warning`、`region.startLine` 缺省 1）已于 2027-01-02 修复（ACCEPTANCE §7.4）。
 
 ---
 
 ## 7. 错误处理
 
-| 场景                                                                                   | 错误码 / 行为                              | 用户可见信息                  |
-| -------------------------------------------------------------------------------------- | ------------------------------------------ | ----------------------------- |
-| `path` 为空/空白                                                                       | `MCP_INVALID_INPUT`                        | `path is required`            |
-| `path` 不存在、目录无 `.json`/`.sarif`、单文件后缀非 `.json`/`.sarif`                  | `OCR_RUN_NOT_FOUND`                        | 对应路径信息                  |
-| 文件非法 JSON / 非 UTF-8 / 非对象 / 未识别结构 / JSON 缺 `status` / `comments` 非 list | `OCR_RUN_INVALID`                          | 解析错误摘要或缺键名          |
-| SARIF `version != "2.1.0"` / `runs` 非非空对象 list / 某 run `results` 非 list         | `OCR_RUN_INVALID`                          | 版本或结构错误摘要            |
-| 文件超 512KB                                                                           | `OCR_RUN_INVALID`                          | `<name> exceeds 524288 bytes` |
-| 批量中单个文件失败                                                                     | 记入 `errors`，继续其余文件，`ok=false`    | `errors[].file/code/message`  |
-| 写入失败/锁超时                                                                        | `EVIDENCE_WRITE_FAILED`                    | 底层异常信息                  |
-| 判重读取失败                                                                           | `EVIDENCE_READ_FAILED`                     | 底层异常信息                  |
-| MCP 工具层任意 `SpecError`                                                             | `ToolError("<CODE>: <message>")`           | 保留错误码前缀                |
-| batch 不存在/歧义                                                                      | 既有 `BATCH_NOT_FOUND` / `BATCH_AMBIGUOUS` | 沿用既有路径解析              |
+| 场景                                                                                   | 错误码 / 行为                              | 用户可见信息                           |
+| -------------------------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------- |
+| `path` 为空/空白                                                                       | `MCP_INVALID_INPUT`                        | `path is required`                     |
+| `path` 不存在、目录无 `.json`/`.sarif`、单文件后缀非 `.json`/`.sarif`                  | `OCR_RUN_NOT_FOUND`                        | 对应路径信息                           |
+| 目录不可读（`iterdir` 抛 `OSError`）                                                   | `OCR_RUN_INVALID`                          | `cannot read OCR output directory ...` |
+| 文件非法 JSON / 非 UTF-8 / 非对象 / 未识别结构 / JSON 缺 `status` / `comments` 非 list | `OCR_RUN_INVALID`                          | 解析错误摘要或缺键名                   |
+| SARIF `version != "2.1.0"` / `runs` 非非空对象 list / 某 run `results` 非 list         | `OCR_RUN_INVALID`                          | 版本或结构错误摘要                     |
+| 文件超 512KB                                                                           | `OCR_RUN_INVALID`                          | `<name> exceeds 524288 bytes`          |
+| 批量中单个文件失败                                                                     | 记入 `errors`，继续其余文件，`ok=false`    | `errors[].file/code/message`           |
+| 写入失败/锁超时                                                                        | `EVIDENCE_WRITE_FAILED`                    | 底层异常信息                           |
+| 判重读取失败                                                                           | `EVIDENCE_READ_FAILED`                     | 底层异常信息                           |
+| MCP 工具层任意 `SpecError`                                                             | `ToolError("<CODE>: <message>")`           | 保留错误码前缀                         |
+| batch 不存在/歧义                                                                      | 既有 `BATCH_NOT_FOUND` / `BATCH_AMBIGUOUS` | 沿用既有路径解析                       |
 
 ---
 

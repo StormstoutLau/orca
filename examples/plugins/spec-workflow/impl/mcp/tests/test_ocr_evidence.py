@@ -5,6 +5,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from spec_workflow_mcp import evidence, ocr_evidence, spec_service
 from spec_workflow_mcp.errors import SpecError
@@ -357,7 +358,6 @@ class OcrEvidenceMapTest(unittest.TestCase):
             second["results"] = [
                 {
                     "ruleId": "bug",
-                    "level": "warning",
                     "message": {"text": "Second run finding"},
                     "locations": [
                         {
@@ -367,6 +367,7 @@ class OcrEvidenceMapTest(unittest.TestCase):
                             }
                         }
                     ],
+                    "partialFingerprints": {"ocrFinding/v1": "token=secret123"},
                 }
             ]
             second["invocations"] = [{"executionSuccessful": True}]
@@ -376,10 +377,16 @@ class OcrEvidenceMapTest(unittest.TestCase):
             payload["runs"][1]["invocations"] = [{"executionSuccessful": False}]
             multi_failed_path = base / "multi-failed.sarif"
             multi_failed_path.write_text(json.dumps(payload), encoding="utf-8")
+            payload = sarif_payload()
+            payload["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["region"] = {}
+            del payload["runs"][0]["results"][0]["level"]
+            defaults_path = base / "defaults.sarif"
+            defaults_path.write_text(json.dumps(payload), encoding="utf-8")
             failed = ocr_evidence.map_output(failed_path, batch="P-007", step=5)
             missing = ocr_evidence.map_output(missing_path, batch="P-007", step=5)
             multi = ocr_evidence.map_output(multi_path, batch="P-007", step=5)
             multi_failed = ocr_evidence.map_output(multi_failed_path, batch="P-007", step=5)
+            defaults = ocr_evidence.map_output(defaults_path, batch="P-007", step=5)
         self.assertEqual(failed["status"], "failed")
         self.assertEqual(failed["ocrStatus"], "failed")
         self.assertEqual(missing["status"], "failed")
@@ -388,10 +395,16 @@ class OcrEvidenceMapTest(unittest.TestCase):
         self.assertEqual(multi["findingCount"], 3)
         self.assertEqual(multi["findings"][0]["endLine"], 7)
         self.assertEqual(multi["findings"][2]["path"], "src/r.go")
+        self.assertEqual(multi["findings"][2]["severity"], "medium")
+        self.assertEqual(multi["findings"][2]["fingerprint"], "token=[REDACTED]")
         self.assertEqual(multi["files"], ["src/q.go", "src/s.go", "src/r.go"])
         self.assertEqual(multi_failed["status"], "failed")
         self.assertEqual(multi_failed["ocrStatus"], "failed")
         self.assertEqual(multi_failed["findingCount"], 3)
+        self.assertEqual(defaults["findings"][0]["startLine"], 1)
+        self.assertEqual(defaults["findings"][0]["endLine"], 1)
+        self.assertEqual(defaults["findings"][0]["severity"], "medium")
+        self.assertEqual(defaults["findings"][1]["startLine"], 0)
 
     def test_invalid_outputs_raise(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -481,6 +494,11 @@ class OcrEvidenceDiscoverTest(unittest.TestCase):
             with self.assertRaises(SpecError) as ctx:
                 ocr_evidence.discover_outputs(empty)
             self.assertEqual(ctx.exception.code, "OCR_RUN_NOT_FOUND")
+            with mock.patch.object(Path, "iterdir", side_effect=OSError("denied")):
+                with self.assertRaises(SpecError) as ctx:
+                    ocr_evidence.discover_outputs(empty)
+            self.assertEqual(ctx.exception.code, "OCR_RUN_INVALID")
+            self.assertIn("denied", ctx.exception.message)
             other = base / "result.txt"
             other.write_text("{}", encoding="utf-8")
             with self.assertRaises(SpecError) as ctx:

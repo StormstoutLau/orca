@@ -156,23 +156,24 @@ upstream: null
 
 ### 8.2 ADD 审计发现
 
-| 编号 | 严重性 | 发现                                                                          | 证据              | 处置                                                                                                                                                 |
-| ---- | ------ | ----------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F-A1 | P3     | 跨平台 Linux/macOS 无当前提交 E1                                              | COMPAT-2          | 读码降级 E3（pathlib/utf-8-sig/无平台分支）；Windows 实测 E1；在 ACCEPTANCE §1 如实标注                                                              |
-| F-A2 | P3     | 写失败/判重读失败（`EVIDENCE_WRITE_FAILED`/`EVIDENCE_READ_FAILED`）未单独单测 | IMPLEMENTATION §6 | 如实标注「未单独单测（权限注入跨平台不稳定），读码 E3」；与 P-005 共用同一路径                                                                       |
-| F-A3 | P3     | 真实 OCR 产物未取证（E5），合成 fixture 不能替代真实样本验收                  | RESEARCH §3.2.3   | 显式标注「合成 fixture」；真实产物复核留 P-006 U-1；`disposition=unrecorded` 不伪造；2027-01-02 已取得真实 JSON 与 SARIF 产物并导入（ACCEPTANCE §7） |
-| R5-1 | P3     | SARIF `critical`→`error`→`high` 严重度有损未登记                              | Qwen 首轮 R5-1    | DESIGN §6.4/ RESEARCH §4.3 补登记「SARIF 无法区分 critical/high，记 high；敏感场景优先 JSON」                                                        |
-| R5-2 | P3     | SARIF `skipped` 亦映射为 `success`/ok 未登记                                  | Qwen 首轮 R5-2    | DESIGN §6.4/ RESEARCH §4.3 补登记 skipped 亦 `executionSuccessful=true` → `ok`                                                                       |
-| R5-3 | P3     | Iron Law 勾选过度：`MAX_WARNINGS=10`/`MAX_FILES=50`/后缀大小写无测试          | Qwen 首轮 R5-3    | 在既有 3 个测试补断言（11 warnings→10、55 findings→50 files、`upper.JSON`）；全量 70/70（3.551s）                                                    |
-| R5-4 | P3     | IMPLEMENTATION §2.1/§5.1「既有 CI ✅」与禁用事实矛盾                          | Qwen 首轮 R5-4    | 改为「CI matrix 存在但已禁用（E3）；Windows 本机 E1」                                                                                                |
-| R5-5 | P3     | REVIEWS Step 2/4 方法行提到 Step 9 才创建的 `ocr_evidence.py`（时间倒挂）     | Qwen 首轮 R5-5    | REVIEWS 头部补复盘说明；Step 2/4 方法改为当时可及对照物 + 「实现后 Step 9 复核补记」                                                                 |
-| R5-6 | P3     | step=5 读数依赖导入时点文档状态，重放将为 step=7                              | Qwen 首轮 R5-6    | ACCEPTANCE §1 注明 step=5 为 CHECKLIST 落盘前读数，重放新记录记 step=7（既有 3 行不变）                                                              |
-| R5-7 | P3     | FUNC-7 称 3 行都带 `usage`，SARIF 行实际无 `usage`                            | Qwen 首轮 R5-7    | FUNC-7 改为「JSON 行另带 usage/budgetExceeded；SARIF 行无 usage，符合 DESIGN §6.2」                                                                  |
-| R5-8 | P3     | fixture「gitignore」仅 `.git/info/exclude` 本地排除                           | Qwen 首轮 R5-8    | RESEARCH §2.1/PROGRESS 改口「经本地 `.git/info/exclude` 排除」（不改仓库 `.gitignore`，遵守插件边界）                                                |
-| R5-9 | P3     | 来源清单含未使用 `acp/internal/contract/result.go`；基线括注仅 25/59          | Qwen 首轮 R5-9    | 删除未用来源锚点；基线括注列全 8 个测试文件（7+9+8+1+11+13+5+5=59）；`cli-reference` 行号改 L256-L338                                                |
-| G-Q1 | P3     | R5-8 口径残留：IMPLEMENTATION §10 Step 3 仍写「合成，gitignore」              | Qwen 第二轮 G-Q1  | 改为「合成，经本地 `.git/info/exclude` 排除」；全仓 grep 无其他 P-007 残留                                                                           |
-| I-Q1 | P3     | CHECKLIST §9 文档完整性表残留「待 RULE-5」（§9 不计入 44 项）                 | Qwen 第四轮 I-Q1  | 改为「是（RULE-5 复审完成）」                                                                                                                        |
-| I-Q2 | P3     | round1~3 bundle 哈希/字节数为 LF 字符串值，与磁盘 UTF-8+CRLF 实值不符         | Qwen 第四轮 I-Q2  | 按盘上实值回填 round1~4 哈希/字节数并注明口径；bundle 脚本改为按写入字节计算哈希                                                                     |
+| 编号    | 严重性 | 发现                                                                                                                          | 证据              | 处置                                                                                                                                                 |
+| ------- | ------ | ----------------------------------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F-A1    | P3     | 跨平台 Linux/macOS 无当前提交 E1                                                                                              | COMPAT-2          | 读码降级 E3（pathlib/utf-8-sig/无平台分支）；Windows 实测 E1；在 ACCEPTANCE §1 如实标注                                                              |
+| F-A2    | P3     | 写失败/判重读失败（`EVIDENCE_WRITE_FAILED`/`EVIDENCE_READ_FAILED`）未单独单测                                                 | IMPLEMENTATION §6 | 如实标注「未单独单测（权限注入跨平台不稳定），读码 E3」；与 P-005 共用同一路径                                                                       |
+| F-A3    | P3     | 真实 OCR 产物未取证（E5），合成 fixture 不能替代真实样本验收                                                                  | RESEARCH §3.2.3   | 显式标注「合成 fixture」；真实产物复核留 P-006 U-1；`disposition=unrecorded` 不伪造；2027-01-02 已取得真实 JSON 与 SARIF 产物并导入（ACCEPTANCE §7） |
+| L-1~L-4 | P3     | OCR 真实运行 findings 的 4 个 low：iterdir OSError 未包装、SARIF 外部指纹未脱敏、level 缺省默认 unknown、startLine 缺省默认 0 | ACCEPTANCE §7.4   | 已全部修复并补断言（2027-01-02）：`OCR_RUN_INVALID` 包装 / `_clean` 脱敏 / 缺省 `warning`→medium / 缺省 1；70/70 绿                                  |
+| R5-1    | P3     | SARIF `critical`→`error`→`high` 严重度有损未登记                                                                              | Qwen 首轮 R5-1    | DESIGN §6.4/ RESEARCH §4.3 补登记「SARIF 无法区分 critical/high，记 high；敏感场景优先 JSON」                                                        |
+| R5-2    | P3     | SARIF `skipped` 亦映射为 `success`/ok 未登记                                                                                  | Qwen 首轮 R5-2    | DESIGN §6.4/ RESEARCH §4.3 补登记 skipped 亦 `executionSuccessful=true` → `ok`                                                                       |
+| R5-3    | P3     | Iron Law 勾选过度：`MAX_WARNINGS=10`/`MAX_FILES=50`/后缀大小写无测试                                                          | Qwen 首轮 R5-3    | 在既有 3 个测试补断言（11 warnings→10、55 findings→50 files、`upper.JSON`）；全量 70/70（3.551s）                                                    |
+| R5-4    | P3     | IMPLEMENTATION §2.1/§5.1「既有 CI ✅」与禁用事实矛盾                                                                          | Qwen 首轮 R5-4    | 改为「CI matrix 存在但已禁用（E3）；Windows 本机 E1」                                                                                                |
+| R5-5    | P3     | REVIEWS Step 2/4 方法行提到 Step 9 才创建的 `ocr_evidence.py`（时间倒挂）                                                     | Qwen 首轮 R5-5    | REVIEWS 头部补复盘说明；Step 2/4 方法改为当时可及对照物 + 「实现后 Step 9 复核补记」                                                                 |
+| R5-6    | P3     | step=5 读数依赖导入时点文档状态，重放将为 step=7                                                                              | Qwen 首轮 R5-6    | ACCEPTANCE §1 注明 step=5 为 CHECKLIST 落盘前读数，重放新记录记 step=7（既有 3 行不变）                                                              |
+| R5-7    | P3     | FUNC-7 称 3 行都带 `usage`，SARIF 行实际无 `usage`                                                                            | Qwen 首轮 R5-7    | FUNC-7 改为「JSON 行另带 usage/budgetExceeded；SARIF 行无 usage，符合 DESIGN §6.2」                                                                  |
+| R5-8    | P3     | fixture「gitignore」仅 `.git/info/exclude` 本地排除                                                                           | Qwen 首轮 R5-8    | RESEARCH §2.1/PROGRESS 改口「经本地 `.git/info/exclude` 排除」（不改仓库 `.gitignore`，遵守插件边界）                                                |
+| R5-9    | P3     | 来源清单含未使用 `acp/internal/contract/result.go`；基线括注仅 25/59                                                          | Qwen 首轮 R5-9    | 删除未用来源锚点；基线括注列全 8 个测试文件（7+9+8+1+11+13+5+5=59）；`cli-reference` 行号改 L256-L338                                                |
+| G-Q1    | P3     | R5-8 口径残留：IMPLEMENTATION §10 Step 3 仍写「合成，gitignore」                                                              | Qwen 第二轮 G-Q1  | 改为「合成，经本地 `.git/info/exclude` 排除」；全仓 grep 无其他 P-007 残留                                                                           |
+| I-Q1    | P3     | CHECKLIST §9 文档完整性表残留「待 RULE-5」（§9 不计入 44 项）                                                                 | Qwen 第四轮 I-Q1  | 改为「是（RULE-5 复审完成）」                                                                                                                        |
+| I-Q2    | P3     | round1~3 bundle 哈希/字节数为 LF 字符串值，与磁盘 UTF-8+CRLF 实值不符                                                         | Qwen 第四轮 I-Q2  | 按盘上实值回填 round1~4 哈希/字节数并注明口径；bundle 脚本改为按写入字节计算哈希                                                                     |
 
 ### 8.3 ADD Iron Law 检查
 
@@ -242,10 +243,11 @@ upstream: null
 
 ## 11. 后续行动
 
-| 行动                                     | 责任人 | 期限 | 状态                    |
-| ---------------------------------------- | ------ | ---- | ----------------------- |
-| Qwen RULE-5 复审并回写                   | 实施者 | 当日 | 已完成                  |
-| 更新 PROGRESS.md                         | 实施者 | 当日 | 已完成                  |
-| 记录开发日志（DEVLOG）                   | 实施者 | 当日 | 已完成                  |
-| 回写 P-003 §9/§19                        | 实施者 | 当日 | 已完成                  |
-| 2027-01-02 真实产物导入 + SARIF 两处修复 | 实施者 | 当日 | 已完成（ACCEPTANCE §7） |
+| 行动                                     | 责任人 | 期限 | 状态                      |
+| ---------------------------------------- | ------ | ---- | ------------------------- |
+| Qwen RULE-5 复审并回写                   | 实施者 | 当日 | 已完成                    |
+| 更新 PROGRESS.md                         | 实施者 | 当日 | 已完成                    |
+| 记录开发日志（DEVLOG）                   | 实施者 | 当日 | 已完成                    |
+| 回写 P-003 §9/§19                        | 实施者 | 当日 | 已完成                    |
+| 2027-01-02 真实产物导入 + SARIF 两处修复 | 实施者 | 当日 | 已完成（ACCEPTANCE §7）   |
+| 2027-01-02 4 个 low 修复                 | 实施者 | 当日 | 已完成（ACCEPTANCE §7.4） |

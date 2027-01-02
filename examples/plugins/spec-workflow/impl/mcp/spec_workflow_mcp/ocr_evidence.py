@@ -32,16 +32,19 @@ def discover_outputs(path: Path) -> list[Path]:
         return [target]
     if not target.is_dir():
         raise SpecError("OCR_RUN_NOT_FOUND", f"OCR output path not found: {target}")
-    files = sorted(
-        (
-            item
-            for item in target.iterdir()
-            if item.is_file()
-            and not item.name.startswith(".")
-            and item.suffix.lower() in SUFFIXES
-        ),
-        key=lambda item: item.name,
-    )
+    try:
+        files = sorted(
+            (
+                item
+                for item in target.iterdir()
+                if item.is_file()
+                and not item.name.startswith(".")
+                and item.suffix.lower() in SUFFIXES
+            ),
+            key=lambda item: item.name,
+        )
+    except OSError as exc:
+        raise SpecError("OCR_RUN_INVALID", f"cannot read OCR output directory {target}: {exc}") from exc
     if not files:
         raise SpecError("OCR_RUN_NOT_FOUND", f"no .json/.sarif OCR outputs under: {target}")
     return files
@@ -117,18 +120,18 @@ def _finding_sarif(result: Any) -> dict[str, Any] | None:
                 path = _text(artifact.get("uri"), MAX_PATH)
             region = physical.get("region")
             if isinstance(region, dict):
-                start = _int(region.get("startLine"))
+                start = _int(region.get("startLine")) or 1
                 end = _int(region.get("endLine")) or start
     category = _text(result.get("ruleId"), MAX_TEXT) or "other"
     level = _text(result.get("level"), MAX_TEXT).lower()
-    severity = SARIF_SEVERITY.get(level, "unknown")
+    severity = SARIF_SEVERITY.get(level or "warning", "unknown")
     message_obj = result.get("message")
     text = message_obj.get("text") if isinstance(message_obj, dict) else ""
     content = text if isinstance(text, str) else ""
     prints = result.get("partialFingerprints")
     fingerprint = ""
     if isinstance(prints, dict):
-        fingerprint = _text(prints.get(FINGERPRINT_KEY), 80)
+        fingerprint = _clean(prints.get(FINGERPRINT_KEY), 80)
     if not fingerprint:
         fingerprint = _sha(f"{path}|{start}|{end}|{category}|{content}")
     return {

@@ -105,7 +105,7 @@ upstream: null
 - 本批开工时未运行 `ocr review`（需 LLM 凭据/外部调用）；当时本机无真实 `result.json`/`.sarif` 产物，验收用**合成 fixture**：`result.json`（照 `cli-reference.md` 示例 + `output.go` 结构体，含 2 findings、summary tokens、manifest complete）、`partial.json`（`status=partial` + `budget_exceeded` + warnings）、`report.sarif`（照 `sarif.go` 结构体，2 results + `ocrFinding/v1` 指纹 + invocation）。
 - **2027-01-02 后续取证（E1）**：OCR v1.15.7 经 A 站 halogen Qwen（`127.0.0.1:18083`，`protocol=openai`）对 `fe1312f4` 真实运行 `ocr review --commit HEAD --format json`，取得 `status=complete` 成功产物（5 findings、6/6 文件、10m7s、1,032,916 tokens）；经 `import-ocr-evidence` 导入为第 4 行 `ev-90d109115c3e`（`runId=ocr-dc918bb79b4d5825`、`ocrStatus=complete`、`findingCount=5`、2,826 bytes）。另取得 1 份 `status=failed` 失败产物（超时/隧道中断，`comments=null`）本地留存未导入。详见 [`ACCEPTANCE.md`](./ACCEPTANCE.md) §7。
 - **2027-01-02 真实 SARIF 取证（E1）**：2 次真实 SARIF 运行——`e3f389ab`（修复后，1 文件 112s，空 `results=[]`，导入第 5 行 `ev-b75da6b55330`）与 `fe1312f4`（原始 6 文件 diff，2 findings：`warning→medium`/`note→low` + `ocrFinding/v1` 64hex 指纹，导入第 6 行 `ev-f0ecc59f7fe8`）；详见 ACCEPTANCE §7.3。
-- 剩余 E5：真实 SARIF `partial` 场景（`executionSuccessful=true` 但 status partial）未复核；另真实 SARIF findings 指出 2 项 low 未修（`level` 缺省默认 `warning`、`region.startLine` 缺省默认 1）。
+- 剩余 E5：真实 SARIF `partial` 场景（`executionSuccessful=true` 但 status partial）未复核；真实 SARIF findings 指出的 4 个 low 已全部修复（`iterdir` OSError、外部指纹脱敏、`level` 缺省 `warning`、`startLine` 缺省 1；见 ACCEPTANCE §7.4）。
 
 ### 3.3 缺口对照（P-006 §4.2.1 建议 → 现状 → 本批缺口）
 
@@ -207,7 +207,7 @@ upstream: null
 - **U-1 真实 OCR 产物复核（P-006 U-1 剩余部分）**
   - **判据**：取得 ≥1 份真实 `ocr review --format json`（或 `--format sarif`）产物，导入产出 `ocr.review` 证据且字段/状态与源码预期一致；对 SARIF partial 行为复核
   - **触发条件**：OCR 审查臂 pilot 启动或首次拿到真实 `result.json`
-  - **当前倾向**：转换器已按源码结构体与官方示例实现；2027-01-02 已取得真实 JSON 产物（`complete`/5 findings）与真实 SARIF 产物（空 results + 2 findings）导入验证并修复其暴露的 2 处 SARIF 映射问题（ACCEPTANCE §7）；SARIF `partial` 真实行为仍待复核；已知限制（SARIF partial/skipped 与 critical/high 有损）见 §4.3
+  - **当前倾向**：转换器已按源码结构体与官方示例实现；2027-01-02 已取得真实 JSON 产物（`complete`/5 findings）与真实 SARIF 产物（空 results + 2 findings）导入验证并修复其暴露的 2 个 medium 与 4 个 low（ACCEPTANCE §7/§7.4）；SARIF `partial` 真实行为仍待复核；已知限制（SARIF partial/skipped 与 critical/high 有损）见 §4.3
   - **证据等级**：E1（源码/官方文档锚点 + 合成 fixture 测试 + 2027-01-02 真实 JSON 与 SARIF 产物导入）；真实 SARIF partial 场景 E5
 
 ---

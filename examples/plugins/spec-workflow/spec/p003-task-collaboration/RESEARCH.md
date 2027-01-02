@@ -12,7 +12,7 @@ upstream: null
 
 > **Spec 步骤**: Step 1-2
 > 批次：`p003-task-collaboration`（诊断轻批，T3 口径）
-> 时间：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01；v1.8 P3-2/3 执行 2027-01-01；v1.9 P-006 调研支撑评估 2027-01-01；v2.0 P-007 OCR 证据映射 2027-01-01；v2.1 真实 OCR 产物取证 2027-01-02；v2.2 U-4 OCR 质量 pilot 2027-01-02）
+> 时间：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01；v1.8 P3-2/3 执行 2027-01-01；v1.9 P-006 调研支撑评估 2027-01-01；v2.0 P-007 OCR 证据映射 2027-01-01；v2.1 真实 OCR 产物取证 2027-01-02；v2.2 U-4 OCR 质量 pilot 2027-01-02；v2.3 P-009 station 归属增强 2027-01-02）
 > 裁剪说明：纯调研/分析，零运行时与接口变更；四件套合并为本文件，后续若实施去重升级再补 DESIGN/CHECKLIST。
 > **v1.1 修正**：§10 替换原“3 类常驻角色 + 任务级临时 agent”提案，改为“前沿闭源指挥 + 开源/本地执行 + 确定性审查臂（OpenCodeReview）+ 异构评审”。§0 第 4 条与 §7 路线图已同步修订。
 > **v1.2 追加**：§11 分析如何借本地集群 RPC 框架派发子代理任务，以及把“B+C 加载 dsv41 + A 加载 qwen3.8-flash-next”转换为“三站独立加载 mistral-5-nano / qwen3.8-flash-next / glm-5.3-flash 三个异构基座”的可行性、缺口与落地步骤。
@@ -28,6 +28,8 @@ upstream: null
 > **v2.1 真实 OCR 产物取证（2027-01-02）**：P-007 经 A 站 halogen Qwen（OCR v1.15.7）真实运行 `ocr review --format json` 取得 `status=complete` 产物（5 findings）并导入第 4 行 `ev-90d109115c3e`；修复 OCR findings 指出的 2 处 SARIF 映射（`endLine` 缺省回退 `startLine`、多 run 汇总 + 全 run invocation fail-closed）；真实 JSON 与真实 SARIF（3 份：空 results + 2 findings + partial）样本均已导入（evidence 共 7 行），真实样本 E5 关闭（P-006 U-1 关闭）。
 >
 > **v2.2 U-4 OCR 质量 pilot（2027-01-02）**：P-006 U-4 首轮 pilot 落地（[U4-QUALITY-PILOT.md](../p006-unresolved-research/U4-QUALITY-PILOT.md)）：1 diff（`fe1312f4`，6 文件）+ 3 次运行 + 1 次修复后复跑；JSON 全量 precision 5/5、serious 2/2、actionability 5/5、cost 516,458 tokens/303.3s per confirmed serious bug；跨运行并集 precision 5/6（serious 2/3，U6 为刻意 fail-closed）、cost 1,210,739 tokens/666.9s；单跑 recall 相对并集 0–100% 波动（R1 5/5、R2 2/5、R3 2/5、R4 0/3）；真 recall（独立人工真值）与异构 reviewer 对比仍 E5。
+>
+> **v2.3 P-009 station 归属增强（2027-01-02）**：§20 记录 P-009（T1 完整管线）为 `cluster.task` 证据补 `stationSource`（四档来源）/`host`/`instance`/`traceId`（缺失诚实 `unknown`），修正 `egress_pick` 取实际派发站 `chosen`（回退 `route_station`），明确 `--station` 仅显式兜底且重复导入不改写既有归属；10 行证据（7 真实 A 站样本 + 3 合成 fixture，**非真实 B/C 站派发**）；真实三站覆盖仍 E5（P-006 U-2 第二分支满足）。
 
 ## 0. 结论摘要
 
@@ -315,7 +317,7 @@ attachments:
 
 - Orca `agent.tool.after` hook 自动写 `evidence/agent-tool.jsonl`
 - RPC `agent-out/<ts>/` 产物通过 `cluster.py collect` 回收
-- 统一映射为 Spec evidence：`kind: cluster.task`，带 `station/model/runId/digest`
+- 统一映射为 Spec evidence：`kind: cluster.task`，带 `station/model/runId/digest`；P-009 扩展 `stationSource/host/instance/traceId`（见 §20）
 
 #### 6.3.5 成本控制策略配置
 
@@ -936,6 +938,16 @@ Bot 聊天走 Structured Agent Session：子进程环境删除 `ORCA_PANE_KEY` �
 
 ---
 
-**落档时间**：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.5 缺口关闭 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01；v1.8 P3-2/3 执行 2027-01-01；v1.9 P-006 调研支撑评估 2027-01-01；v2.0 P-007 OCR 证据映射 2027-01-01；v2.1 真实 OCR 产物取证 2027-01-02；v2.2 U-4 OCR 质量 pilot 2027-01-02）
+## 20. P-009 station 归属增强（2027-01-02，T1 完整管线）
+
+> 完整文档：[P-009 RESEARCH](../p009-station-attribution/RESEARCH.md)（RESEARCH/DESIGN/IMPLEMENTATION/CHECKLIST/REVIEWS/ACCEPTANCE/PROGRESS/REVIEW-R5-QWEN + `evidence/agent-tool.jsonl`）；RULE-5 见 [P-009 REVIEW-R5-QWEN](../p009-station-attribution/REVIEW-R5-QWEN.md)。
+
+- **落地**：`rpc_evidence.py` 的 `_station` 返回 `(station, stationSource)`（四档 `loaded_snapshot`/`egress_pick`/`explicit`/`unknown`），`egress_pick` 档内优先实际派发站 `chosen`（回退 `route_station`）；新增 `_text`/`_attribution` 映射 `host`（`exec_host`，截 128）、`instance`（`instance_id`→`session_id`→`unknown`）、`traceId`（`trace_id`→`unknown`），缺失/空白/非字符串诚实 `unknown`；`map_run` 记录增四字段，`summary` 格式不变；`spec_service.import_rpc_evidence` 汇总 `records[]` 增 `stationSource` 并取落盘记录（重复导入不改写既有归属）；`__main__.py` 的 `--station` help 明确仅兜底（记 `stationSource=explicit`）；schema 增 `stationSource`（enum 四值）/`host`/`instance`（`traceId` 已有）。
+- **验证**：Python 75/75（基线 74→75，+1；`test_rpc_evidence.py` 8）、Node 11/11；真实 7 样本导入 7 行（277ms，`host=scott-lau-NEX.local` 7/7、`instance/traceId=unknown` 7/7、`stationSource` loaded_snapshot 3/unknown 4）+ 合成 3 run 导入 3 行（202ms/213ms，**合成，非真实 B/C 站派发**：`egress_pick` chosen→C、`explicit` C、`instance_id=worker-7`+`trace_id`）；重跑 `skipped=7/2/1`，`evidenceCount=10`；RULE-5 Qwen 3.8 Flash Next 三轮复审最终 **PASS（P1=P2=P3=0，无新发现）**，验收 40/40 通过、0 待办（见 P-009 CHECKLIST）。
+- **限制与未决**：真实 B/C 站派发样本仍缺失（E5；7/7 真实样本为 A 站本地引擎 run，`egress_pick`/`explicit` 等分支由合成 fixture 验证）；RPC 当前不写 `trace_id`/`instance_id`（`agent-cli.ps1` grep 0 命中，真实样本 `traceId`/`instance` 恒 `unknown`；注入属 RPC 侧后续批次）；`loaded_snapshot` 仅 A 站样本出现；旧 P-005 7 行证据无新字段保持可读、不迁移。
+
+---
+
+**落档时间**：2026-12-30（v1.1 修正 2026-12-31；v1.2 追加 2026-12-31；v1.3 补档 2026-12-31；v1.4 验证 2026-12-31；v1.5 缺口关闭 2026-12-31；v1.6 g4 评估 2027-01-01；v1.7 P2 执行 2027-01-01；v1.8 P3-2/3 执行 2027-01-01；v1.9 P-006 调研支撑评估 2027-01-01；v2.0 P-007 OCR 证据映射 2027-01-01；v2.1 真实 OCR 产物取证 2027-01-02；v2.2 U-4 OCR 质量 pilot 2027-01-02；v2.3 P-009 station 归属增强 2027-01-02）
 **分析基座**：DeepSeek-V4.1-Flash  
 **依赖批次**：P-001（Spec Workflow 插件）、P-002（Rolldown OOM 分析）

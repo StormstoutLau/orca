@@ -89,6 +89,8 @@ class ToolsTest(unittest.TestCase):
                     "run_s": 53,
                     "content_digest": "sha256:" + "b" * 64,
                     "accept": {"cmd": [], "passed": True},
+                    "exec_host": "scott-lau-NEX.local",
+                    "session_id": "sess-tool",
                     "loaded_snapshot": {"station": "A"},
                 }
             ),
@@ -104,6 +106,11 @@ class ToolsTest(unittest.TestCase):
         self.assertEqual(rows[0]["kind"], "cluster.task")
         self.assertEqual(rows[0]["runId"], "task-202701011410287554")
         self.assertEqual(rows[0]["station"], "A")
+        self.assertEqual(rows[0]["stationSource"], "loaded_snapshot")
+        self.assertEqual(rows[0]["host"], "scott-lau-NEX.local")
+        self.assertEqual(rows[0]["instance"], "sess-tool")
+        self.assertEqual(rows[0]["traceId"], "unknown")
+        self.assertEqual(first["records"][0]["stationSource"], "loaded_snapshot")
         self.assertEqual(rows[0]["digest"], "sha256:" + "b" * 64)
         with self.assertRaises(ToolError) as ctx:
             tools.spec_import_rpc_evidence(path="  ")

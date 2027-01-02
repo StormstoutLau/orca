@@ -89,7 +89,7 @@ upstream: null
 
 - 每次真机/命令验证记录**命令 + 实际读数 + 日期**；写入对应批次 `DEVLOG.md`、`ACCEPTANCE.md` 或 `evidence/`。
 - 门禁执行：`python -m spec_workflow_mcp gate --name dc-validator|repo-stats --batch <batch>` 或插件 `spec_gate`；审计：`spec_audit --phase all|structure|reuse|namespace`；记录落 `F:\Spec_Workflow\tools\spec_runner\sessions/`。
-- RPC 产物导入：`python -m spec_workflow_mcp import-rpc-evidence --path <agent-out|run目录|.agent-run.json> --batch <batch>`（或 MCP `spec_import_rpc_evidence`），映射为 `kind: cluster.task`（`station/model/runId/digest`），按 `runId` 幂等去重。
+- RPC 产物导入：`python -m spec_workflow_mcp import-rpc-evidence --path <agent-out|run目录|.agent-run.json> --batch <batch>`（或 MCP `spec_import_rpc_evidence`），映射为 `kind: cluster.task`（`station/stationSource/host/instance/traceId/model/runId/digest`；`stationSource` 四档 `loaded_snapshot`/`egress_pick`/`explicit`/`unknown`，`egress_pick` 取 `chosen` 回退 `route_station`；`host` ← `exec_host`、`instance` ← `instance_id`→`session_id`、`traceId` ← `trace_id`，缺失诚实 `unknown`；`--station` 仅显式兜底），按 `runId` 幂等去重且重复导入不改写既有归属。
 - OCR 产物导入：`python -m spec_workflow_mcp import-ocr-evidence --path <result.json|report.sarif|目录> --batch <batch>`（或 MCP `spec_import_ocr_evidence`），映射为 `kind: ocr.review`（`runId/digest/ocrStatus/findings/disposition/usage/warnings`），按 `runId` 幂等去重；SARIF `partial`/`skipped` 映射为 `ok`（附 warnings），`error` 无法区分 critical/high（记 `high`），状态/严重度敏感场景优先 JSON。
 - 交付前检查：四文档 0 违规、测试绿、格式/静态检查绿、`check:changed` 绿、工作树仅含本批变更、提交已推送 fork。
 - 单 Agent 会话无法提供异基座复审时，在 `REVIEWS.md`/`ACCEPTANCE.md` 如实列为未覆盖项（E5），不得伪造 ✅。

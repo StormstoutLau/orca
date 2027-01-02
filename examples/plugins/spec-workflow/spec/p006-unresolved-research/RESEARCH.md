@@ -359,8 +359,8 @@ upstream: null
 - **U-2 三站 station 覆盖**（P-005 U-2 更新）
   - **判据**：B/C 站派发的 `.agent-run.json` 带可提取 station（`loaded_snapshot` 或 `egress_pick`）≥1 例；或记录 `stationSource` + `host`/`instance` + `traceId`；缺失仍诚实 `unknown`
   - **触发条件**：三站异构切换完成或下一次多站派发
-  - **当前倾向**：保持四档优先级；在后续 T1 中补 `stationSource`/`host`/`instance`/`traceId`（可选字段，向后兼容）
-  - **证据等级**：E3（本地源码 + 标准锚点）；三站真实覆盖 E5
+  - **当前倾向**：P-009（T1）已实现第二分支：`cluster.task` 记录补 `stationSource`（`loaded_snapshot`/`egress_pick`/`explicit`/`unknown`）+ `host`（`exec_host`）+ `instance`（`instance_id`→`session_id`→`unknown`）+ `traceId`（`trace_id`→`unknown`），缺失诚实 `unknown`；`egress_pick` 取实际派发站 `chosen`（回退 `route_station`）；`--station` 仅显式兜底且重复导入不改写既有归属；2027-01-02 导入 10 行证据（7 真实 A 站样本：host 7/7=`scott-lau-NEX.local`、instance/traceId 7/7=`unknown`、stationSource loaded_snapshot 3/unknown 4；3 行合成 fixture：egress_pick→C、explicit C、instance_id/trace_id，**非真实 B/C 站派发**）；真实 B/C 站覆盖仍待派发（E5）；RPC 侧注入 `trace_id`/`instance_id` 属后续 RPC 批次
+  - **证据等级**：E1（本地源码锚点 + 7 真实 A 站样本 + 合成 fixture + 单测）；三站真实 B/C 覆盖 E5
 
 - **U-3 `needs=` 分波调度器**（P3 第 1 项更新）
   - **判据**：用户确认 S1/S2；按 `D:\RPC` 调研「乙→甲1→甲2」实施且每期门禁绿；真站验证依赖片读到上游产物且摘要校验生效

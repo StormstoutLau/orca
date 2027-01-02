@@ -57,7 +57,11 @@ def _parser() -> argparse.ArgumentParser:
     importer = sub.add_parser("import-rpc-evidence")
     _add_common(importer)
     importer.add_argument("--path", required=True)
-    importer.add_argument("--station", default=None)
+    importer.add_argument(
+        "--station",
+        default=None,
+        help="fallback station when the run record has none (recorded as stationSource=explicit)",
+    )
 
     ocr = sub.add_parser("import-ocr-evidence")
     _add_common(ocr)

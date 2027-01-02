@@ -11,6 +11,9 @@ TOOL = "rpc.agent-cli"
 RUN_FILE = ".agent-run.json"
 MAX_RUN_BYTES = 512 * 1024
 MAX_STATION = 32
+MAX_HOST = 128
+MAX_INSTANCE = 128
+MAX_TRACE = 128
 
 
 def discover_runs(path: Path) -> list[Path]:
@@ -49,22 +52,41 @@ def read_run(run_dir: Path) -> dict[str, Any]:
     return data
 
 
-def _station(data: dict[str, Any], explicit: str | None) -> str:
+def _station(data: dict[str, Any], explicit: str | None) -> tuple[str, str]:
     snapshot = data.get("loaded_snapshot")
     if isinstance(snapshot, dict):
         value = str(snapshot.get("station") or "").strip()
         if value:
-            return value[:MAX_STATION]
+            return value[:MAX_STATION], "loaded_snapshot"
     pick = data.get("egress_pick")
     if isinstance(pick, dict):
-        value = str(pick.get("route_station") or "").strip()
-        if value:
-            return value[:MAX_STATION]
+        for key in ("chosen", "route_station"):
+            value = str(pick.get(key) or "").strip()
+            if value:
+                return value[:MAX_STATION], "egress_pick"
     if explicit:
         value = explicit.strip()
         if value:
-            return value[:MAX_STATION]
-    return "unknown"
+            return value[:MAX_STATION], "explicit"
+    return "unknown", "unknown"
+
+
+def _text(data: dict[str, Any], key: str, limit: int) -> str:
+    value = data.get(key)
+    if not isinstance(value, str):
+        return ""
+    return value.strip()[:limit]
+
+
+def _attribution(data: dict[str, Any]) -> tuple[str, str, str]:
+    host = _text(data, "exec_host", MAX_HOST) or "unknown"
+    instance = (
+        _text(data, "instance_id", MAX_INSTANCE)
+        or _text(data, "session_id", MAX_INSTANCE)
+        or "unknown"
+    )
+    trace = _text(data, "trace_id", MAX_TRACE) or "unknown"
+    return host, instance, trace
 
 
 def _artifact_files(run_dir: Path, data: dict[str, Any]) -> list[str]:
@@ -109,7 +131,8 @@ def map_run(
     accept = data.get("accept")
     accept_passed = accept.get("passed") if isinstance(accept, dict) else None
     ok = run_status == "completed" and accept_passed is not False
-    station_value = _station(data, station)
+    station_value, station_source = _station(data, station)
+    host, instance, trace_id = _attribution(data)
 
     parts = [f"RPC {run_status} {run_id}"]
     exit_code = data.get("exit_code")
@@ -133,6 +156,10 @@ def map_run(
         "files": _artifact_files(run_dir, data),
         "runId": run_id,
         "station": station_value,
+        "stationSource": station_source,
+        "host": host,
+        "instance": instance,
+        "traceId": trace_id,
         "model": model,
         "digest": digest,
     }

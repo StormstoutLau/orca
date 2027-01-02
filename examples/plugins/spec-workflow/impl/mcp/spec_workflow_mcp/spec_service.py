@@ -377,12 +377,14 @@ def import_rpc_evidence(
             skipped += 1
         else:
             imported += 1
+        saved = stored.get("record") if isinstance(stored.get("record"), dict) else {}
         records.append(
             {
-                "runId": record["runId"],
+                "runId": saved.get("runId", record["runId"]),
                 "id": stored.get("id"),
-                "status": record["status"],
-                "station": record["station"],
+                "status": saved.get("status", record["status"]),
+                "station": saved.get("station", record["station"]),
+                "stationSource": saved.get("stationSource", "unknown"),
                 "duplicate": duplicate,
             }
         )

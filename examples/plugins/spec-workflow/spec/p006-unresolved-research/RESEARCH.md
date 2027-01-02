@@ -371,7 +371,7 @@ upstream: null
 - **U-4 OCR 审查质量度量**（原「OCR recall 偏低」更新）
   - **判据**：在真实 PR/diff 上测出 OCR 的 precision/recall/actionability 与 cost per confirmed serious bug，并与异构 reviewer/人工确认对比
   - **触发条件**：OCR 审查臂 pilot（可与 U-1 同批或紧随）
-  - **当前倾向**：首轮 pilot 已执行（2027-01-02，[U4-QUALITY-PILOT.md](./U4-QUALITY-PILOT.md)）：1 diff（`fe1312f4`，6 文件）+ R1/R2/R3 + R4；JSON 全量 precision 5/5、serious 2/2、actionability 5/5、cost 516,458 tokens/303.3s per confirmed serious bug；跨运行并集 precision 5/6（serious 2/3，唯一未确认项 U6 为刻意 fail-closed）、cost 1,210,739 tokens/666.9s；单跑 recall 相对并集 0–100% 波动（R1 5/5、R2 2/5、R3 2/5、R4 0/3）；异构 reviewer 对比与独立人工真值 recall 未做（E5）
+  - **当前倾向**：首轮 pilot 已执行（2027-01-02，[U4-QUALITY-PILOT.md](./U4-QUALITY-PILOT.md)）：1 diff（`fe1312f4`，6 文件）+ R1/R2/R3 + R4；JSON 全量 precision 5/5、serious 2/2、actionability 5/5、cost 516,458 tokens/303.3s per confirmed serious bug；跨运行并集 precision 5/6（serious 2/3，唯一未确认项 U6 为刻意 fail-closed）、cost 1,210,739 tokens/666.9s；单跑 recall 相对并集 0–100% 波动（R1 5/5、R2 2/5、R3 2/5、R4 0/3）；异构 reviewer 对比与独立人工真值 recall 未做（E5）；工具化：`spec_workflow_mcp ocr-quality` 可复算并输出 `u4-pilot/report.json`（跨运行聚类 + 指标，见 U4-QUALITY-PILOT §7）
   - **证据等级**：E1（首轮 pilot 实测 + 实施者确认/修复）；真 recall 与异构对比 E5
 
 - **U-5 多 Bot 群聊协作**

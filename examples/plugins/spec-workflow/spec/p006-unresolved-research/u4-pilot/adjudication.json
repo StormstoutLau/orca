@@ -1,0 +1,52 @@
+{
+  "findings": [
+    {
+      "id": "U1",
+      "path": "examples/plugins/spec-workflow/impl/mcp/spec_workflow_mcp/ocr_evidence.py",
+      "line": 120,
+      "confirmed": true,
+      "disposition": "acted",
+      "note": "SARIF endLine 缺省回退 startLine（含 startLine 缺省默认 1）；修复 e3f389ab / 4c168bf1"
+    },
+    {
+      "id": "U2",
+      "path": "examples/plugins/spec-workflow/impl/mcp/spec_workflow_mcp/ocr_evidence.py",
+      "line": 297,
+      "confirmed": true,
+      "disposition": "acted",
+      "note": "runs[1:] findings 被静默丢弃；修复 e3f389ab"
+    },
+    {
+      "id": "U3",
+      "path": "examples/plugins/spec-workflow/impl/mcp/spec_workflow_mcp/ocr_evidence.py",
+      "line": 38,
+      "confirmed": true,
+      "disposition": "acted",
+      "note": "iterdir OSError 未包装为 SpecError；修复 4c168bf1"
+    },
+    {
+      "id": "U4",
+      "path": "examples/plugins/spec-workflow/impl/mcp/spec_workflow_mcp/ocr_evidence.py",
+      "line": 130,
+      "confirmed": true,
+      "disposition": "acted",
+      "note": "SARIF 外部指纹未脱敏；修复 4c168bf1"
+    },
+    {
+      "id": "U5",
+      "path": "examples/plugins/spec-workflow/impl/mcp/spec_workflow_mcp/ocr_evidence.py",
+      "line": 123,
+      "confirmed": true,
+      "disposition": "acted",
+      "note": "SARIF level 缺省应默认 warning；修复 4c168bf1"
+    },
+    {
+      "id": "U6",
+      "path": "examples/plugins/spec-workflow/impl/mcp/spec_workflow_mcp/ocr_evidence.py",
+      "line": 311,
+      "confirmed": false,
+      "disposition": "ignored",
+      "note": "SARIF invocations/executionSuccessful 缺省默认 true vs P-007 刻意 fail-closed；真实 OCR 恒发 invocations，保留现状"
+    }
+  ]
+}

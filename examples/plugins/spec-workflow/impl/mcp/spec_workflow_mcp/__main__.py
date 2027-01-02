@@ -63,6 +63,12 @@ def _parser() -> argparse.ArgumentParser:
     _add_common(ocr)
     ocr.add_argument("--path", required=True)
 
+    quality = sub.add_parser("ocr-quality")
+    _add_common(quality)
+    quality.add_argument("--run", action="append", dest="runs", default=None)
+    quality.add_argument("--adjudication", default="")
+    quality.add_argument("--run-metrics", dest="run_metrics", default="")
+
     return parser
 
 
@@ -119,6 +125,16 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "import-ocr-evidence":
             value = spec_service.import_ocr_evidence(
                 args.root, args.batch, args.active, args.path, args.batches_dir
+            )
+        elif args.command == "ocr-quality":
+            value = spec_service.ocr_quality(
+                args.root,
+                args.batch,
+                args.active,
+                args.runs,
+                args.adjudication,
+                args.run_metrics,
+                args.batches_dir,
             )
         else:
             parser.error(f"unknown command: {args.command}")

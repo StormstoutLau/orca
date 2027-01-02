@@ -9,6 +9,7 @@ from typing import Any
 
 from . import evidence as evidence_store
 from . import ocr_evidence as ocr_evidence_mapper
+from . import ocr_quality as ocr_quality_mod
 from . import rpc_evidence as rpc_evidence_mapper
 from . import runner
 from .errors import SpecError
@@ -243,6 +244,26 @@ def evidence(
 ) -> list[dict[str, Any]]:
     _, _, batch_dir = _resolve(root_arg, batches_dir, batch, active)
     return evidence_store.read(batch_dir, limit)
+
+
+def ocr_quality(
+    root_arg: str | None = None,
+    batch: str | None = None,
+    active: str | None = None,
+    runs: list[str] | None = None,
+    adjudication: str = "",
+    run_metrics: str = "",
+    batches_dir: str | None = None,
+) -> dict[str, Any]:
+    _, _, batch_dir = _resolve(root_arg, batches_dir, batch, active)
+    report = ocr_quality_mod.analyze(
+        evidence_store.read_all(batch_dir),
+        runs=runs,
+        adjudication_path=adjudication,
+        run_metrics_path=run_metrics,
+    )
+    report["batch"] = batch_display(batch_dir.name)
+    return report
 
 
 def audit(

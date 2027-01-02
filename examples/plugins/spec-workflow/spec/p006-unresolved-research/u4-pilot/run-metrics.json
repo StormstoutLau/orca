@@ -1,0 +1,22 @@
+{
+  "ocr-dc918bb79b4d5825": {
+    "label": "R1 JSON 全量",
+    "tokens": 1032916,
+    "durationSeconds": 606.6
+  },
+  "ocr-f64a5e0675828029": {
+    "label": "R2 SARIF 全量",
+    "tokens": 750743,
+    "durationSeconds": 390.4
+  },
+  "ocr-c473128bdda848a5": {
+    "label": "R3 SARIF partial",
+    "tokens": 637818,
+    "durationSeconds": 336.8
+  },
+  "ocr-720daefdaaf1253b": {
+    "label": "R4 修复后复跑",
+    "tokens": 182959,
+    "durationSeconds": 112.3
+  }
+}

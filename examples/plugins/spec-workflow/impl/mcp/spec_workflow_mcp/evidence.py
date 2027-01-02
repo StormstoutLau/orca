@@ -152,3 +152,24 @@ def read_report(batch_dir: Path, limit: int = 20) -> dict[str, Any]:
 
 def read(batch_dir: Path, limit: int = 20) -> list[dict[str, Any]]:
     return read_report(batch_dir, limit)["rows"]
+
+
+def read_all(batch_dir: Path) -> list[dict[str, Any]]:
+    target = _record_path(batch_dir)
+    if not target.is_file():
+        return []
+    try:
+        text = target.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        raise SpecError("EVIDENCE_READ_FAILED", str(exc)) from exc
+    rows: list[dict[str, Any]] = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            value = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict):
+            rows.append(value)
+    return rows

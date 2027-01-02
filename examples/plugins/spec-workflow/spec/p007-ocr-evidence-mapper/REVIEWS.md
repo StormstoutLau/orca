@@ -84,24 +84,24 @@ upstream: null
 - 合成 fixture 导入：3 文件 → `imported=3`（244ms）；重跑 `skipped=3`（230ms）；`evidence/agent-tool.jsonl` 3 行 `ocr.review`（ok=2/failed=1）。
 - 统计：44 项 = 44 通过 + 0 失败 + 0 待办（RULE-5 三轮发现全部回写，最终状态翻转）。
 
-| 编号 | 级别 | 发现                                                                          | 处置                                                                                                    |
-| ---- | ---- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| F-A1 | P3   | 跨平台 Linux/macOS 无当前提交 E1（fork workflow 已禁用）                      | 按 P-004 同口径降级 E3 读码（pathlib/utf-8-sig/无平台分支），Windows 实测 E1；ACCEPTANCE §1 如实标注    |
-| F-A2 | P3   | 写失败/判重读失败（`EVIDENCE_WRITE_FAILED`/`EVIDENCE_READ_FAILED`）未单独单测 | 已在 IMPLEMENTATION §6 如实标注「未单独单测（权限注入跨平台不稳定），读码 E3」                          |
-| F-A3 | P3   | 真实 OCR 产物未取证（E5），合成 fixture 不能替代真实样本验收                  | 已在 RESEARCH §3.2.3/§6.4、ACCEPTANCE §1 显式标注；留 P-006 U-1 真实产物复核                            |
-| R5-1 | P3   | SARIF `critical`→`error`→`high` 严重度有损未登记                              | 已补 DESIGN §6.4 / RESEARCH §4.3 登记（无法区分 critical/high，记 high；敏感场景优先 JSON）             |
-| R5-2 | P3   | SARIF `skipped` 亦映射为 `success`/ok 未登记                                  | 已补 DESIGN §6.4 / RESEARCH §4.3 登记（skipped 亦 `executionSuccessful=true` → ok）                     |
-| R5-3 | P3   | Iron Law 勾选过度：`MAX_WARNINGS=10`/`MAX_FILES=50`/后缀大小写无测试          | 已在既有 3 个测试补断言（11 warnings→10、55 findings→50 files、`upper.JSON`）；70/70（3.551s）          |
-| R5-4 | P3   | IMPLEMENTATION §2.1/§5.1「既有 CI ✅」与禁用事实矛盾                          | 已改为「CI matrix 存在但已禁用（E3）；Windows 本机 E1」                                                 |
-| R5-5 | P3   | Step 2/4 方法行提到 Step 9 才创建的 `ocr_evidence.py`（时间倒挂）             | 已补复盘说明并改方法行为当时可及对照物 + Step 9 复核补记                                                |
-| R5-6 | P3   | step=5 读数依赖导入时点文档状态                                               | ACCEPTANCE §1 已注明时点与重放将记 step=7                                                               |
-| R5-7 | P3   | FUNC-7 称 3 行都带 `usage`（SARIF 行无 `usage`）                              | FUNC-7 已改为 JSON 行另带 usage/budgetExceeded；SARIF 行无 usage 符合设计                               |
-| R5-8 | P3   | fixture「gitignore」仅本地 `.git/info/exclude`                                | RESEARCH §2.1/PROGRESS 已改口本地 exclude（不改仓库 `.gitignore`，遵守插件边界）                        |
-| R5-9 | P3   | 来源清单含未使用 `acp/internal/contract/result.go`；基线括注仅 25/59          | 已删未用锚点；基线括注列全 8 文件（7+9+8+1+11+13+5+5=59）；`cli-reference` 改 L256-L338                 |
-| G-Q1 | P3   | R5-8 口径残留：IMPLEMENTATION §10 Step 3 仍写「合成，gitignore」              | 已改为「合成，经本地 `.git/info/exclude` 排除」；全仓 grep 无其他 P-007 残留                            |
-| H-Q1 | P3   | 第二轮→第三轮轮次状态措辞残留 8 处（ACCEPTANCE/CHECKLIST/REVIEWS/PROGRESS）   | 已统一为「第二轮 PASS-WITH-FIXES（G-Q1）→ 第三轮（H-Q1）→ 最终状态翻转」；DOC-7/ADD-2 置通过，44/44/0/0 |
-| I-Q1 | P3   | CHECKLIST §9 文档完整性表残留「待 RULE-5」（§9 不计入 44 项，算术不受影响）   | 已改为「是（RULE-5 复审完成）」                                                                         |
-| I-Q2 | P3   | round1~3 bundle 哈希/字节数为 LF 字符串值，与磁盘 UTF-8+CRLF 实值不符         | 已按盘上实值回填 round1~4 哈希/字节数并注明口径；bundle 脚本改为按写入字节计算哈希                      |
+| 编号 | 级别 | 发现                                                                          | 处置                                                                                                                                                   |
+| ---- | ---- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| F-A1 | P3   | 跨平台 Linux/macOS 无当前提交 E1（fork workflow 已禁用）                      | 按 P-004 同口径降级 E3 读码（pathlib/utf-8-sig/无平台分支），Windows 实测 E1；ACCEPTANCE §1 如实标注                                                   |
+| F-A2 | P3   | 写失败/判重读失败（`EVIDENCE_WRITE_FAILED`/`EVIDENCE_READ_FAILED`）未单独单测 | 已在 IMPLEMENTATION §6 如实标注「未单独单测（权限注入跨平台不稳定），读码 E3」                                                                         |
+| F-A3 | P3   | 真实 OCR 产物未取证（E5），合成 fixture 不能替代真实样本验收                  | 已在 RESEARCH §3.2.3/§6.4、ACCEPTANCE §1 显式标注；2027-01-02 真实 JSON 与 SARIF（空/2 findings/partial）全部取证并导入（ACCEPTANCE §7/§7.5），E5 关闭 |
+| R5-1 | P3   | SARIF `critical`→`error`→`high` 严重度有损未登记                              | 已补 DESIGN §6.4 / RESEARCH §4.3 登记（无法区分 critical/high，记 high；敏感场景优先 JSON）                                                            |
+| R5-2 | P3   | SARIF `skipped` 亦映射为 `success`/ok 未登记                                  | 已补 DESIGN §6.4 / RESEARCH §4.3 登记（skipped 亦 `executionSuccessful=true` → ok）                                                                    |
+| R5-3 | P3   | Iron Law 勾选过度：`MAX_WARNINGS=10`/`MAX_FILES=50`/后缀大小写无测试          | 已在既有 3 个测试补断言（11 warnings→10、55 findings→50 files、`upper.JSON`）；70/70（3.551s）                                                         |
+| R5-4 | P3   | IMPLEMENTATION §2.1/§5.1「既有 CI ✅」与禁用事实矛盾                          | 已改为「CI matrix 存在但已禁用（E3）；Windows 本机 E1」                                                                                                |
+| R5-5 | P3   | Step 2/4 方法行提到 Step 9 才创建的 `ocr_evidence.py`（时间倒挂）             | 已补复盘说明并改方法行为当时可及对照物 + Step 9 复核补记                                                                                               |
+| R5-6 | P3   | step=5 读数依赖导入时点文档状态                                               | ACCEPTANCE §1 已注明时点与重放将记 step=7                                                                                                              |
+| R5-7 | P3   | FUNC-7 称 3 行都带 `usage`（SARIF 行无 `usage`）                              | FUNC-7 已改为 JSON 行另带 usage/budgetExceeded；SARIF 行无 usage 符合设计                                                                              |
+| R5-8 | P3   | fixture「gitignore」仅本地 `.git/info/exclude`                                | RESEARCH §2.1/PROGRESS 已改口本地 exclude（不改仓库 `.gitignore`，遵守插件边界）                                                                       |
+| R5-9 | P3   | 来源清单含未使用 `acp/internal/contract/result.go`；基线括注仅 25/59          | 已删未用锚点；基线括注列全 8 文件（7+9+8+1+11+13+5+5=59）；`cli-reference` 改 L256-L338                                                                |
+| G-Q1 | P3   | R5-8 口径残留：IMPLEMENTATION §10 Step 3 仍写「合成，gitignore」              | 已改为「合成，经本地 `.git/info/exclude` 排除」；全仓 grep 无其他 P-007 残留                                                                           |
+| H-Q1 | P3   | 第二轮→第三轮轮次状态措辞残留 8 处（ACCEPTANCE/CHECKLIST/REVIEWS/PROGRESS）   | 已统一为「第二轮 PASS-WITH-FIXES（G-Q1）→ 第三轮（H-Q1）→ 最终状态翻转」；DOC-7/ADD-2 置通过，44/44/0/0                                                |
+| I-Q1 | P3   | CHECKLIST §9 文档完整性表残留「待 RULE-5」（§9 不计入 44 项，算术不受影响）   | 已改为「是（RULE-5 复审完成）」                                                                                                                        |
+| I-Q2 | P3   | round1~3 bundle 哈希/字节数为 LF 字符串值，与磁盘 UTF-8+CRLF 实值不符         | 已按盘上实值回填 round1~4 哈希/字节数并注明口径；bundle 脚本改为按写入字节计算哈希                                                                     |
 
 **结论**：自查无 P1/P2；RULE-5 五轮复审最终 **PASS（P1=P2=P3=0，J-Q=0）**，四轮发现（R5-1~R5-9、G-Q1、H-Q1、I-Q1/I-Q2 共 13 项 P3）全部回写；见 [REVIEW-R5-QWEN.md](./REVIEW-R5-QWEN.md)。
 
@@ -125,5 +125,6 @@ upstream: null
 - 真实 OCR 运行（OCR v1.15.7 / A 站 halogen Qwen / `fe1312f4`）产出 `status=complete`、5 findings（均落在 `ocr_evidence.py`）：2 medium + 3 low；真实 JSON 产物经 `import-ocr-evidence` 导入为第 4 行 `ev-90d109115c3e`（`runId=ocr-dc918bb79b4d5825`, step=7, 2,826 bytes），E5（JSON）关闭，详见 [ACCEPTANCE.md](./ACCEPTANCE.md) §7。
 - F-A3 更新：真实 JSON 产物已取证；真实 SARIF 产物仍留 P-006 U-1。
 - 修复 2 个 medium：① SARIF `region.endLine` 缺省回退 `startLine`（SARIF 2.1.0 §3.30.6）；② `runs[1:]` findings 不再丢弃，全部 run 的 `invocations[0].executionSuccessful is True` 才 `ok`（fail-closed）。既有 `test_sarif_invocation_status_fail_closed` 补断言，Python 70/70、Node 11/11 绿。
-- 真实 SARIF 取证（2027-01-02）：2 次运行（`e3f389ab` 空 results 1 文件 112s；`fe1312f4` 2 findings）→ 导入第 5/6 行 `ev-b75da6b55330`/`ev-f0ecc59f7fe8`，`evidenceCount=6`；真实 SARIF 验证 `results→findings`、`level→severity`、`ocrFinding/v1` 指纹、空 results、invocation→ok；剩余真实 SARIF `partial` 场景未复核，见 [ACCEPTANCE.md](./ACCEPTANCE.md) §7.3。
+- 真实 SARIF 取证（2027-01-02）：2 次运行（`e3f389ab` 空 results 1 文件 112s；`fe1312f4` 2 findings）→ 导入第 5/6 行 `ev-b75da6b55330`/`ev-f0ecc59f7fe8`，`evidenceCount=6`；真实 SARIF 验证 `results→findings`、`level→severity`、`ocrFinding/v1` 指纹、空 results、invocation→ok；见 [ACCEPTANCE.md](./ACCEPTANCE.md) §7.3。
+- 真实 SARIF `partial` 取证（2027-01-02）：`--max-tokens-budget 600000` 触发 `terminal_state=partial`（6 selected/4 completed/2 failed budget），SARIF `executionSuccessful=true` + 3 条 notifications → mapper `ok`/`success`/`warnings=3`（与登记有损行为一致）；导入第 7 行 `ev-3ea8857d28b9`（`ocr-c473128bdda848a5`，2,367 bytes），`evidenceCount=7`；E5 关闭，见 [ACCEPTANCE.md](./ACCEPTANCE.md) §7.5。
 - 4 个 low 已修（2027-01-02 后续，ACCEPTANCE §7.4）：`iterdir()` OSError 包装为 `OCR_RUN_INVALID`、SARIF 外部指纹经 `_clean` 脱敏、`level` 缺省/空默认 `warning`、`region.startLine` 缺省默认 1；既有测试补断言，70/70 绿。

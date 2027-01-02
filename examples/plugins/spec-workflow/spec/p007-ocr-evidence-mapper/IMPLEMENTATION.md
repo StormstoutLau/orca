@@ -322,6 +322,12 @@ python -m spec_workflow_mcp import-ocr-evidence --path D:\orca-main\.build\p007-
 - 测试：既有 `test_sarif_invocation_status_fail_closed` 与 `test_discover_missing_raises` 补断言（测试数不变 9 / 全量 70/70，3.249s；Node 11/11）。
 - 文档同步：DESIGN §6.2/§6.4/§7、RESEARCH §3.2.3、ACCEPTANCE §7.2/§7.3/§7.4、CHECKLIST §8.2/§11、PROGRESS、REVIEWS、P-003 §19、DEVLOG。
 
+### Step 7: 真实 SARIF `partial` 取证（2027-01-02，关闭剩余 E5）
+
+- 运行：`OCR_NO_UPDATE=1 ocr review --commit fe1312f4 --format sarif --audience agent --concurrency 4 --timeout 30 --max-tokens-budget 600000` → `terminal_state=partial`（session `1b108fc1-ce5b-49f0-86b6-1b6431a1b51f`，6 selected/4 completed/2 failed budget，336.8s）；产物 `report-qwen-partial.sarif` 9,267 bytes：`executionSuccessful=true` + `toolExecutionNotifications` 3 条 warning + `results=3`。
+- mapper 映射：`status=ok`、`ocrStatus=success`、`findingCount=3`、`warnings=3`（验证登记有损行为）；导入第 7 行 `ev-3ea8857d28b9`（`runId=ocr-c473128bdda848a5`，2,367 bytes），`evidenceCount=7`；E5 关闭（ACCEPTANCE §7.5）。
+- 文档同步：ACCEPTANCE §7/§7.5、DESIGN §6.4/§11.1、RESEARCH §3.2.3/§4.3/§5.1/§6.4、CHECKLIST、PROGRESS、REVIEWS、P-003 §19、P-006 U-1、DEVLOG。
+
 ---
 
 ## 11. 外部复用证据（P-187 / DC6）

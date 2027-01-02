@@ -31,9 +31,9 @@ upstream: null
 
 ## 真值与待办
 
-- 真值源：`D:\orca-main\examples\plugins\spec-workflow\spec\p007-ocr-evidence-mapper\evidence\agent-tool.jsonl`（6 行 `ocr.review`：3 行来自合成 fixture，第 4 行 `ev-90d109115c3e` 来自 2027-01-02 真实 OCR JSON 产物，第 5/6 行 `ev-b75da6b55330`/`ev-f0ecc59f7fe8` 来自 2 份真实 SARIF 产物；fixture 本体在 `.build/p007-ocr-fixtures/`、真实产物在 `.build/p007-real-ocr/`，均经本地 `.git/info/exclude` 排除）。
+- 真值源：`D:\orca-main\examples\plugins\spec-workflow\spec\p007-ocr-evidence-mapper\evidence\agent-tool.jsonl`（7 行 `ocr.review`：3 行来自合成 fixture，第 4 行 `ev-90d109115c3e` 来自 2027-01-02 真实 OCR JSON 产物，第 5/6/7 行 `ev-b75da6b55330`/`ev-f0ecc59f7fe8`/`ev-3ea8857d28b9` 来自 3 份真实 SARIF 产物（空 results、2 findings、partial）；fixture 本体在 `.build/p007-ocr-fixtures/`、真实产物在 `.build/p007-real-ocr/`，均经本地 `.git/info/exclude` 排除）。
 - 待办（0）：无。
-- 已知限制：Linux/macOS 无当前提交 E1（fork workflow 已 `disabled_manually`），按 E3 读码降级；真实 OCR JSON 与 SARIF 产物已取证并导入（2027-01-02），剩余真实 SARIF `partial` 场景未复核（E5，留 P-006 U-1）；SARIF 状态/严重度有损（`partial`/`skipped` 均 `executionSuccessful=true` → ok；`error` 无法区分 critical/high 记 high），敏感场景优先 JSON；`disposition` 固定 `unrecorded`；OCR 指出的 4 项 low 已修复（2027-01-02，见 ACCEPTANCE §7.4）。
+- 已知限制：Linux/macOS 无当前提交 E1（fork workflow 已 `disabled_manually`），按 E3 读码降级；真实 OCR JSON 与 SARIF 产物已取证并导入（2027-01-02），真实样本 E5 关闭（JSON + SARIF 空/2 findings/partial，P-006 U-1 关闭）；SARIF 状态/严重度有损（`partial`/`skipped` 均 `executionSuccessful=true` → ok；`error` 无法区分 critical/high 记 high），敏感场景优先 JSON；`disposition` 固定 `unrecorded`；OCR 指出的 4 项 low 已修复（2027-01-02，见 ACCEPTANCE §7.4）。
 
 ## 后续变更（2027-01-02）
 
@@ -41,6 +41,7 @@ upstream: null
 - 修复 OCR 指出的 2 个 medium：SARIF `endLine` 缺省回退 `startLine`；`runs[]` 全量汇总且全部 run invocation 成功才 `ok`（fail-closed）；既有测试补断言，Python 70/70 绿。
 - 真实 SARIF 取证：`e3f389ab`（空 results，1 文件 112s）→ 第 5 行 `ev-b75da6b55330`；`fe1312f4`（2 findings：`warning→medium`/`note→low` + `ocrFinding/v1` 指纹）→ 第 6 行 `ev-f0ecc59f7fe8`；`evidenceCount=6`；详见 [ACCEPTANCE.md](./ACCEPTANCE.md) §7.3。
 - 4 个 low 修复（2027-01-02）：`iterdir` OSError → `OCR_RUN_INVALID`；SARIF 外部指纹 `_clean` 脱敏；`level` 缺省/空 → `warning`（`medium`）；`region.startLine` 缺省 → 1；既有测试补断言，Python 70/70、Node 11/11 绿（ACCEPTANCE §7.4）。
+- 真实 SARIF `partial` 取证（2027-01-02）：`--max-tokens-budget 600000` 触发 `terminal_state=partial`（6 selected/4 completed/2 failed budget）；SARIF `executionSuccessful=true` + 3 条 notifications → mapper `ok`/`success`/`warnings=3`；导入第 7 行 `ev-3ea8857d28b9`（`runId=ocr-c473128bdda848a5`，2,367 bytes），`evidenceCount=7`；E5 关闭（ACCEPTANCE §7.5）。
 
 ## 回退
 

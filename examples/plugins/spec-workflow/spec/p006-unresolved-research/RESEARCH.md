@@ -323,7 +323,7 @@ upstream: null
 | Delegent                                        | arXiv:2611.33098（v1，2026-11-24）                                                                        | WebFetch abs 页              | ✅ 已验证 | 前沿保持控制 + SLM 子代理；成本 -67%/-59%/-66% 命中                                    |
 | TokenArb                                        | arXiv:2612.48596（v1，2026-12-30）                                                                        | WebFetch abs 页              | ✅ 已验证 | 非对称 TTS；便宜 34–65%；每美元任务数 1.4–2.9× 命中                                    |
 
-> 说明：上述外部引用均给出可解析 ID；其中 4 条（CodeReviewer/AutoGen/ChatDev/MetaGPT）经 WebSearch 命中 arXiv 页核对，其余经 WebFetch/API 直接解析；未取证项（OCR 真实 `result.json` 样本）已在 §2.1 降级链与 §4.3 登记为 E5；2027-01-02 后续已取得真实 JSON 与 2 份真实 SARIF 产物并导入 P-007 evidence（`ev-90d109115c3e`/`ev-b75da6b55330`/`ev-f0ecc59f7fe8`，见 P-007 ACCEPTANCE §7），真实 SARIF `partial` 场景与质量度量仍 E5。
+> 说明：上述外部引用均给出可解析 ID；其中 4 条（CodeReviewer/AutoGen/ChatDev/MetaGPT）经 WebSearch 命中 arXiv 页核对，其余经 WebFetch/API 直接解析；未取证项（OCR 真实 `result.json` 样本）已在 §2.1 降级链与 §4.3 登记为 E5；2027-01-02 后续已取得真实 JSON 与 3 份真实 SARIF（含 partial）产物并导入 P-007 evidence（`ev-90d109115c3e`/`ev-b75da6b55330`/`ev-f0ecc59f7fe8`/`ev-3ea8857d28b9`，见 P-007 ACCEPTANCE §7/§7.5），真实样本 E5 关闭；质量度量（U-4）仍 E5。
 
 ### 5.2 技术声明验证
 
@@ -353,8 +353,8 @@ upstream: null
 - **U-1 OCR JSON → Spec evidence 转换器**（P-005 U-1 更新）
   - **判据**：取得 ≥1 份真实 `ocr review --format json`（或 `--format sarif`）产物，产出 `kind: ocr.review` 证据（含 `tool`/`model`/`traceId`/`digest`/`files`/`findings`/`disposition`），`spec_evidence` 可读，重复导入按 `runId` 去重
   - **触发条件**：P4 OCR 审查臂试点启动，或首次拿到真实 `result.json`
-  - **当前倾向**：P-007（T1）已实现 JSON/SARIF 转换器与导入工具；2027-01-02 经 A 站 halogen Qwen（OCR v1.15.7）真实运行取得 `status=complete` JSON 产物并导入 `ev-90d109115c3e`，同步修复其 findings 指出的 2 处 SARIF 映射（`endLine` 缺省、多 run）；另取得 2 份真实 SARIF 产物（空 results、2 findings）并导入 `ev-b75da6b55330`/`ev-f0ecc59f7fe8`；仅真实 SARIF `partial` 场景待复核
-  - **证据等级**：E1（本地源码/标准锚点 + P-007 实现 + 2027-01-02 真实 JSON/SARIF 产物导入）；真实 SARIF partial 场景 E5
+  - **当前倾向**：P-007（T1）已实现 JSON/SARIF 转换器与导入工具；2027-01-02 经 A 站 halogen Qwen（OCR v1.15.7）真实运行取得 `status=complete` JSON 产物并导入 `ev-90d109115c3e`，同步修复其 findings 指出的 2 个 medium 与 4 个 low；另取得 3 份真实 SARIF 产物（空 results、2 findings、partial）并导入 `ev-b75da6b55330`/`ev-f0ecc59f7fe8`/`ev-3ea8857d28b9`；真实样本 E5 关闭，U-1 判据全部满足
+  - **证据等级**：E1（本地源码/标准锚点 + P-007 实现 + 2027-01-02 真实 JSON 与 SARIF（含 partial）产物导入）；真实样本 E5 关闭
 
 - **U-2 三站 station 覆盖**（P-005 U-2 更新）
   - **判据**：B/C 站派发的 `.agent-run.json` 带可提取 station（`loaded_snapshot` 或 `egress_pick`）≥1 例；或记录 `stationSource` + `host`/`instance` + `traceId`；缺失仍诚实 `unknown`

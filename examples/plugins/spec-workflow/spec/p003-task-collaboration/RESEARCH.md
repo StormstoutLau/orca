@@ -958,6 +958,7 @@ Bot 聊天走 Structured Agent Session：子进程环境删除 `ORCA_PANE_KEY` �
 - **登记**：P-006 §6.1 新增 U-7（RPC 侧 `trace_id`/`instance_id` 注入，候选 B-02）/U-8（OCR `disposition`/`actioned`，候选 B-04），更新 U-3（P-008 已立项）/U-4（续轮 pilot 候选 B-03）/U-5（候选 B-06）/U-6（候选 B-05）；§6.2 由 4 行建议表改为 10 行候选批次登记表（B-01～B-10：已立项 1、已登记未立项 6、上游提案 1、非独立/用户裁决 2），并修正原表过时状态（P-007/P-009 已完成、首轮 pilot 已执行）。
 - **边界**：纯文档登记，零代码/零门禁/零真值源改动；不改 `D:\RPC`；不替用户裁决 S1/S2。
 - **后续（2027-01-02 裁定）**：用户批复 O-184 **S1 = `needs=` 数据依赖、S2 固定 `all_success`、P-008 边界优先 `D:\RPC` 侧**；P-008 RESEARCH v1.1 关闭 U-3-S1/S2/B、新增 U-3-W（`D:\RPC` 工作树隔离策略，实施前阻塞）；[P-008 DESIGN](../p008-wave-scheduler/DESIGN.md) v1.0 落盘（Step 3-4，映射设计基线 G1-G5/T1-T9）；实施落 `D:\RPC` 侧、未改 Orca 运行时。
+- **P-008 实施（2027-01-02）**：`D:\RPC` 三提交（**本地 `main`，未推送 origin/main**）`8aee7616` 乙（`SPLIT_NEEDS_UNSUPPORTED` exit 2 零子进程）/`1c848948` 甲1（`Get-SplitWaves` + `Get-SplitDispatchPlan -Width` + 逐波派发 + `SPLIT_SKIPPED` + join.json `waves/width_max/skipped/skipped_count`）/`74eb5726` 甲2（子卡 manifest 派生 + 波末 `Invoke-EvmStatePull` 回收 + `--Attach` 注入 + digest 校验）；夹具 `FM_GOLDEN_TEST` 先验红→绿（836/2→838/0、834/20→854/0、856/5→861/0），`rpc_check --quick` PASS；[P-008 CHECKLIST](../p008-wave-scheduler/CHECKLIST.md) 41 项 = 39 通过 + 0 失败 + 2 待办（真站 E5、`SPLIT_TRANSFER_FAIL` E3）；T9 台账回写与 `D:\RPC` 推送待办；未改 Orca 运行时。
 
 ---
 

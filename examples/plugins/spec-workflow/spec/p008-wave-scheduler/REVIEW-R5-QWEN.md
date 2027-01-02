@@ -10,7 +10,7 @@ upstream: null
 
 # P-008 RULE-5 异基座复审报告（NVIDIA Nemotron 3 Ultra 550B A55B free）
 
-> **复审结论**: Step 2 调研复审两轮：第一轮 **PASS-WITH-FIXES**（P1=1 / P2=2 / P3=4；其中 P3-4 复核不采纳）→ 修复后第二轮 **PASS**（P1=P2=P3=0，无新发现）；Step 4 设计复审两轮：第三轮 **PASS-WITH-FIXES**（P1=1 / P2=2 / P3=3）→ 修复后第四轮 **PASS**（P1=P2=P3=0，无新发现）。
+> **复审结论**: Step 2 调研复审两轮：第一轮 **PASS-WITH-FIXES**（P1=1 / P2=2 / P3=4；其中 P3-4 复核不采纳）→ 修复后第二轮 **PASS**（P1=P2=P3=0，无新发现）；Step 4 设计复审两轮：第三轮 **PASS-WITH-FIXES**（P1=1 / P2=2 / P3=3）→ 修复后第四轮 **PASS**（P1=P2=P3=0，无新发现）；Step 5-10 实施复审两轮：第五轮 **PASS-WITH-FIXES**（P1=1 / P2=2 / P3=3）→ 修复后第六轮 **PASS**（P1=P2=P3=0，无新发现）。
 > **审查者**: 主控站 opencode CLI 免费模型 `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`（NVIDIA 家族；A 站 Qwen 升级期间替代 `local/qwen3.8-flash-next`；非实施者 DeepSeek-V4.1-Flash）
 > **审查输入**: 第一轮 bundle `.build/p008-review-bundle-round1.md`（sha256 `291017af112edf80dfd16fb5c2a6f3143789fe85fd0bd42e2c30e454deb4eb07`，177108 bytes）：P-008 RESEARCH/PROGRESS/REVIEWS/REVIEW-R5-QWEN、P-006 RESEARCH 全文、P-003 RESEARCH 头/§9/尾、DEVLOG 摘录、`D:\RPC` 调研 §0/§4/§5/§6 与 DESIGN §1.3、`agent-cli.ps1` L4038-L4235/L4425-L4435、验证读数。
 > **权限**: 只读审查，不修改文件；发现由实施者回写。
@@ -97,3 +97,46 @@ upstream: null
 **新发现**: 无。
 
 **最终结论**: Step 4 设计复审两轮（第三轮 P1-1/P2-1/P2-2/P3-1~P3-3 → 修复后第四轮 **PASS，P1=P2=P3=0，无新发现**）收敛关闭；实施期前仅剩 U-3-W（`D:\RPC` 工作树隔离策略确认）实施前阻塞。
+
+---
+
+## 第五轮（2027-01-02，Step 5-10 实施复审）
+
+**审查输入**: 实施复审 bundle `.build/p008-review-bundle-round5.md`（sha256 `5790c9e792c994341f062ff5fb8df6d2fb58a4f22401b86a775a4e6418cc117b`，255356 bytes）：P-008 八文档（RESEARCH/DESIGN/IMPLEMENTATION/CHECKLIST/ACCEPTANCE/PROGRESS/REVIEWS/REVIEW-R5）、P-006/P-003/DEVLOG 回写、`D:\RPC` 调研/DESIGN/agent-cli.ps1 摘录、验证读数；审查者可读取 `D:\RPC` 仓库并复跑夹具。
+
+**结论**: **PASS-WITH-FIXES**（P1 = 1，P2 = 2，P3 = 3）
+
+**通过项摘要**（审查者独立核查）：三提交（`8aee7616`/`1c848948`/`74eb5726`）与 IMPLEMENTATION 描述一致；`Get-SplitWaves` 边方向/唯一计算点正确（`indeg` 仅在 Get-SplitWaves）；`Get-SplitDispatchPlan -Width` 语义正确；`SPLIT_NEEDS_UNSUPPORTED`/`SPLIT_SKIPPED`/join.json 扩展/甲2 manifest 派生/回收/注入/digest 口径正确；夹具 NEEDS-乙①–④/WAVES①–⑩/O141-split⑩–⑫/NEEDS-甲1/XPORT①–⑥ 全存在且读数一致（836/2→838/0、834/20→854/0、856/5→861/0；`rpc_check --quick` PASS，ps1-golden 861/0）；CHECKLIST 41 项算术自洽（4+10+4+8+7+1+3+4=41，39+0+2=41）；未改 Orca 运行时；未夸大「依赖边已可执行」；待办如实登记。
+
+| 编号  | 级别 | 发现与证据                                                                                                     | 处置                                                                                                                                                                |
+| ----- | ---- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F-006 | P1   | `D:\RPC` 三提交未推送 origin/main，但 P-003 §21、P-006 §6.2 B-01 等「实施已落/已实施」表述未显著标注本地未推送 | P-003 §21、P-006 U-3/B-01 加注「本地三提交，未推送 origin/main」；RESEARCH §2.2/IMPLEMENTATION §6/ACCEPTANCE §5/PROGRESS 同步标注                                   |
+| F-001 | P2   | ACCEPTANCE 称「通过」同时列 2 项待办且 PROGRESS `open`，术语易误读为无待办                                     | ACCEPTANCE/CHECKLIST/PROGRESS 改为「**有条件通过**」（条件 = 真站 E5 与 T9 回写 + `D:\RPC` 推送完成后转正式通过）；CHECKLIST §10.2 勾选有条件通过                   |
+| F-002 | P2   | IMPLEMENTATION `外部复用: N/A` 但复用了既有内部函数，表述不严谨                                                | 保留 DC6 要求的 `外部复用: N/A` 字面量并加注：指无外部库/外部方案复用；仓内复用既有内部函数不属外部复用                                                             |
+| F-003 | P3   | RESEARCH §3.3 乙期完成判据未标注「甲1 起失效」                                                                 | RESEARCH §3.3 加注「※ 甲1 起乙期判据失效……乙期读数仅保留在 `8aee7616`」                                                                                             |
+| F-004 | P3   | ACCEPTANCE 取证矩阵结构护栏行覆盖项标注不全（漏 API-1/2）                                                      | 覆盖项改为 `API-1/2/3、INV-3/7`                                                                                                                                     |
+| F-005 | P3   | 称 P-006 未记录 `D:\RPC` HEAD `161cc046`                                                                       | **不采纳（复核为误报）**：P-006 RESEARCH §3.2.2/§3.2.3 标题均含「`D:\RPC` HEAD `161cc046`」；已在 P-008 RESEARCH §2.2 补注当前 HEAD 演进（`5bd3d009` + 本批三提交） |
+
+**修复后复测**: 见第六轮。
+
+---
+
+## 第六轮（2027-01-02，最终状态增量确认）
+
+**审查输入**: 修复后 bundle `.build/p008-review-bundle-round6.md`（sha256 `53d8f96b1ce5e7b2e3228957abc102ab3078d475e2394313d34c19c3e71941d0`，261070 bytes）：F-006/F-001/F-002/F-003/F-004 修复后的 P-008 八文档、P-006/P-003/DEVLOG 回写、`D:\RPC` 摘录与验证读数。
+
+**结论**: **PASS**（P1 = 0，P2 = 0，P3 = 0；无新发现）
+
+**逐项确认**（审查者独立复核）：
+
+- F-006（P1）已修复：P-003 §21「本地 `main`，未推送 origin/main」；P-006 U-3「实施已落（本地三提交，未推送 origin/main）」、B-01「已实施（`D:\RPC` 本地三提交，未推送）」；P-008 IMPLEMENTATION/ACCEPTANCE/PROGRESS 同步标注。
+- F-001（P2）已修复：ACCEPTANCE/CHECKLIST/PROGRESS 均改为「**有条件通过**」并写明条件（真站 E5 与 T9 回写 + `D:\RPC` 推送完成后转正式通过）；CHECKLIST §10.2 勾选有条件通过。
+- F-002（P2）已修复：IMPLEMENTATION 保留 DC6 字面量 `外部复用: N/A` 并加注「指无外部库/外部方案复用；仓内复用既有内部函数不属外部复用」。
+- F-003（P3）已修复：RESEARCH §3.3 加注「※ 甲1 起乙期判据失效……乙期读数仅保留在 `8aee7616`」。
+- F-004（P3）已修复：ACCEPTANCE 取证矩阵结构护栏覆盖项为 `API-1/2/3、INV-3/7`。
+- F-005（P3）确认误报：P-006 §3.2.2/§3.2.3 标题均含 `D:\RPC` HEAD `161cc046`；P-008 RESEARCH §2.2/§7.1 已补注 HEAD 演进（`e77ae7d6` → `5bd3d009` + 本批三提交）。
+- 最终状态一致：CHECKLIST 41 项算术自洽（4+10+4+8+7+1+3+4=41，39+0+2=41）且 `accepted`；ACCEPTANCE `resolved`、PROGRESS `open`、REVIEWS/REVIEW-R5 `resolved`；文档契约 0 违规；待办如实登记（真站 E5、`SPLIT_TRANSFER_FAIL` E3、T9、`D:\RPC` 未推送）；未改 Orca 运行时。
+
+**新发现**: 无。
+
+**最终结论**: Step 5-10 实施复审两轮（第五轮 F-006/F-001/F-002/F-003/F-004/F-005 → 修复后第六轮 **PASS，P1=P2=P3=0，无新发现**）收敛关闭；第五轮 6 项中 5 项修复、1 项（F-005）复核为误报不采纳。P-008 累计 6 轮 RULE-5 复审（Step 2 / Step 4 / Step 5-10）全部收敛。

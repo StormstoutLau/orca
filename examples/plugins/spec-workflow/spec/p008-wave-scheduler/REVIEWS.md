@@ -11,7 +11,7 @@ upstream: null
 # P-008 评审记录（Step 2 / Step 4）
 
 > **审查者**: DeepSeek-V4.1-Flash 同一会话（单 Agent 自查，RULE-4 声明）
-> **RULE-5 异质性**: 由 NVIDIA Nemotron 3 Ultra 550B A55B free（opencode CLI · `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`，NVIDIA 家族；主控站免费模型，A 站 Qwen 升级期间替代）独立复审：Step 2 两轮（第一轮 PASS-WITH-FIXES P1=1/P2=2/P3=4，其中 P3-4 复核误报不采纳 → 第二轮 **PASS**）；Step 4 两轮（第三轮 PASS-WITH-FIXES P1=1/P2=2/P3=3 → 第四轮 **PASS**，P1=P2=P3=0，无新发现），见 [REVIEW-R5-QWEN.md](./REVIEW-R5-QWEN.md)。
+> **RULE-5 异质性**: 由 NVIDIA Nemotron 3 Ultra 550B A55B free（opencode CLI · `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`，NVIDIA 家族；主控站免费模型，A 站 Qwen 升级期间替代）独立复审：Step 2 两轮（第一轮 PASS-WITH-FIXES P1=1/P2=2/P3=4，其中 P3-4 复核误报不采纳 → 第二轮 **PASS**）；Step 4 两轮（第三轮 PASS-WITH-FIXES P1=1/P2=2/P3=3 → 第四轮 **PASS**）；Step 5-10 实施两轮（第五轮 PASS-WITH-FIXES P1=1/P2=2/P3=3，其中 F-005 复核误报不采纳 → 第六轮 **PASS**，P1=P2=P3=0，无新发现），见 [REVIEW-R5-QWEN.md](./REVIEW-R5-QWEN.md)。
 > **权限**: 只记录发现与处置；正文回写由实现者执行。
 
 ---
@@ -44,3 +44,39 @@ upstream: null
 | F-D1-3 | P3   | S1/S2 裁定后 RESEARCH 仍写「待裁定/未批复不实施」                                                         | RESEARCH v1.1 §3.4 增「裁定结果（2027-01-02）」行、U-3-S1/S2/B 关闭、§6.2 更新为已裁定边界                                           |
 
 **结论**: P1=0 / P2=0 / P3=3（均在文档处置）；**Step 4 通过（自查，RULE-4 已声明；RULE-5 见 REVIEW-R5-QWEN）**。
+
+---
+
+## Step 6 Review（IMPLEMENTATION.md v1.0，2027-01-02）
+
+**方法**: IMPLEMENTATION 完稿后独立复读 + 对照 DESIGN §4/§5、`D:\RPC` 三提交 diff 与夹具读数逐项核对。
+
+| 编号   | 级别 | 发现                                                                         | 处置                                                                                                           |
+| ------ | ---- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| F-I1-1 | P3   | 基线只说「只比 manifest 显式声明 `digest` 的件」，未定义 `digest` 期望值来源 | IMPLEMENTATION §2.4 明确判定口径：`sha256:<64hex>` 比对；`sha256` 仅算法名不比期望；空不校验；其它 fail-closed |
+| F-I1-2 | P3   | 甲1 起 `NEEDS-乙①②` 期望改为波次派发，与乙期「rc=2」读数表面冲突             | IMPLEMENTATION §4 与 CHECKLIST FUNC-1 记录乙期读数（`8aee7616`）与甲1 起期望变更；先验红 `fail=20` 含该两项    |
+
+**结论**: P1=0 / P2=0 / P3=2（均已在文档处置）；**Step 6 通过（自查，RULE-4 已声明；RULE-5 见 REVIEW-R5-QWEN）**。
+
+---
+
+## Step 8 Review（文档一致性，2027-01-02）
+
+**方法**: 五文档（RESEARCH v1.1/DESIGN/IMPLEMENTATION/CHECKLIST/ACCEPTANCE）对读 + 子集/F 盘校验器复核。
+
+**对齐结论**: DOC-1~DOC-4 对读通过；无文档间矛盾；机械读数见 [ACCEPTANCE.md](./ACCEPTANCE.md) §1 与 REVIEW-R5-QWEN。**Step 8 通过（自查，RULE-4 已声明）**。
+
+---
+
+## Step 10 Review（验收自查，2027-01-02）
+
+**读数**: `D:\RPC` 夹具 `FM_GOLDEN_TEST pass=861 fail=0`（乙 838→甲1 854→甲2 861）；`rpc_check --quick` PASS（45 绿/2 黄/0 红）；子集/F 盘校验器 0 违规；41 项 = 39 通过 + 0 失败 + 2 待办。
+
+| 编号 | 级别 | 发现                                                | 处置                                                                      |
+| ---- | ---- | --------------------------------------------------- | ------------------------------------------------------------------------- |
+| F-A1 | P3   | 真站甲1/甲2 未真跑（E5），离线夹具不证明跨站搬运    | CHECKLIST PERF-1 记待办；ACCEPTANCE §4 如实标注；不声称「依赖边已可执行」 |
+| F-A2 | P3   | `SPLIT_TRANSFER_FAIL` 未单测                        | CHECKLIST ERR-7 记待办（读码 E3）；ACCEPTANCE §4 标注                     |
+| F-A3 | P3   | T9（`D:\RPC` `O-184` 台账/索引/三文档状态回写）未做 | CHECKLIST §9 与 ACCEPTANCE §4 记待办                                      |
+| F-A4 | P3   | `D:\RPC` 三提交为本地 `main` 未推送                 | IMPLEMENTATION §6 与 ACCEPTANCE §4 标注「未推送，待确认」                 |
+
+**结论**: 自查无 P1/P2；RULE-5 见 [REVIEW-R5-QWEN.md](./REVIEW-R5-QWEN.md)。

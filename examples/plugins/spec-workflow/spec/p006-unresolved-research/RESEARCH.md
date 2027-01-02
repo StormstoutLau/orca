@@ -244,7 +244,7 @@ upstream: null
 
 #### 4.2.4 R-4：OCR recall / 审查质量（改写为可测假设）
 
-**结论**：原 P-003「OCR precision 高但 recall 低」无来源，应改写为可测假设：**「在本仓真实 diff 上，OCR 的 precision/recall/actionability 与成本尚未测量；需用 pilot 取得基线，并与异构 reviewer/人工确认对比」**。
+**结论**：原 P-003「OCR precision 高但 recall 低」无来源，应改写为可测假设：**「在本仓真实 diff 上，OCR 的 precision/recall/actionability 与成本尚未测量；需用 pilot 取得基线，并与异构 reviewer/人工确认对比」**（2027-01-02 首轮 pilot 基线见 [U4-QUALITY-PILOT.md](./U4-QUALITY-PILOT.md)）。
 
 外部证据支持：
 
@@ -327,13 +327,13 @@ upstream: null
 
 ### 5.2 技术声明验证
 
-| 声明                                                | 依据                                                                                                       | 状态                                |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| OCR 支持 json/sarif 输出且结构体字段如 §3.2.1       | 本地源码 + 官方 README                                                                                     | ✅ E1                               |
-| `needs=` 现有 10 系统官方文档与 S1/S2 结论          | `D:\RPC` 调研 §7/§8/§9/§10 + 本批抽检 4 份官方页                                                           | ✅ E1                               |
-| 本仓 7 样本 station 3/7 A、4/7 无                   | P-005 RESEARCH §3.2 + P-005 evidence                                                                       | ✅ E1                               |
-| 外部数字（Roblox/ICSE/CodeReviewBench 等）仅作锚点  | 各论文摘要原文                                                                                             | ✅ E1（外部基线，非本仓实测）       |
-| OCR 在本仓 diff 上的 precision/recall/actionability | 2027-01-02 已真实运行 3 次（A 站 Qwen：JSON 5 findings、SARIF 2 findings、SARIF 空 results），质量度量未做 | ⚠️ E5（度量未覆盖；真实产物已取证） |
+| 声明                                                | 依据                                                                                                                                                                                                                                                                      | 状态                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| OCR 支持 json/sarif 输出且结构体字段如 §3.2.1       | 本地源码 + 官方 README                                                                                                                                                                                                                                                    | ✅ E1                                      |
+| `needs=` 现有 10 系统官方文档与 S1/S2 结论          | `D:\RPC` 调研 §7/§8/§9/§10 + 本批抽检 4 份官方页                                                                                                                                                                                                                          | ✅ E1                                      |
+| 本仓 7 样本 station 3/7 A、4/7 无                   | P-005 RESEARCH §3.2 + P-005 evidence                                                                                                                                                                                                                                      | ✅ E1                                      |
+| 外部数字（Roblox/ICSE/CodeReviewBench 等）仅作锚点  | 各论文摘要原文                                                                                                                                                                                                                                                            | ✅ E1（外部基线，非本仓实测）              |
+| OCR 在本仓 diff 上的 precision/recall/actionability | 2027-01-02 首轮 pilot（1 diff/3 runs + 1 复跑）：JSON 全量 precision 5/5、serious 2/2、actionability 5/5、cost 516,458 tokens/303.3s per confirmed serious bug；并集 5/6（serious 2/3）；单跑 recall 相对并集 0–100% 波动（[U4-QUALITY-PILOT.md](./U4-QUALITY-PILOT.md)） | E1（首轮基线）；真 recall 与异构对比 ⚠️ E5 |
 
 ### 5.3 待修正项
 
@@ -371,8 +371,8 @@ upstream: null
 - **U-4 OCR 审查质量度量**（原「OCR recall 偏低」更新）
   - **判据**：在真实 PR/diff 上测出 OCR 的 precision/recall/actionability 与 cost per confirmed serious bug，并与异构 reviewer/人工确认对比
   - **触发条件**：OCR 审查臂 pilot（可与 U-1 同批或紧随）
-  - **当前倾向**：把「recall 低」改写为待测假设；证据记录 `disposition`/`reviewerFamily`/`gateType`/`commentLimit`/`tokens`/`confirmedBugs`；采用异构 reviewer + 外生门 + 人工确认
-  - **证据等级**：E1（外部论文锚点）；本仓实测 E5
+  - **当前倾向**：首轮 pilot 已执行（2027-01-02，[U4-QUALITY-PILOT.md](./U4-QUALITY-PILOT.md)）：1 diff（`fe1312f4`，6 文件）+ R1/R2/R3 + R4；JSON 全量 precision 5/5、serious 2/2、actionability 5/5、cost 516,458 tokens/303.3s per confirmed serious bug；跨运行并集 precision 5/6（serious 2/3，唯一未确认项 U6 为刻意 fail-closed）、cost 1,210,739 tokens/666.9s；单跑 recall 相对并集 0–100% 波动（R1 5/5、R2 2/5、R3 2/5、R4 0/3）；异构 reviewer 对比与独立人工真值 recall 未做（E5）
+  - **证据等级**：E1（首轮 pilot 实测 + 实施者确认/修复）；真 recall 与异构对比 E5
 
 - **U-5 多 Bot 群聊协作**
   - **判据**：完成一次真实群聊/多 Bot 协作试点并记录 peer request/审批结果；按 MAST 失败分类检查无阻塞项
